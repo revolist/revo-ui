@@ -1,3 +1,4 @@
+import { HomeReleaseRollout } from './home-release-rollout';
 import { componentHref, frameworkHref, siteHref } from './routing';
 import { FrameworkLogo, frameworkLogos } from './framework-logos';
 import { WeeklyPlanning } from './home-planning';
@@ -348,6 +349,7 @@ export function GalleryHome({
           </article>
         </div>
       </div>
+      <HomeReleaseRollout />
       <FinancialWidgets
         preview={
           <article class="home-widget finance-recent">
