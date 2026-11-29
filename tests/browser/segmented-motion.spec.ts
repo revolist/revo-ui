@@ -17,9 +17,9 @@ test('segmented tabs slide between selections and honor reduced motion', async (
     )
     .not.toBe(idleColor);
   await choices.nth(1).click();
-  await expect(choices.nth(1)).toHaveAttribute('aria-selected', 'true');
   const indicator = tabs.locator('.rv-segmented-switch-indicator');
   await expect(indicator).toHaveCount(1);
+  await expect(choices.nth(1)).toHaveAttribute('aria-selected', 'true');
   expect(
     await indicator.evaluate((element) => element.getAnimations().length),
   ).toBeGreaterThan(0);
@@ -35,6 +35,7 @@ test('segmented tabs slide between selections and honor reduced motion', async (
   expect(frames[1].x).toBeCloseTo(frames[2].x);
   expect(frames[1].scale).toBeLessThan(frames[2].scale);
   await expect(indicator).toHaveCount(0);
+  await expect(choices.nth(1)).toHaveAttribute('aria-selected', 'true');
   await choices.nth(1).focus();
   await page.keyboard.press('ArrowRight');
   await expect(choices.first()).toHaveAttribute('aria-selected', 'true');
@@ -84,4 +85,43 @@ test('selected segment compresses on press only when motion is enabled', async (
   await page.mouse.down();
   await expect(selected).toHaveCSS('transform', 'none');
   await page.mouse.up();
+});
+
+test('switch reports its change immediately with and without motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/components/selection-controls/');
+  const control = page.getByRole('switch', { name: 'Enable notifications' });
+  const before = await control.getAttribute('aria-checked');
+  await control.click();
+  await expect(control.locator('.rv-switch-thumb')).toHaveJSProperty(
+    'isConnected',
+    true,
+  );
+  await expect(control).toHaveAttribute(
+    'aria-checked',
+    before === 'true' ? 'false' : 'true',
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await control.click();
+  await expect(control).toHaveAttribute('aria-checked', before!);
+  expect(
+    await control
+      .locator('.rv-switch-thumb')
+      .evaluate((el) => el.getAnimations().length),
+  ).toBe(0);
+});
+
+test('animated step changes commit immediately', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/components/stepper/');
+  const nav = page.getByRole('navigation', { name: 'Content for each step' });
+  const target = nav.getByRole('button', { name: /Preferences/ });
+  await target.click();
+  await expect(target).toHaveAttribute('aria-current', 'step');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const review = nav.getByRole('button', { name: /Review/ });
+  await review.click();
+  await expect(review).toHaveAttribute('aria-current', 'step');
 });

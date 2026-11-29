@@ -1,5 +1,73 @@
 import { chooseOption } from './choose-option';
 import { expect, test } from '@playwright/test';
+for (const framework of ['Vue', 'React', 'Angular', 'Svelte']) {
+  test(`${framework} connector SVG slots follow context, theme and lifecycle`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/#components');
+    const marker = page.locator(`[data-${framework.toLowerCase()}-connector]`);
+    await expect(marker).toHaveCount(1);
+    await expect(marker).toHaveAttribute(
+      `data-${framework.toLowerCase()}-connector`,
+      'a',
+    );
+    await expect(marker).toHaveAttribute('data-index', '0');
+    await expect(marker.locator('path')).toHaveCSS('fill', 'rgb(124, 58, 237)');
+    await page
+      .getByRole('button', { name: `Reorder ${framework} steps` })
+      .click();
+    await expect(marker).toHaveCount(1);
+    await expect(marker).toHaveAttribute(
+      `data-${framework.toLowerCase()}-connector`,
+      'b',
+    );
+    await expect(marker).toHaveAttribute('data-index', '0');
+    await expect(marker.locator('path')).toHaveCSS('fill', 'rgb(124, 58, 237)');
+    await page
+      .getByRole('button', { name: `Toggle ${framework} connector` })
+      .click();
+    await expect(marker).toHaveCount(0);
+    await page
+      .getByRole('button', { name: `Toggle ${framework} connector` })
+      .click();
+    await expect(marker).toHaveAttribute(
+      `data-${framework.toLowerCase()}-connector`,
+      'b',
+    );
+    expect(errors).toEqual([]);
+  });
+}
+for (const framework of ['Vue', 'React', 'Angular', 'Svelte']) {
+  test(`${framework} scoped step details remain interactive`, async ({
+    page,
+  }) => {
+    await page.goto('/#components');
+    await page.getByRole('button', { name: `${framework} details a` }).click();
+    await expect(
+      page.locator(
+        framework === 'Vue'
+          ? '#status'
+          : `[data-${framework.toLowerCase()}-value]`,
+      ),
+    ).toHaveText('b');
+  });
+}
+
+test('React timeline timestamp retains its state when layout changes', async ({
+  page,
+}) => {
+  await page.goto('/#components');
+  const timestamp = page.getByRole('textbox', {
+    name: 'React timeline timestamp',
+  });
+  await timestamp.fill('Draft');
+  await page
+    .getByRole('button', { name: 'Toggle React timeline layout' })
+    .click();
+  await expect(timestamp).toHaveValue('Draft');
+});
 
 test('Vue slots preserve class-backed choice data and callbacks', async ({
   page,
@@ -48,6 +116,14 @@ for (const framework of ['Vue', 'React', 'Angular', 'Svelte']) {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/#components');
+    const progress = page.getByRole('progressbar', {
+      name: `${framework} progress`,
+    });
+    await expect(progress).toBeVisible();
+    await expect(progress.locator('..').locator('..')).toHaveAttribute(
+      'data-appearance',
+      'cards',
+    );
     await expect(
       page.locator(`[data-${framework.toLowerCase()}-step-icon]`),
     ).toHaveCount(2);
@@ -195,7 +271,9 @@ for (const framework of ['React', 'Angular', 'Svelte']) {
     await expect(dialog).toHaveCount(0);
     await dropdown.click();
     await expect(page.getByRole('listbox')).toBeVisible();
-    await section.getByRole('button', { name: `Toggle ${framework}` }).click();
+    await section
+      .getByRole('button', { name: `Toggle ${framework}`, exact: true })
+      .click();
     await expect(page.getByRole('listbox')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -418,4 +496,92 @@ test('React and Vue share JSON theme styles and allow explicit behavior override
     await control.click();
     await expect(control).toHaveAttribute('aria-checked', 'false');
   }
+});
+
+for (const framework of ['vue', 'react', 'angular', 'svelte']) {
+  test(`${framework} reports selection immediately and motion separately`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/#components');
+    const beta =
+      framework === 'svelte'
+        ? page
+            .getByRole('tablist', { name: 'Svelte motion' })
+            .getByRole('tab', { name: 'Beta' })
+        : page
+            .locator(`[data-${framework}-segment]`)
+            .nth(1)
+            .locator('xpath=ancestor::button');
+    const status = page.locator(`[data-${framework}-motion]`);
+    await beta.click();
+    await expect(beta).toHaveAttribute('aria-selected', 'true');
+    await expect(status).toHaveText('');
+    await expect(status).toHaveText('b');
+  });
+}
+
+test('React Stepper, Switch and Calendar report changes before animation completion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#components');
+  const nav = page.getByRole('navigation', { name: 'React timing steps' });
+  const second = nav.getByRole('button', { name: /Second/ });
+  const stepEnd = page.locator('[data-react-step-end]');
+  await second.click();
+  await expect(second).toHaveAttribute('aria-current', 'step');
+  await expect(stepEnd).toHaveText('');
+  await expect(stepEnd).toHaveText('1');
+  const toggle = page.getByRole('switch', { name: 'React timing switch' });
+  const switchEnd = page.locator('[data-react-switch-end]');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(switchEnd).toHaveText('');
+  await expect(switchEnd).toHaveText('true');
+  const calendar = page
+    .getByRole('region', { name: 'React adapters' })
+    .locator('.revo-calendar')
+    .last();
+  const day = calendar.locator(
+    '[data-calendar-date="2026-10-11"]:not([aria-hidden])',
+  );
+  const calendarEnd = page.locator('[data-react-calendar-end]');
+  await day.click();
+  await expect(day).toHaveAttribute('aria-selected', 'true');
+  await expect(calendarEnd).toHaveText('');
+  await expect(calendarEnd).toHaveText('2026-10-11');
+});
+
+test('named Angular adapter emits selectionAnimationEnd after the immediate valueChange', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#components');
+  const tab = page
+    .getByRole('tablist', { name: 'Angular named motion' })
+    .getByRole('tab', { name: 'Beta' });
+  const status = page.locator('[data-angular-named-motion]');
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(status).toHaveText('');
+  await expect(status).toHaveText('b');
+});
+
+test('reduced motion commits immediately without an animation-complete notification', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#components');
+  const tab = page
+    .getByRole('tablist', { name: 'Svelte motion' })
+    .getByRole('tab', { name: 'Beta' });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-svelte-motion]')).toHaveText('');
+  await expect(
+    page
+      .getByRole('tablist', { name: 'Svelte motion' })
+      .locator('.rv-segmented-switch-indicator'),
+  ).toHaveCount(0);
 });

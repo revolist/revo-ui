@@ -35,6 +35,15 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `footer`        | `ComponentChildren`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | No       | Applied context or supplemental content above the bottom toolbar.                             |
 | `textareaProps` | `Pick<Omit<h.JSX.TextareaHTMLAttributes<HTMLTextAreaElement>, "className"> & { className?: string; onValueChange?: (value: string) => void; }, "className" \| "rows" \| "style"> \| undefined`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | No       | Native textarea presentation and sizing; input behavior stays controlled here.                |
 
+## Framework slots
+
+Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.
+
+| Slot | Context fields and types |
+| --- | --- |
+| `actions` | None |
+| `footer` | None |
+
 ## Composition
 
 Keep controlled values and side effects in your application. Use the matching framework adapter rather than passing another framework’s VNodes through Preact callbacks. The live page groups this control with related variants and composition helpers.

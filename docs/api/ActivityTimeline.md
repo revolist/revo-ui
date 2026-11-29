@@ -14,14 +14,33 @@ Angular/Svelte: pass `component="ActivityTimeline"` to the framework's `UiCompon
 
 ## Props
 
+Set `orientation` to `vertical` (the default) or `horizontal`, and `layout` to `standard`, `leading`, `alternating`, or `compact`. Each entry can provide a `state` of `complete`, `current`, `upcoming`, or `error`; a current entry is marked with `aria-current="step"`. Supply accessible status text in the entry content when the visual state needs to be announced.
+
+With a vertical `leading` layout, timestamps appear before the track on wider screens and above the entry on narrow screens. In a horizontal `leading` layout, timestamps appear above the track.
+
 The table lists library-declared props. Standard inherited HTML attributes are omitted to keep the reference focused. Callback and generic types follow the installed package declarations.
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `label` | `string` | Yes | Accessible name of the timeline. |
 | `entries` | `readonly ActivityTimelineEntry[]` | Yes | Events in the order supplied by the host. |
+| `orientation` | `"vertical" \| "horizontal"` | No | Direction of the event track; defaults to `vertical`. |
+| `layout` | `"standard" \| "leading" \| "alternating" \| "compact"` | No | Layout of dates and events; defaults to `standard`. |
 | `preset` | `ClassPreset \| undefined` | No | Optional presentation preset. |
 | `className` | `string \| undefined` | No | Additional root class names. |
+
+## Framework slots
+
+Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.
+
+| Slot | Context fields and types |
+| --- | --- |
+| `entryAvatar` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
+| `entryTimestamp` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
+| `entryHeader` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
+| `entryContent` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
+| `entryActions` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
+| `entryDetails` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
 
 ## Composition
 

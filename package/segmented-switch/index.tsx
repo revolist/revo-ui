@@ -61,6 +61,11 @@ export type SegmentedSwitchProps<
     option: SegmentedSwitchOption<T>,
     event?: MouseEvent | KeyboardEvent,
   ) => void;
+  /** Called only when a selection animation actually finishes; cancelled or skipped animations do not emit. */
+  onSelectionAnimationEnd?: (
+    value: T,
+    option: SegmentedSwitchOption<T>,
+  ) => void;
   ariaLabel?: string;
   className?: string;
   itemClassName?: string;
@@ -88,21 +93,48 @@ function getItemRole(role: SegmentedSwitchRole) {
   return undefined;
 }
 
+type ActiveSelectionAnimation = { cancel: () => void };
+const selectionAnimations = new WeakMap<
+  HTMLElement,
+  ActiveSelectionAnimation
+>();
+const selectionCallbacks = new WeakMap<
+  HTMLElement,
+  (value: any, option: any) => void
+>();
+
 /** Animate only after a controlled change has actually selected the target. */
 function animateSelection(
   root: HTMLElement,
   previous: DOMRect,
   target: HTMLButtonElement,
   motion?: MotionPreset,
+  onEnd?: () => void,
 ) {
+  selectionAnimations.get(root)?.cancel();
   if (
     typeof window === 'undefined' ||
     typeof target.animate !== 'function' ||
     !motionAllowed(root)
   )
     return;
+  let animation: Animation | undefined;
+  let cancelled = false;
+  const active: ActiveSelectionAnimation = {
+    cancel: () => {
+      cancelled = true;
+      animation?.cancel();
+      if (selectionAnimations.get(root) === active)
+        selectionAnimations.delete(root);
+    },
+  };
+  selectionAnimations.set(root, active);
   requestAnimationFrame(() => {
-    if (!root.isConnected || !target.classList.contains('on')) return;
+    if (cancelled || !root.isConnected || !target.classList.contains('on')) {
+      if (selectionAnimations.get(root) === active)
+        selectionAnimations.delete(root);
+      return;
+    }
     root.querySelector('.rv-segmented-switch-indicator')?.remove();
     delete root.dataset.sliding;
     const bounds = root.getBoundingClientRect();
@@ -156,20 +188,41 @@ function animateSelection(
       },
       { distance, startWidth: previous.width, endWidth: next.width },
     );
-    if (!configured) return;
+    if (
+      !configured ||
+      configured.options.duration === 0 ||
+      configured.options.iterations === 0
+    ) {
+      if (selectionAnimations.get(root) === active)
+        selectionAnimations.delete(root);
+      return;
+    }
     root.appendChild(indicator);
     root.dataset.sliding = '';
-    const animation = indicator.animate(
-      configured.keyframes,
-      configured.options,
-    );
+    animation = indicator.animate(configured.keyframes, configured.options);
     const cleanup = () => {
       indicator.remove();
       if (!root.querySelector('.rv-segmented-switch-indicator'))
         delete root.dataset.sliding;
     };
-    animation.onfinish = cleanup;
-    animation.oncancel = cleanup;
+    animation.onfinish = () => {
+      cleanup();
+      if (!cancelled && selectionAnimations.get(root) === active) {
+        selectionAnimations.delete(root);
+        if (
+          root.isConnected &&
+          target.isConnected &&
+          target.classList.contains('on')
+        )
+          onEnd?.();
+      }
+    };
+    animation.oncancel = () => {
+      cancelled = true;
+      cleanup();
+      if (selectionAnimations.get(root) === active)
+        selectionAnimations.delete(root);
+    };
   });
 }
 
@@ -189,6 +242,7 @@ export function renderSegmentedSwitch<
     value,
     options,
     onChange,
+    onSelectionAnimationEnd,
     ariaLabel,
     className = '',
     itemClassName = '',
@@ -253,13 +307,25 @@ export function renderSegmentedSwitch<
     ).getBoundingClientRect();
     onChange(target.value, target, event);
     if (root && buttons?.[targetIndex])
-      animateSelection(root, previous, buttons[targetIndex], preset?.motion);
+      animateSelection(
+        root,
+        previous,
+        buttons[targetIndex],
+        preset?.motion,
+        () => selectionCallbacks.get(root)?.(target.value, target),
+      );
     buttons?.[targetIndex]?.focus();
   };
 
   return h(
     'div',
     {
+      ref: (element: HTMLElement | null) => {
+        if (!element) return;
+        if (onSelectionAnimationEnd)
+          selectionCallbacks.set(element, onSelectionAnimationEnd);
+        else selectionCallbacks.delete(element);
+      },
       class:
         `rv-segmented-switch${iconOnly ? ' rv-segmented-switch--icon-only' : ''} ${preset?.className ?? ''} ${className}`.trim(),
       role,
@@ -320,7 +386,9 @@ export function renderSegmentedSwitch<
               ?.getBoundingClientRect();
             onChange(option.value, option, event);
             if (root && previous)
-              animateSelection(root, previous, target, preset?.motion);
+              animateSelection(root, previous, target, preset?.motion, () =>
+                selectionCallbacks.get(root)?.(option.value, option),
+              );
           },
         },
         h(

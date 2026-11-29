@@ -28,6 +28,18 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `descriptionClassName` | `string \| undefined`                                                           | No       | Additional CSS classes on the supporting description.                      |
 | `renderRoot`           | `((props: JSX.IntrinsicElements["details"]) => ComponentChildren) \| undefined` | No       | Host policies can wrap the native details without owning its presentation. |
 
+## Framework slots
+
+Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.
+
+| Slot | Context fields and types |
+| --- | --- |
+| `title` | None |
+| `description` | None |
+| `default` | None |
+
+`renderRoot` is a Preact-level callback, not a framework slot; see the [slot guide](../framework-slots.md) for its limitation.
+
 ## Composition
 
 Keep controlled values and side effects in your application. Use the matching framework adapter rather than passing another framework’s VNodes through Preact callbacks. The live page groups this control with related variants and composition helpers.

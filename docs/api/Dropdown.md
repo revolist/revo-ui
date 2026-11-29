@@ -43,6 +43,19 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `renderSelectedValue` | `((h: HyperFunc<DropdownVNode>, selectedOptions: DropdownOption<T>[], children: DropdownRenderable) => DropdownRenderable) \| undefined` | No       | Render the selected value                                                                                                                                                                                                                                                                          |
 | `renderNoResults`     | `((h: HyperFunc<DropdownVNode>) => DropdownRenderable) \| undefined`                                                                     | No       |                                                                                                                                                                                                                                                                                                    |
 
+## Framework slots
+
+Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.
+
+| Slot | Context fields and types |
+| --- | --- |
+| `option` | `option: DropdownOption<unknown>`, `selected: boolean` |
+| `value` | `option: DropdownOption<unknown>` |
+| `placeholder` | `placeholder: string` |
+| `selectedValue` | `selectedOptions: DropdownOption<unknown>[]` |
+| `content` | `content: { id: string; close: (focusNext?: boolean \| undefined) => void; }` |
+| `noResults` | None |
+
 ## Composition
 
 Keep controlled values and side effects in your application. Use the matching framework adapter rather than passing another framework’s VNodes through Preact callbacks. The live page groups this control with related variants and composition helpers.

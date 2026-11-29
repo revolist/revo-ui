@@ -45,6 +45,10 @@ export class SegmentedControl extends AngularComponentAdapter<
     'itemClassName'
   >;
   @NgInput() declare 'onChange'?: AngularInput<'SegmentedControl', 'onChange'>;
+  @NgInput() declare 'onSelectionAnimationEnd'?: AngularInput<
+    'SegmentedControl',
+    'onSelectionAnimationEnd'
+  >;
   @NgInput({ required: true }) declare 'options': AngularInput<
     'SegmentedControl',
     'options'
@@ -65,7 +69,13 @@ export class SegmentedControl extends AngularComponentAdapter<
     'SegmentedControl',
     'value'
   >;
-
+  @Output() get selectionAnimationEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<
+        AngularInput<'SegmentedControl', 'onSelectionAnimationEnd'>
+      >
+    >('onSelectionAnimationEnd');
+  }
   protected rvResolveProps() {
     return this.rvInputValues;
   }

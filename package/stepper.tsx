@@ -2,19 +2,37 @@ import { Fragment, h, type ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ClassPreset } from './presets/types';
 import { Button } from './controls';
+import { ProgressBar } from './pickers';
 import { SvgIcon, chevronDownIcon } from './icons';
+import checkIcon from '@fortawesome/fontawesome-free/svgs/solid/check.svg?raw';
 
 export interface WorkflowStep {
   /** Unique identifier in the workflow. */
   id: string;
   /** Visible title and accessible name of the step. */
   label: string;
+  /** Localized leading label, such as the arrival time at a route stop. */
+  leading?: string;
   /** Optional supporting text below the title. */
   description?: string;
+  /** Localized status text displayed with this step, such as an ETA. */
+  status?: string;
+  /** Optional emphasis for the visible status text. */
+  statusTone?: 'neutral' | 'success' | 'warning' | 'danger';
+  /** Optional segment color, independent of the step status. */
+  accent?: 'accent' | 'success' | 'warning' | 'danger';
+  /** Override the inferred completed state when progress is non-linear. */
+  completed?: boolean;
   /** Decorative replacement for the default number. */
   icon?: ComponentChildren;
+  /** Keep the supplied icon visible after completion instead of a check mark. */
+  keepIconOnComplete?: boolean;
+  /** Decorative content for the outgoing connector, such as an in-transit icon. */
+  connectorMarker?: ComponentChildren;
   /** Optional step panel, kept mounted while hidden. */
   content?: ComponentChildren;
+  /** Optional content displayed below this step's navigation trigger. */
+  details?: ComponentChildren;
   /** Whether navigation should skip this step. */
   disabled?: boolean;
 }
@@ -46,8 +64,43 @@ export interface StepperProps {
   defaultStep?: number;
   /** Called with the new zero-based index, including completion. */
   onStepChange?: (details: StepperChangeDetails) => void;
+  /** Called only after the selected marker animation actually finishes. */
+  onSelectionAnimationEnd?: (details: StepperChangeDetails) => void;
   /** Explicit horizontal or vertical layout. Auto stacks at narrow widths. */
   orientation?: 'auto' | 'horizontal' | 'vertical';
+  /** Visual presentation of the workflow navigation. */
+  appearance?:
+    | 'default'
+    | 'dots'
+    | 'phases'
+    | 'segments'
+    | 'chevrons'
+    | 'cards'
+    | 'breadcrumb'
+    | 'rail'
+    | 'status'
+    | 'bar'
+    | 'tiles';
+  /** Visual treatment of horizontal chevron steps. */
+  chevronStyle?: 'filled' | 'outline' | 'minimal' | 'pipeline';
+  /** Optional decorative rings around circular step indicators. */
+  indicatorStyle?: 'solid' | 'outlined';
+  /** Place segmented navigation lines at the start or end of each step. */
+  segmentPosition?: 'start' | 'end';
+  /** Display a progress bar for completed steps. */
+  showProgress?: boolean;
+  /** Display completed progress as a bar or as one segment per step. */
+  progressAppearance?: 'bar' | 'segments';
+  /** Localized accessible name for the progress bar; defaults to the workflow label. */
+  progressLabel?: string;
+  /** Visually hide step labels while retaining their accessible names. */
+  hideLabels?: boolean;
+  /** Place labels beside indicators in horizontal default or dot navigation. */
+  labelPlacement?: 'stacked' | 'inline';
+  /** Allow a horizontal step list to scroll instead of squeezing its labels. */
+  scrollable?: boolean;
+  /** Presentation of the connector between steps. Dotted uses round, spaced markers. */
+  connector?: 'solid' | 'dashed' | 'dotted' | 'none';
   /** Show one inline disclosure panel at a time in a vertical list. */
   layout?: 'standard' | 'accordion';
   /** Override the inherited text direction. */
@@ -65,7 +118,9 @@ export interface StepperProps {
   linear?: boolean;
   /** Prevent navigation while work is in progress. */
   busy?: boolean;
-  /** Localized accessible busy text for the current step. */
+  /** Show a loading indicator on the active step without disabling navigation. */
+  loading?: boolean;
+  /** Localized accessible loading or busy text for the current step. */
   busyLabel?: string;
   /** Optional steps may be bypassed when navigating with Back and Next. */
   isStepSkippable?: (index: number) => boolean;
@@ -97,13 +152,26 @@ export function Stepper({
   step,
   defaultStep = 0,
   onStepChange,
+  onSelectionAnimationEnd,
   orientation = 'auto',
+  appearance = 'default',
+  chevronStyle = 'filled',
+  indicatorStyle = 'solid',
+  segmentPosition = 'start',
+  showProgress = false,
+  progressAppearance = 'bar',
+  progressLabel,
+  hideLabels = false,
+  labelPlacement = 'stacked',
+  scrollable = false,
+  connector = 'solid',
   layout = 'standard',
   dir,
   id,
   ids,
   linear,
   busy,
+  loading,
   busyLabel = 'Loading',
   isStepSkippable,
   isStepValid,
@@ -133,11 +201,70 @@ export function Stepper({
       : Math.max(0, Math.min(steps.length, Math.trunc(step ?? localStep)));
   const controlled = value !== undefined || step !== undefined;
   const interactive = !controlled || !!(onValueChange || onStepChange);
+  const lastAnimatedStep = useRef(current);
+  const pendingAnimatedStep = useRef<number | undefined>();
+  useLayoutEffect(() => {
+    if (lastAnimatedStep.current !== current)
+      pendingAnimatedStep.current = current;
+    lastAnimatedStep.current = current;
+  }, [current]);
+  useLayoutEffect(() => {
+    const host = root.current;
+    if (!host || !onSelectionAnimationEnd) return;
+    const cancel = (event: AnimationEvent) => {
+      const marker = event.target as HTMLElement;
+      if (
+        event.animationName === 'rv-stepper-marker-pop' &&
+        marker.matches('.rv-stepper-number') &&
+        marker.closest('.rv-stepper') === host &&
+        marker.closest('[data-part="step"]')?.getAttribute('data-state') ===
+          'current'
+      ) {
+        pendingAnimatedStep.current = undefined;
+      }
+    };
+    host.addEventListener('animationcancel', cancel);
+    return () => host.removeEventListener('animationcancel', cancel);
+  }, [Boolean(onSelectionAnimationEnd)]);
   const completed = current === steps.length && steps.length > 0;
+  const isCompleted = (item: WorkflowStep, index: number) =>
+    index !== current && (item.completed ?? index < current);
+  const completedCount = steps.filter(isCompleted).length;
 
   const activeId = steps[current]?.id;
   const openId =
     inspected && inspected.active === activeId ? inspected.id : activeId;
+
+  // Keep the selected item visible within the navigation itself. Unlike
+  // scrollIntoView, this never scrolls the surrounding page or another host.
+  useLayoutEffect(() => {
+    if (accordion || orientation !== 'horizontal') return;
+    const nav = root.current?.querySelector<HTMLElement>(':scope > nav');
+    if (!nav) return;
+    const reveal = () => {
+      const navStyle = getComputedStyle(nav);
+      const overflow = navStyle.overflowX;
+      if (overflow !== 'auto' && overflow !== 'scroll') return;
+      const active = nav.querySelector<HTMLElement>(
+        ':scope > ol > li[data-state="current"] > :is(button, span)',
+      );
+      if (!active || nav.scrollWidth <= nav.clientWidth) return;
+      const viewport = nav.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      const outside = item.left < viewport.left || item.right > viewport.right;
+      const offset = !outside
+        ? 0
+        : navStyle.direction === 'rtl'
+          ? item.right - viewport.right
+          : item.left - viewport.left;
+      if (offset) nav.scrollLeft += offset;
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [activeId, accordion, orientation, scrollable, steps.length]);
 
   useLayoutEffect(() => {
     if (pendingFocus.current !== current) return;
@@ -267,11 +394,39 @@ export function Stepper({
   return (
     <div
       ref={root}
+      onAnimationEnd={(event) => {
+        const marker = event.target as HTMLElement;
+        if (
+          event.animationName !== 'rv-stepper-marker-pop' ||
+          pendingAnimatedStep.current !== current ||
+          !marker.matches('.rv-stepper-number') ||
+          marker.closest('.rv-stepper') !== root.current ||
+          marker.closest('[data-part="step"]')?.getAttribute('data-state') !==
+            'current'
+        )
+          return;
+        pendingAnimatedStep.current = undefined;
+        onSelectionAnimationEnd?.({ step: current });
+      }}
       class={`rv-stepper ${preset?.className ?? ''} ${className}`}
       id={rootId}
       dir={dir}
       data-part="root"
       data-orientation={accordion ? 'vertical' : orientation}
+      data-appearance={appearance}
+      data-indicator-style={indicatorStyle}
+      data-chevron-style={appearance === 'chevrons' ? chevronStyle : undefined}
+      data-segment-position={
+        appearance === 'segments' ? segmentPosition : undefined
+      }
+      data-has-leading={
+        steps.some((item) => item.leading != null) ? '' : undefined
+      }
+      data-hide-labels={hideLabels ? '' : undefined}
+      data-label-placement={labelPlacement}
+      data-progress-appearance={progressAppearance}
+      data-scrollable={scrollable && !accordion ? '' : undefined}
+      data-connector={connector}
       data-layout={
         accordion
           ? 'accordion'
@@ -279,13 +434,45 @@ export function Stepper({
             ? 'workflow'
             : undefined
       }
-      aria-busy={busy || undefined}
+      aria-busy={busy || loading || undefined}
     >
+      {showProgress && (
+        <>
+          <div data-part="progress" class="rv-stepper-progress">
+            <ProgressBar
+              ariaLabel={progressLabel ?? label}
+              max={Math.max(1, steps.length)}
+              value={completedCount}
+            />
+          </div>
+          {progressAppearance === 'segments' && (
+            <div
+              class="rv-stepper-progress-segments"
+              data-part="progress-segments"
+              aria-hidden="true"
+            >
+              <span class="rv-stepper-progress-segment-list">
+                {steps.map((item, index) => (
+                  <span
+                    key={item.id}
+                    data-complete={isCompleted(item, index) ? '' : undefined}
+                  />
+                ))}
+              </span>
+              <span>
+                {completedCount}/{steps.length}
+              </span>
+            </div>
+          )}
+        </>
+      )}
       <nav aria-label={label} data-part="navigation">
         <ol
           role="list"
           id={ids?.list}
           data-part="list"
+          data-orientation={accordion ? 'vertical' : orientation}
+          data-connector={connector}
           class="rv-stepper-list"
           onFocusOut={(event) => {
             const related = event.relatedTarget;
@@ -338,33 +525,61 @@ export function Stepper({
             const state =
               index === current
                 ? 'current'
-                : index < current
+                : (item.completed ?? index < current)
                   ? 'complete'
                   : 'upcoming';
             const currentStep = state === 'current' ? 'step' : undefined;
             const marker =
-              state === 'complete' ? '✓' : (item.icon ?? index + 1);
+              state === 'complete' &&
+              !(appearance === 'chevrons' && chevronStyle === 'pipeline') &&
+              !(item.keepIconOnComplete && item.icon != null) ? (
+                <SvgIcon
+                  svg={checkIcon}
+                  size={12}
+                  className="rv-svg-icon rv-stepper-check"
+                />
+              ) : (
+                (item.icon ?? index + 1)
+              );
             const expandable = accordion && item.content != null;
             const expanded = expandable && item.id === openId;
             const contents = (
               <>
+                {item.leading && (
+                  <span class="rv-stepper-leading" data-part="leading">
+                    {item.leading}
+                  </span>
+                )}
                 <span
                   class="rv-stepper-number"
                   data-part="indicator"
+                  data-loading={
+                    (busy || loading) && state === 'current' ? '' : undefined
+                  }
                   aria-hidden="true"
                 >
-                  {marker}
+                  {(busy || loading || appearance === 'status') &&
+                  state === 'current' ? (
+                    <span class="rv-stepper-spinner" />
+                  ) : (
+                    marker
+                  )}
                 </span>
-                <span>
+                <span data-part="step-label">
                   <span data-part="title">{item.label}</span>
                   {state === 'complete' && (
                     <span class="rv-stepper-status"> {completedLabel}</span>
                   )}
-                  {busy && state === 'current' && (
+                  {(busy || loading) && state === 'current' && (
                     <span class="rv-stepper-status"> {busyLabel}</span>
                   )}
                   {item.description && (
                     <small data-part="description">{item.description}</small>
+                  )}
+                  {item.status && (
+                    <small data-part="step-status" data-tone={item.statusTone}>
+                      {item.status}
+                    </small>
                   )}
                 </span>
                 {expandable && (
@@ -377,7 +592,12 @@ export function Stepper({
               </>
             );
             return (
-              <li key={item.id} data-part="step" data-state={state}>
+              <li
+                key={item.id}
+                data-part="step"
+                data-state={state}
+                data-accent={item.accent}
+              >
                 {(accordion ? expandable : interactive && !linear) ? (
                   <Button
                     variant="ghost"
@@ -409,6 +629,25 @@ export function Stepper({
                   >
                     {contents}
                   </span>
+                )}
+                {item.connectorMarker != null &&
+                  item.connectorMarker !== false &&
+                  item.connectorMarker !== '' &&
+                  index < steps.length - 1 &&
+                  connector !== 'none' &&
+                  (appearance === 'default' || appearance === 'dots') && (
+                    <span
+                      class="rv-stepper-connector-marker"
+                      data-part="connector-marker"
+                      aria-hidden="true"
+                    >
+                      {item.connectorMarker}
+                    </span>
+                  )}
+                {item.details != null && (
+                  <div class="rv-stepper-step-details" data-part="step-details">
+                    {item.details}
+                  </div>
                 )}
                 {accordion && renderPanel(item, index, !expanded)}
               </li>

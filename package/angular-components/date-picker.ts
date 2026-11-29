@@ -116,6 +116,10 @@ export class DatePicker extends AngularComponentAdapter<
     'DatePicker',
     'onOpenChange'
   >;
+  @NgInput() declare 'onSelectionAnimationEnd'?: AngularInput<
+    'DatePicker',
+    'onSelectionAnimationEnd'
+  >;
   @NgInput() declare 'onViewChange'?: AngularInput<
     'DatePicker',
     'onViewChange'
@@ -230,6 +234,13 @@ export class DatePicker extends AngularComponentAdapter<
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'DatePicker', 'onOpenChange'>>
     >('onOpenChange');
+  }
+  @Output() get selectionAnimationEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<
+        AngularInput<'DatePicker', 'onSelectionAnimationEnd'>
+      >
+    >('onSelectionAnimationEnd');
   }
   @Output() get viewChange() {
     return this.rvOutput<

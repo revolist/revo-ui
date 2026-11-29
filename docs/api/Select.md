@@ -18,6 +18,10 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `multiple`      | `boolean \| undefined`                                                  | No       |                                                                                    |
 | `onValueChange` | `((value: string) => void) \| ((value: string[]) => void) \| undefined` | No       |                                                                                    |
 
+## Framework slots
+
+This Preact descriptor has no framework adapter slots. Use `Dropdown`, `Combobox`, or `MultiSelect` for framework slots.
+
 ## Composition
 
 Keep controlled values and side effects in your application. Use the matching framework adapter rather than passing another framework’s VNodes through Preact callbacks. The live page groups this control with related variants and composition helpers.

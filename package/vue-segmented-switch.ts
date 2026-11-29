@@ -34,6 +34,7 @@ VueSegmentedSwitch.props = [
   'value',
   'options',
   'onChange',
+  'onSelectionAnimationEnd',
   'ariaLabel',
   'className',
   'itemClassName',

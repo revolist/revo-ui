@@ -4,10 +4,16 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const gallery = fileURLToPath(new URL('../', import.meta.url));
-const library = resolve(process.argv[2] ?? gallery);
+const library = resolve(
+  process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? gallery,
+);
 const catalogPath = resolve(library, 'package/component-catalog.ts');
 const selectPath = resolve(library, 'package/select.tsx');
-const program = ts.createProgram([catalogPath, selectPath], {
+const slotTypesPath = resolve(library, 'package/__slot_api_docs__.ts');
+const slotTypesSource = `import type { UiComponentSlotContexts } from './component-metadata';
+import type { UiFrameworkComponentName } from './framework-nested-types';
+export type SlotDocs = { [K in UiFrameworkComponentName]: UiComponentSlotContexts<K> };`;
+const compilerOptions = {
   target: ts.ScriptTarget.ESNext,
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -16,8 +22,43 @@ const program = ts.createProgram([catalogPath, selectPath], {
   skipLibCheck: true,
   strict: true,
   allowSyntheticDefaultImports: true,
-});
+};
+const host = ts.createCompilerHost(compilerOptions);
+const readSource = host.getSourceFile.bind(host);
+host.getSourceFile = (file, languageVersion, onError, createNewSourceFile) =>
+  file === slotTypesPath
+    ? ts.createSourceFile(file, slotTypesSource, languageVersion, true)
+    : readSource(file, languageVersion, onError, createNewSourceFile);
+const program = ts.createProgram(
+  [catalogPath, selectPath, slotTypesPath],
+  compilerOptions,
+  host,
+);
 const checker = program.getTypeChecker();
+const slotModule = checker.getSymbolAtLocation(
+  program.getSourceFile(slotTypesPath),
+);
+const slotDocsSymbol = checker
+  .getExportsOfModule(slotModule)
+  .find((item) => item.name === 'SlotDocs');
+const slotDocs = checker.getDeclaredTypeOfSymbol(slotDocsSymbol);
+const slotGuide = readFileSync(
+  resolve(gallery, 'docs/framework-slots.md'),
+  'utf8',
+);
+const inventory = new Map();
+for (const line of slotGuide.split('## Component inventory')[1].split('\n')) {
+  const match = line.match(/^\|\s*(\w+)\s*\|([^|]*)\|/);
+  if (match && match[1] !== 'Component')
+    inventory.set(
+      match[1],
+      [...match[2].replace(/\([^)]*\)/g, '').matchAll(/`([^`]+)`/g)].map(
+        (item) => item[1],
+      ),
+    );
+  if (line.startsWith('Components without a declared top-level'))
+    for (const item of line.matchAll(/`([^`]+)`/g)) inventory.set(item[1], []);
+}
 const groups = JSON.parse(
   readFileSync(resolve(gallery, 'docs/component-groups.json'), 'utf8'),
 );
@@ -88,12 +129,11 @@ const entries = initializer.properties.map((property) => ({
   name: property.name.getText(source),
   node: property.initializer,
 }));
-const select = program
-  .getSourceFile(selectPath)
-  .statements.find(
-    (statement) =>
-      ts.isFunctionDeclaration(statement) && statement.name?.text === 'Select',
-  );
+const selectSource = program.getSourceFile(selectPath);
+const select = selectSource.statements
+  .filter(ts.isVariableStatement)
+  .flatMap((statement) => [...statement.declarationList.declarations])
+  .find((declaration) => declaration.name.getText(selectSource) === 'Select');
 entries.push({ name: 'Select', node: select });
 const escape = (text) =>
   text.replaceAll('|', '\\|').replaceAll('\n', ' ').replaceAll('`', '&#96;');
@@ -259,10 +299,82 @@ for (const { name, node } of entries) {
   if (!own.length)
     text +=
       '| — | No component-specific props listed | — | See the linked examples and package declarations. |\n';
+  text += '\n## Framework slots\n\n';
+  if (name === 'Select') {
+    text +=
+      'This Preact descriptor has no framework adapter slots. Use `Dropdown`, `Combobox`, or `MultiSelect` for framework slots.\n';
+  } else {
+    if (!inventory.has(name))
+      throw new Error(`Missing slot inventory: ${name}`);
+    const staticSlots = inventory.get(name);
+    const componentSymbol = slotDocs.getProperty(name);
+    if (!componentSymbol)
+      throw new Error(`Missing typed slot contexts: ${name}`);
+    const componentType = checker.getTypeOfSymbolAtLocation(
+      componentSymbol,
+      program.getSourceFile(slotTypesPath),
+    );
+    const scopedSlots = checker.getPropertiesOfType(componentType);
+    text +=
+      'Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.\n\n';
+    if (!staticSlots.length && !scopedSlots.length)
+      text += 'No framework content slots are declared for this component.\n';
+    else {
+      text += '| Slot | Context fields and types |\n| --- | --- |\n';
+      const scopedNames = new Set(scopedSlots.map((slot) => slot.name));
+      for (const slot of staticSlots)
+        if (!scopedNames.has(slot)) text += `| \`${escape(slot)}\` | None |\n`;
+      for (const slot of scopedSlots) {
+        const scope = checker.getTypeOfSymbolAtLocation(
+          slot,
+          program.getSourceFile(slotTypesPath),
+        );
+        const fields = checker.getPropertiesOfType(scope);
+        const details = fields
+          .map((field) => {
+            const type = checker.getTypeOfSymbolAtLocation(
+              field,
+              program.getSourceFile(slotTypesPath),
+            );
+            return `\`${escape(field.name)}: ${escape(checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope))}\``;
+          })
+          .join(', ');
+        text += `| \`${escape(slot.name)}\` | ${details || 'None'} |\n`;
+      }
+    }
+    if (name === 'CollapsibleSection')
+      text +=
+        '\n`renderRoot` is a Preact-level callback, not a framework slot; see the [slot guide](../framework-slots.md) for its limitation.\n';
+    if (name === 'AiChatEmptyState')
+      text +=
+        '\n`renderContent` is a DOM mounting callback with cleanup, not a framework slot.\n';
+  }
   text +=
     '\n## Composition\n\nKeep controlled values and side effects in your application. Use the matching framework adapter rather than passing another framework’s VNodes through Preact callbacks. The live page groups this control with related variants and composition helpers.\n\nThis reference is generated from the local `package` library source. Rebuild it with `node scripts/generate-api.mjs`.\n';
   text += componentGuidance[name] ?? '';
-  writeFileSync(resolve(output, `${name}.md`), text);
+  const file = resolve(output, `${name}.md`);
+  if (
+    process.argv.includes('--slots-only') ||
+    process.argv.includes('--check-slots')
+  ) {
+    const section = text
+      .match(/## Framework slots\n[\s\S]*?(?=\n## Composition)/)?.[0]
+      .trimEnd();
+    if (!section) throw new Error(`Missing generated slot section: ${name}`);
+    const previous = readFileSync(file, 'utf8');
+    const updated = previous.includes('## Framework slots\n')
+      ? previous.replace(
+          /## Framework slots\n[\s\S]*?(?=## Composition)/,
+          `${section}\n\n`,
+        )
+      : previous.replace('## Composition\n', `${section}\n\n## Composition\n`);
+    if (updated === previous && !previous.includes(section))
+      throw new Error(`Missing composition section: ${name}`);
+    if (process.argv.includes('--check-slots')) {
+      if (updated !== previous)
+        throw new Error(`Stale slot documentation: ${name}`);
+    } else writeFileSync(file, updated);
+  } else writeFileSync(file, text);
   count++;
 }
 console.log(

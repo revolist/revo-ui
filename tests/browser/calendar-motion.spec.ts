@@ -10,13 +10,14 @@ test('single date selection moves its highlight and month navigation stays still
     '[data-calendar-date="2026-10-23"]:not([aria-hidden])',
   );
   await day.click();
-  await expect(day).toHaveAttribute('aria-selected', 'true');
   const indicator = calendar.locator('.revo-calendar__selection-indicator');
   await expect(indicator).toHaveCount(1);
+  await expect(day).toHaveAttribute('aria-selected', 'true');
   expect(
     await indicator.evaluate((element) => element.getAnimations().length),
   ).toBeGreaterThan(0);
   await expect(indicator).toHaveCount(0);
+  await expect(day).toHaveAttribute('aria-selected', 'true');
   const next = calendar.getByRole('button', { name: 'Next month' });
   await next.click();
   const grid = calendar.getByRole('grid', { name: 'November 2026 Calendar' });

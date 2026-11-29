@@ -39,7 +39,12 @@ describe('nested content in real components', () => {
   it('renders every audited nested slot through the Vue adapter', async () => {
     const date = '2026-10-10';
     const slotNames: Record<string, string[]> = {
-      Stepper: ['stepIcon', 'stepContent'],
+      Stepper: [
+        'stepIcon',
+        'stepConnectorMarker',
+        'stepContent',
+        'stepDetails',
+      ],
       CommandPalette: ['commandIcon'],
       Attachments: ['itemPreview'],
       ActivityTimeline: [
@@ -93,7 +98,13 @@ describe('nested content in real components', () => {
         h('main', [
           h(
             Stepper,
-            { label: 'Workflow', steps: [{ id: 'a', label: 'Alpha' }] },
+            {
+              label: 'Workflow',
+              steps: [
+                { id: 'a', label: 'Alpha' },
+                { id: 'b', label: 'Beta' },
+              ],
+            },
             slots('Stepper'),
           ),
           h(

@@ -267,19 +267,29 @@ test('an isolated TypeScript consumer resolves published declarations without wo
     import { createElement } from 'react';
     import { Dropdown, FieldGroupHeading, FieldGroup, FieldList, FieldRow, PdfViewer, PdfViewerToolbar, ProgressBar } from '@revolist/ui/react';
     import { DatePicker as ReactDatePicker } from '@revolist/ui/react';
-    import { Stepper, ActivityTimeline, CalendarNavigator } from '@revolist/ui/react';
+    import { Stepper, ActivityTimeline, CalendarNavigator, SegmentedControl, Switch, Calendar } from '@revolist/ui/react';
     import type { UiComponentSlotContexts } from '@revolist/ui/vue';
+    import { Stepper as VueStepper, ActivityTimeline as VueTimeline } from '@revolist/ui/vue';
     import type { SvelteComponentProps } from '@revolist/ui/svelte';
-    createElement(Stepper, { label: 'Setup', steps: [{ id: 'one', label: 'One', icon: createElement('b', null, '1') }],
-      renderStepContent: ({ step, index }) => createElement('span', null, step.label + index) });
-    createElement(ActivityTimeline, { label: 'Activity', entries: [{ id: 'one' }],
+    createElement(Stepper, { onSelectionAnimationEnd: ({ step }) => { const n: number = step; void n; }, label: 'Setup', indicatorStyle: 'outlined', chevronStyle: 'pipeline', labelPlacement: 'inline', progressAppearance: 'segments', appearance: 'segments', segmentPosition: 'end', showProgress: true, hideLabels: true, loading: true, connector: 'dotted', scrollable: true, steps: [{ id: 'one', label: 'One', leading: 'Today', status: 'Ready', statusTone: 'success', accent: 'warning', completed: true, connectorMarker: '→', keepIconOnComplete: true, icon: createElement('b', null, '1') }],
+      renderStepContent: ({ step, index }) => createElement('span', null, step.label + index),
+      renderStepDetails: ({ step, index }) => createElement('button', null, step.label + index),
+      renderStepConnectorMarker: ({ step, index }) => createElement('span', null, step.label + index) });
+    createElement(SegmentedControl, { value: 'a', options: [{value:'a',label:'A'}], onChange() {}, onSelectionAnimationEnd: (value, option) => { void [value, option.value]; } });
+    createElement(Switch, { label: 'Enabled', checked: false, onChange() {}, onSelectionAnimationEnd: checked => { const b: boolean = checked; void b; } });
+    createElement(Calendar, { month:'2026-10-01', focusedDate:'2026-10-10', onSelect() {}, onMonthChange() {}, onFocusedDateChange() {}, onSelectionAnimationEnd: date => { const d: string = date; void d; } });
+    createElement(ActivityTimeline, { label: 'Activity', orientation: 'horizontal', layout: 'leading', entries: [{ id: 'one', state: 'current' }],
       renderEntryAvatar: ({ entry }) => createElement('span', null, entry.id),
       renderEntryTimestamp: () => createElement('time'), renderEntryContent: () => createElement('span') });
     createElement(CalendarNavigator, { value: '2026-11-16', today: '2026-11-16', onChange() {},
       renderCalendarDay: ({ date }) => createElement('span', null, date) });
     const scope: UiComponentSlotContexts<'Stepper'>['stepContent'] = { step: { id: 'one', label: 'One' }, index: 0 };
+    const detailsScope: UiComponentSlotContexts<'Stepper'>['stepDetails'] = scope;
+    const connectorScope: UiComponentSlotContexts<'Stepper'>['stepConnectorMarker'] = scope;
     const svelteEntry: SvelteComponentProps<'ActivityTimeline'>['entries'] = [{ id: 'one' }];
-    void [scope, svelteEntry];
+    const vueStepper: InstanceType<typeof VueStepper>['$props'] = { onSelectionAnimationEnd: ({step}) => { const n: number = step; void n; }, label: 'Steps', indicatorStyle: 'outlined', chevronStyle: 'pipeline', labelPlacement: 'inline', progressAppearance: 'segments', appearance: 'bar', segmentPosition: 'end', loading: true, steps: [{ id: 'one', label: 'One', statusTone: 'success', leading: 'Now' }] };
+    const vueTimeline: InstanceType<typeof VueTimeline>['$props'] = { label: 'Timeline', orientation: 'horizontal', layout: 'leading', entries: [{ id: 'one', state: 'current' }] };
+    void [scope, detailsScope, connectorScope, svelteEntry, vueStepper, vueTimeline];
     createElement(ReactDatePicker, { label: 'Date', openLabel: 'Choose date',
       renderTrigger: props => createElement('button', props) });
     import { themeToCss, presetProps, type UiTheme } from '@revolist/ui/presets';

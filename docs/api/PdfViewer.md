@@ -38,6 +38,15 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `onZoomChange`    | `((zoom: PdfZoom, scale: number) => void) \| undefined`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | No       |                                                                            |
 | `onError`         | `((error: Error) => void) \| undefined`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | No       |                                                                            |
 
+## Framework slots
+
+Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.
+
+| Slot | Context fields and types |
+| --- | --- |
+| `toolbar` | `controller: PdfViewerController`, `state: Readonly<PdfViewerState>`, `toolbarProps: PdfViewerToolbarProps` |
+| `status` | `state: Readonly<PdfViewerState>` |
+
 ## Composition
 
 Keep controlled values and side effects in your application. Use the matching framework adapter rather than passing another framework’s VNodes through Preact callbacks. The live page groups this control with related variants and composition helpers.

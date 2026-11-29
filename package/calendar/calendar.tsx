@@ -135,6 +135,8 @@ function renderCalendar({
     : props.selection?.from && props.selection.from === props.selection.to
       ? props.selection.from
       : undefined;
+  const animationEnd = useRef(props.onSelectionAnimationEnd);
+  animationEnd.current = props.onSelectionAnimationEnd;
   const previousMotion = useRef({ month, view, singleDate });
   useLayoutEffect(() => {
     const previous = previousMotion.current;
@@ -291,7 +293,10 @@ function renderCalendar({
       indicator.remove();
       to.classList.remove('revo-calendar__day--sliding');
     };
-    animation.onfinish = cleanup;
+    animation.onfinish = () => {
+      cleanup();
+      if (root.isConnected) animationEnd.current?.(singleDate);
+    };
     return () => {
       animation.cancel();
       cleanup();

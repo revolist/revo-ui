@@ -20,7 +20,11 @@ export async function setGalleryPreference(
     await trigger.click();
   const control = page.getByRole('switch', { name, exact: true });
   await expect(control).toBeVisible();
-  if (value === 'toggle') await control.click();
-  else await control.setChecked(value);
+  const current = (await control.getAttribute('aria-checked')) === 'true';
+  const next = value === 'toggle' ? !current : value;
+  if (next !== current) {
+    await control.click();
+    await expect(control).toHaveAttribute('aria-checked', String(next));
+  }
   await trigger.click();
 }

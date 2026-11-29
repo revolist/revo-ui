@@ -30,6 +30,8 @@ export type SwitchProps = {
   preset?: SwitchPreset;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** Called only when the selection animation finishes, not when motion is skipped or cancelled. */
+  onSelectionAnimationEnd?: (checked: boolean) => void;
   label: SwitchRenderable;
   ariaLabel?: string;
   className?: string;
@@ -44,6 +46,7 @@ export function Switch({
   preset,
   checked,
   onChange,
+  onSelectionAnimationEnd,
   label,
   ariaLabel,
   className = '',
@@ -54,6 +57,8 @@ export function Switch({
 }: SwitchProps): any {
   const thumbRef = useRef<HTMLSpanElement>(null);
   const previousChecked = useRef(checked);
+  const animationEnd = useRef(onSelectionAnimationEnd);
+  animationEnd.current = onSelectionAnimationEnd;
   useLayoutEffect(() => {
     const changed = previousChecked.current !== checked;
     previousChecked.current = checked;
@@ -82,10 +87,42 @@ export function Switch({
         easing: selectionSettle.easing,
       },
     });
-    if (!configured) return;
+    if (
+      !configured ||
+      configured.options.duration === 0 ||
+      configured.options.iterations === 0
+    )
+      return;
     const animation = thumb.animate(configured.keyframes, configured.options);
+    let cancelled = false;
     void animation.finished.catch(() => {});
-    return () => animation.cancel();
+    animation.onfinish = () => {
+      const related = [thumb, thumb.parentElement].flatMap((element) =>
+        element && typeof element.getAnimations === 'function'
+          ? element
+              .getAnimations()
+              .filter(
+                (item) =>
+                  item !== animation &&
+                  item.playState === 'running' &&
+                  'transitionProperty' in item,
+              )
+          : [],
+      );
+      const notify = () => {
+        if (!cancelled && thumb.isConnected) animationEnd.current?.(checked);
+      };
+      if (related.length)
+        void Promise.all(related.map((item) => item.finished)).then(
+          notify,
+          () => {},
+        );
+      else notify();
+    };
+    return () => {
+      cancelled = true;
+      animation.cancel();
+    };
   }, [checked, disabled, preset?.motion]);
   const tokens = preset?.tokens;
   const presetStyle = tokens && {

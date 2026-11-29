@@ -37,6 +37,7 @@ createApp({
     const classOption = new ChoiceOption();
     const classChoice = ref('');
     const status = ref('a');
+    const segmentEnd = ref('');
     const workflow = ref([
       { id: 'a', label: 'Alpha' },
       { id: 'b', label: 'Beta' },
@@ -45,6 +46,7 @@ createApp({
     const date = ref('2026-10-28');
     const open = ref(false);
     const mounted = ref(true);
+    const markerMounted = ref(true);
     const revision = ref(0);
     const showContent = ref(false);
     const showFooter = ref(true);
@@ -121,14 +123,71 @@ createApp({
         ),
         h(
           Stepper,
-          { label: 'Vue workflow', steps: workflow.value, value: 'a' },
+          {
+            label: 'Vue workflow',
+            steps: workflow.value,
+            value: 'a',
+            appearance: 'cards',
+            showProgress: true,
+            progressLabel: 'Vue progress',
+          },
           {
             stepIcon: ({ step }: any) =>
               h('b', { 'data-vue-step-icon': step.id }, step.label),
             stepContent: ({ step }: any) =>
               h('input', { 'aria-label': `Vue ${step.id} step draft` }),
+            stepDetails: ({ step }: any) =>
+              h(
+                'button',
+                {
+                  onClick: () => {
+                    status.value = 'b';
+                  },
+                },
+                `Vue details ${step.id}`,
+              ),
           },
         ),
+        h(
+          'button',
+          {
+            onClick: () => {
+              markerMounted.value = !markerMounted.value;
+            },
+          },
+          'Toggle Vue connector',
+        ),
+        markerMounted.value &&
+          h('div', { style: { '--rv-ui-accent': '#7c3aed' } }, [
+            h(
+              Stepper,
+              {
+                label: 'Vue connector workflow',
+                orientation: 'horizontal',
+                steps: workflow.value,
+                value: 'a',
+              },
+              {
+                stepConnectorMarker: ({ step, index }: any) =>
+                  h(
+                    'svg',
+                    {
+                      'data-vue-connector': step.id,
+                      'data-index': index,
+                      viewBox: '0 0 16 16',
+                      width: 16,
+                      height: 16,
+                    },
+                    [
+                      h('path', {
+                        fill: 'currentColor',
+                        d: 'M1 7h10L8 4l1-1 5 5-5 5-1-1 3-3H1z',
+                      }),
+                    ],
+                  ),
+              },
+            ),
+          ]),
         h(
           MetricTile,
           { label: 'Vue metric', value: '1', visual: { accent: 'red' } },
@@ -137,6 +196,7 @@ createApp({
               h('strong', { 'data-vue-metric-icon': '' }, 'Vue icon'),
           },
         ),
+        h('output', { 'data-vue-motion': '' }, segmentEnd.value),
         h(
           SegmentedSwitch,
           {
@@ -145,6 +205,10 @@ createApp({
               { value: 'a', label: 'Alpha' },
               { value: 'b', label: 'Beta' },
             ],
+            preset: { motion: { selection: { duration: 900 } } },
+            onSelectionAnimationEnd: (value) => {
+              segmentEnd.value = String(value);
+            },
             onChange: (value) => {
               status.value = String(value);
             },

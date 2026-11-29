@@ -1,0 +1,197 @@
+/* Gallery-only formatting for route metadata supplied through Stepper details. */
+.stepper-route-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  max-inline-size: 18rem;
+  margin: 0 0 4px;
+  line-height: 1.45;
+}
+
+.stepper-route-meta dt {
+  color: var(--rv-ui-text-muted);
+}
+
+.stepper-route-meta dd {
+  margin: 0;
+  text-align: end;
+  font-weight: 600;
+}
+
+.stepper-route-note {
+  margin: 0;
+  color: var(--rv-ui-text-muted);
+  line-height: 1.45;
+}
+
+.stepper-route-date {
+  white-space: nowrap;
+}
+
+.stepper-route-disclosure summary {
+  cursor: pointer;
+  color: var(--rv-ui-accent);
+  font-weight: 500;
+}
+
+.stepper-route-disclosure[open] summary {
+  margin-block-end: 6px;
+}
+
+/* The horizontal examples use the shared Stepper for navigation and supply
+   route-specific metadata as consumer-owned details. */
+.rv-stepper.stepper-route-horizontal {
+  max-inline-size: none;
+}
+
+.rv-stepper.stepper-route-wide {
+  max-inline-size: none;
+}
+
+.rv-stepper.stepper-route-wide[data-scrollable][data-orientation='horizontal']
+  > nav
+  > .rv-stepper-list
+  > li {
+  flex-basis: 7rem;
+}
+
+.rv-stepper.stepper-route-horizontal[data-scrollable][data-orientation='horizontal']
+  > nav
+  > .rv-stepper-list
+  > li {
+  flex-basis: 10rem;
+}
+
+@container rv-stepper (inline-size < 23rem) {
+  .rv-stepper.stepper-route-horizontal[data-scrollable][data-orientation='horizontal'][data-appearance='default']:not(
+      [data-hide-labels]
+    )
+    > nav
+    > .rv-stepper-list
+    > li {
+    flex-basis: 10rem;
+  }
+}
+
+.stepper-route-horizontal
+  .rv-stepper-list
+  > li
+  > :is(button, span):not(.rv-stepper-connector-marker) {
+  align-items: flex-start;
+  text-align: start;
+}
+
+.stepper-route-horizontal .rv-stepper-list > li:not(:last-child)::after {
+  inset-inline-start: calc(
+    var(--rv-stepper-inset) + var(--rv-stepper-marker) + 4px
+  );
+  inline-size: calc(100% - var(--rv-stepper-marker) - 4px);
+}
+
+.stepper-route-horizontal .rv-stepper-leading {
+  padding-inline: 4px;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepper-route-horizontal .rv-stepper-step-details {
+  padding-block-start: 8px;
+  padding-inline-end: 20px;
+}
+
+.stepper-route-checkpoint-meta {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.stepper-route-checkpoint-meta > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.stepper-route-checkpoint-meta dt {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--rv-ui-text-muted);
+  white-space: nowrap;
+}
+
+.stepper-route-checkpoint-meta dt::after {
+  content: '';
+  flex: 1 1 auto;
+  min-inline-size: 4px;
+  border-block-end: 1px dashed var(--rv-ui-border-strong);
+}
+
+.stepper-route-checkpoint-meta dd {
+  margin: 0;
+  flex-shrink: 0;
+  color: var(--rv-ui-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stepper-route-horizontal > .rv-stepper-body {
+  border: 0;
+  text-align: center;
+}
+
+.stepper-route-horizontal > .rv-stepper-body [data-part='panel'] > p {
+  margin: 4px 0 0;
+  color: var(--rv-ui-text-muted);
+}
+
+.stepper-route-horizontal > .rv-stepper-body .rv-stepper-actions {
+  justify-content: center;
+}
+
+.rv-stepper.stepper-sales-pipeline {
+  max-inline-size: none;
+}
+
+.stepper-sales-pipeline > .rv-stepper-body {
+  border: 0;
+  text-align: center;
+}
+
+.stepper-sales-stage {
+  display: block;
+}
+
+.stepper-sales-stage,
+.stepper-sales-pipeline > .rv-stepper-body [data-part='panel'] > p {
+  color: var(--rv-ui-text-muted);
+}
+
+.stepper-sales-pipeline > .rv-stepper-body [data-part='panel'] > p {
+  margin: 4px 0 0;
+}
+
+.stepper-sales-pipeline > .rv-stepper-body .rv-stepper-actions {
+  justify-content: center;
+}
+
+.rv-stepper .stepper-arrival-link {
+  padding-inline: 0;
+}
+
+.rv-stepper.stepper-freight-run[data-scrollable][data-orientation='horizontal']
+  > nav
+  > .rv-stepper-list
+  > li {
+  flex-basis: 12rem;
+}
+
+.stepper-freight-run .rv-stepper-step-details {
+  padding-inline-end: 28px;
+}

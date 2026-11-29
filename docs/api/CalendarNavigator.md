@@ -27,6 +27,15 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `labels` | `{ previous?: string; next?: string; today?: string; calendar?: string; dialog?: string; title?: (value: ISODateString) => string; } \| undefined` | No | Localized action labels and the formatted date title. |
 | `calendar` | `Omit<DatePickerProps, "value" \| "onChange" \| "label" \| "openLabel" \| "dateInput" \| "renderTrigger"> \| undefined` | No | Calendar presentation and localization options. |
 
+## Framework slots
+
+Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.
+
+| Slot | Context fields and types |
+| --- | --- |
+| `calendarFooter` | None |
+| `calendarDay` | `date: ISODateString`, `context: CalendarDayContext` |
+
 ## Composition
 
 Keep controlled values and side effects in your application. Use the matching framework adapter rather than passing another framework’s VNodes through Preact callbacks. The live page groups this control with related variants and composition helpers.
