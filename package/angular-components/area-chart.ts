@@ -24,6 +24,8 @@ export class AreaChart extends AngularComponentAdapter<never> {
     'AreaChart',
     'ariaLabel'
   >;
+  @NgInput() declare 'barColor'?: AngularInput<'AreaChart', 'barColor'>;
+  @NgInput() declare 'barPattern'?: AngularInput<'AreaChart', 'barPattern'>;
   @NgInput() declare 'className'?: AngularInput<'AreaChart', 'className'>;
   @NgInput({ required: true }) declare 'data': AngularInput<
     'AreaChart',
@@ -41,6 +43,8 @@ export class AreaChart extends AngularComponentAdapter<never> {
     'AreaChart',
     'renderTooltip'
   >;
+  @NgInput() declare 'series'?: AngularInput<'AreaChart', 'series'>;
+  @NgInput() declare 'seriesMode'?: AngularInput<'AreaChart', 'seriesMode'>;
   @NgInput() declare 'showGrid'?: AngularInput<'AreaChart', 'showGrid'>;
   @NgInput() declare 'showLabels'?: AngularInput<'AreaChart', 'showLabels'>;
   @NgInput() declare 'showPoints'?: AngularInput<'AreaChart', 'showPoints'>;

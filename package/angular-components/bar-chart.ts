@@ -25,6 +25,7 @@ export class BarChart extends AngularComponentAdapter<never> {
     'ariaLabel'
   >;
   @NgInput() declare 'barColor'?: AngularInput<'BarChart', 'barColor'>;
+  @NgInput() declare 'barPattern'?: AngularInput<'BarChart', 'barPattern'>;
   @NgInput() declare 'className'?: AngularInput<'BarChart', 'className'>;
   @NgInput({ required: true }) declare 'data': AngularInput<'BarChart', 'data'>;
   @NgInput() declare 'formatValue'?: AngularInput<'BarChart', 'formatValue'>;
@@ -39,6 +40,8 @@ export class BarChart extends AngularComponentAdapter<never> {
     'BarChart',
     'renderTooltip'
   >;
+  @NgInput() declare 'series'?: AngularInput<'BarChart', 'series'>;
+  @NgInput() declare 'seriesMode'?: AngularInput<'BarChart', 'seriesMode'>;
   @NgInput() declare 'showGrid'?: AngularInput<'BarChart', 'showGrid'>;
   @NgInput() declare 'showLabels'?: AngularInput<'BarChart', 'showLabels'>;
   @NgInput() declare 'showPoints'?: AngularInput<'BarChart', 'showPoints'>;
