@@ -135,9 +135,6 @@ export function GalleryHome({
           </h1>
           <p>
             Charts, AI chat, PDF viewing, editable timelines, and date controls.
-            <br />
-            Build with React, Vue, Angular, Svelte, Preact, or vanilla
-            TypeScript.
           </p>
           <div class="home-actions">
             <Button

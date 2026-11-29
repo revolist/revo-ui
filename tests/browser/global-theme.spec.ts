@@ -268,7 +268,7 @@ test('customize remains accessible in the header and works on mobile', async ({
   const github = page.getByRole('link', { name: 'Revo UI on GitHub' });
   const customizeBox = await customize.boundingBox();
   const githubBox = await github.boundingBox();
-  const searchBox = await page.getByRole('searchbox', { name: 'Search the site' }).boundingBox();
+  const searchBox = await page.getByRole('button', { name: 'Search the site' }).boundingBox();
   expect(customizeBox!.x + customizeBox!.width).toBeLessThanOrEqual(searchBox!.x);
   expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(githubBox!.x);
   await page.setViewportSize({ width: 390, height: 844 });

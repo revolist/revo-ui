@@ -41,3 +41,43 @@ for (const width of [390, 1280]) {
     ).toBe(true);
   });
 }
+
+for (const width of [320, 390]) {
+  test(`home rollout legend keeps labels intact at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const legend = page.getByRole('list', { name: 'Rollout status' });
+    await expect(legend).toBeVisible();
+    const items = legend.getByRole('listitem');
+    await expect(items).toHaveText(['Active', 'Completed', 'Paused']);
+
+    const geometry = await legend.evaluate((root) => {
+      const bounds = root.getBoundingClientRect();
+      const items = Array.from(
+        root.querySelectorAll<HTMLElement>('.rv-legend__item'),
+      );
+      return items.map((item) => {
+        const label = item.querySelector<HTMLElement>('.rv-legend__label')!;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const box = item.getBoundingClientRect();
+        return {
+          lines: range.getClientRects().length,
+          markerWidth: item.querySelector('i')!.getBoundingClientRect().width,
+          top: Math.round(box.top),
+          contained:
+            box.left >= bounds.left - 1 && box.right <= bounds.right + 1,
+        };
+      });
+    });
+
+    expect(geometry.map(({ lines }) => lines)).toEqual([1, 1, 1]);
+    expect(geometry.map(({ markerWidth }) => markerWidth)).toEqual([22, 22, 22]);
+    expect(geometry.every(({ contained }) => contained)).toBe(true);
+    if (width === 390) {
+      expect(new Set(geometry.map(({ top }) => top)).size).toBe(1);
+    }
+  });
+}
