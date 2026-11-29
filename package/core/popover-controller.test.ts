@@ -70,3 +70,24 @@ it('optionally dismisses on an anchor press without changing the default', () =>
     anchor.remove();
   }
 });
+
+it('prioritizes an anchor in an owned portalled popup over popup ownership', () => {
+  const nested = document.body.appendChild(document.createElement('div'));
+  nested.id = 'popover-anchor-owner-test';
+  const anchor = nested.appendChild(document.createElement('button'));
+  const content = document.createElement('div');
+  const trigger = content.appendChild(document.createElement('button'));
+  trigger.setAttribute('aria-controls', nested.id);
+  const popover = new PopoverController();
+  try {
+    popover.open({ anchor, content });
+    anchor.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    expect(popover.isOpen).toBe(true);
+    popover.open({ anchor, content, closeOnAnchorPress: true });
+    anchor.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    expect(popover.isOpen).toBe(false);
+  } finally {
+    popover.destroy();
+    nested.remove();
+  }
+});
