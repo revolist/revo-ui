@@ -62,7 +62,6 @@ export function GlobalSearch() {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [api, setApi] = useState<ComponentApi[]>([]);
-  const launcher = useRef<HTMLInputElement>(null);
   const returnFocus = useRef<HTMLElement>();
   const list = useRef<HTMLDivElement>(null);
   const focusSearch = (element: HTMLInputElement | null) => {
@@ -137,28 +136,35 @@ export function GlobalSearch() {
   };
   return (
     <>
-      <SearchInput
-        rootClassName="global-search-trigger"
-        inputRef={launcher}
+      <button
+        class="global-search-trigger"
+        type="button"
         aria-label="Search the site"
         aria-haspopup="dialog"
-        placeholder="Search"
-        shortcut={
-          /Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
-        }
-        readOnly
-        onClick={() => {
-          returnFocus.current = launcher.current ?? undefined;
+        aria-expanded={open}
+        onClick={(event) => {
+          returnFocus.current = event.currentTarget;
           setOpen(true);
         }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            returnFocus.current = launcher.current ?? undefined;
-            setOpen(true);
-          }
-        }}
-      />
+      >
+        <svg
+          class="global-search-icon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <span class="global-search-label">Search</span>
+        <kbd class="global-search-shortcut" aria-hidden="true">
+          {/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
+        </kbd>
+      </button>
       <Dialog
         open={open}
         title="Search Revo UI"

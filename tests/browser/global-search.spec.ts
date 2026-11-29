@@ -4,15 +4,15 @@ test('global search ranks controls, supports typos and opens results with the ke
   page,
 }) => {
   await page.goto('/');
-  const launcher = page.getByRole('searchbox', { name: 'Search the site' });
+  const launcher = page.getByRole('button', { name: 'Search the site' });
   await expect(launcher).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(launcher).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
   await expect(launcher).toHaveCSS('height', '38px');
   await expect(
-    launcher.locator('..').locator('.rv-search-input-icon svg'),
+    launcher.locator('.global-search-icon'),
   ).toHaveCSS('fill', 'none');
   await expect(
-    launcher.locator('..').locator('.rv-search-input-shortcut'),
+    launcher.locator('.global-search-shortcut'),
   ).toContainText(/^(⌘|Ctrl) K$/);
   await launcher.focus();
   await launcher.press('Enter');
@@ -72,18 +72,65 @@ test('global search opens from documentation with the keyboard and restores focu
   await expect(origin).toBeFocused();
 });
 
-test('global search remains reachable on a narrow screen', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/components/buttons/');
-  const trigger = page.getByRole('searchbox', { name: 'Search the site' });
-  await expect(trigger).toBeVisible();
-  await trigger.click();
-  await expect(
-    page.getByRole('combobox', {
-      name: 'Search controls, examples, and guides',
-    }),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
+test.describe('compact global search', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const width of [320, 390, 760, 820]) {
+    test(`search stays icon-only and opens by touch at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.route('https://registry.npmjs.org/**', (route) =>
+        route.fulfill({ json: { version: '4.4.1' } }),
+      );
+      await page.goto('/');
+      const trigger = page.getByRole('button', { name: 'Search the site' });
+      await expect(page.locator('.catalog-version').first()).toBeVisible();
+      await expect(trigger).toBeVisible();
+      await expect(trigger).toHaveCSS('width', '44px');
+      await expect(trigger).toHaveCSS('height', '44px');
+      await expect(trigger.locator('.global-search-label')).toBeHidden();
+      await expect(trigger.locator('.global-search-shortcut')).toBeHidden();
+      const icon = trigger.locator('.global-search-icon');
+      const bounds = (await trigger.boundingBox())!;
+      const glyph = (await icon.boundingBox())!;
+      expect(Math.abs(bounds.x + bounds.width / 2 - glyph.x - glyph.width / 2))
+        .toBeLessThanOrEqual(1);
+      expect(Math.abs(bounds.y + bounds.height / 2 - glyph.y - glyph.height / 2))
+        .toBeLessThanOrEqual(1);
+      const settings = (await page.getByRole('button', {
+        name: 'More gallery options',
+      }).boundingBox())!;
+      const brand = (await page.locator('.catalog-title').boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(brand.x + brand.width);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(settings.x);
+      await trigger.tap();
+      const search = page.getByRole('combobox', {
+        name: 'Search controls, examples, and guides',
+      });
+      await expect(search).toBeFocused();
+      await search.fill('mini calender');
+      await expect(
+        page.getByRole('option', { name: /Mini calendar/i }).first(),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Close search' }).tap();
+      await expect(trigger).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
+    });
+  }
+});
+
+test('homepage introduces supported frameworks only once in the hero', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const intro = page.locator('.home-hero-intro');
+  await expect(intro.locator(':scope > p')).toHaveText(
+    'Charts, AI chat, PDF viewing, editable timelines, and date controls.',
+  );
+  const frameworks = intro.getByRole('navigation', { name: 'Supported frameworks' });
+  await expect(frameworks.getByRole('link')).toHaveText([
+    'React', 'Vue', 'Angular', 'Svelte', 'Preact', 'Vanilla TypeScript',
+  ]);
 });
