@@ -1,6 +1,11 @@
 import type { ClassPreset } from '../presets/types';
 /** @jsxImportSource preact */
-import { h, type ComponentChildren, type TargetedEvent, type TargetedMouseEvent } from 'preact';
+import {
+  h,
+  type ComponentChildren,
+  type TargetedEvent,
+  type TargetedMouseEvent,
+} from 'preact';
 import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createControlId } from './control-id';
 import { TooltipSession } from './tooltip-session';
@@ -84,6 +89,8 @@ export function useControlTooltip(
       const target = resolveAnchor();
       if (target) session.show(target);
     },
+    leave: (event: MouseEvent) =>
+      session.leave(resolveAnchor() ?? undefined, event),
     refresh: () => session.refresh(),
     triggerProps: {
       'aria-describedby': id,

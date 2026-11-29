@@ -24,6 +24,8 @@ export class LineChart extends AngularComponentAdapter<never> {
     'LineChart',
     'ariaLabel'
   >;
+  @NgInput() declare 'barColor'?: AngularInput<'LineChart', 'barColor'>;
+  @NgInput() declare 'barPattern'?: AngularInput<'LineChart', 'barPattern'>;
   @NgInput() declare 'className'?: AngularInput<'LineChart', 'className'>;
   @NgInput({ required: true }) declare 'data': AngularInput<
     'LineChart',
@@ -41,6 +43,8 @@ export class LineChart extends AngularComponentAdapter<never> {
     'LineChart',
     'renderTooltip'
   >;
+  @NgInput() declare 'series'?: AngularInput<'LineChart', 'series'>;
+  @NgInput() declare 'seriesMode'?: AngularInput<'LineChart', 'seriesMode'>;
   @NgInput() declare 'showGrid'?: AngularInput<'LineChart', 'showGrid'>;
   @NgInput() declare 'showLabels'?: AngularInput<'LineChart', 'showLabels'>;
   @NgInput() declare 'showPoints'?: AngularInput<'LineChart', 'showPoints'>;
