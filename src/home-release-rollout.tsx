@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Badge, Button, Legend, TimelineTrack } from '@revolist/ui/preact';
+import { Legend, Popover, TimelineTrack } from '@revolist/ui/preact';
 import { Select } from '@revolist/ui/select';
 import { componentHref } from './routing';
 import {
@@ -14,41 +14,16 @@ import {
   type RolloutState,
 } from './release-timeline-example';
 
-/** A self-contained sample: all changes stay in this browser session. */
 export function HomeReleaseRollout() {
-  const [rows, setRows] = useState(initialRows);
   const [filter, setFilter] = useState<RolloutState | 'all'>('all');
-  const [selectedId, setSelectedId] = useState<string | number>('GW-03');
-  const visibleRows = rows.filter(
+  const [selection, setSelection] = useState<{
+    id: string | number;
+    anchor: HTMLButtonElement;
+  }>();
+  const visibleRows = initialRows.filter(
     ({ event }) => filter === 'all' || event.state === filter,
   );
-  const selected =
-    visibleRows.find(({ id }) => id === selectedId) ?? visibleRows[0];
-
-  const changeState = () => {
-    if (!selected || selected.event.state === 'complete') return;
-    const next = selected.event.state === 'active' ? 'paused' : 'active';
-    setRows((current) =>
-      current.map((row) =>
-        row.id !== selected.id
-          ? row
-          : {
-              ...row,
-              event: {
-                ...row.event,
-                state: next,
-                color: states[next].color,
-                pattern: next === 'paused' ? states.paused.pattern : undefined,
-                endLabel: next === 'paused' ? states.paused.label : undefined,
-                note:
-                  next === 'paused' ? 'Paused for review.' : 'Rollout resumed.',
-              },
-            },
-      ),
-    );
-    setFilter('all');
-    setSelectedId(selected.id);
-  };
+  const selected = visibleRows.find(({ id }) => id === selection?.id)?.event;
 
   return (
     <article
@@ -67,7 +42,10 @@ export function HomeReleaseRollout() {
         <Select
           aria-label="Filter rollout stages"
           value={filter}
-          onValueChange={(value) => setFilter(value as RolloutState | 'all')}
+          onValueChange={(value) => {
+            setSelection(undefined);
+            setFilter(value as RolloutState | 'all');
+          }}
         >
           <option value="all">All stages</option>
           <option value="active">Active</option>
@@ -82,12 +60,11 @@ export function HomeReleaseRollout() {
           columns={columns}
           marker={{ value: now, label: `Now · ${formatTime(now)}` }}
           range={range}
-          selected={selected?.id}
           readOnly
           tooltip={false}
           labels={{ preview: 'Release rollout by service' }}
           getTooltip={describe}
-          onEventActivate={(id) => setSelectedId(id)}
+          onEventActivate={(id, anchor) => setSelection({ id, anchor })}
         />
         <p class="home-rollout-scroll-hint">
           Scroll to explore the full timeline.
@@ -103,41 +80,37 @@ export function HomeReleaseRollout() {
           }))}
         />
       </div>
-      {selected && (
-        <div class="home-rollout-details" aria-live="polite">
-          <div>
-            <div class="home-rollout-detail-title">
-              <strong>{selected.event.stage}</strong>
-              <Badge variant="neutral">
-                {states[selected.event.state].label}
-              </Badge>
-            </div>
-            <p>
-              {selected.event.label} · {formatTime(selected.event.start)}–
-              {formatTime(selected.event.end)}
-            </p>
-            {selected.event.note && <p>{selected.event.note}</p>}
-          </div>
-          <div class="home-rollout-actions">
-            <Button
-              onClick={() => {
-                setRows(initialRows);
-                setFilter('all');
-                setSelectedId('GW-03');
-              }}
-            >
-              Reset
-            </Button>
-            {selected.event.state !== 'complete' && (
-              <Button variant="primary" onClick={changeState}>
-                {selected.event.state === 'active'
-                  ? 'Pause rollout'
-                  : 'Resume rollout'}
-              </Button>
+      <Popover
+        open={!!selected}
+        anchor={selection?.anchor ?? null}
+        onClose={() => setSelection(undefined)}
+        label="Rollout details"
+      >
+        {selected && (
+          <dl class="release-timeline-details">
+            <dt>Stage</dt>
+            <dd>{selected.stage}</dd>
+            <dt>Status</dt>
+            <dd>{states[selected.state].label}</dd>
+            <dt>Started</dt>
+            <dd>{formatTime(selected.start)}</dd>
+            <dt>
+              {selected.state === 'active'
+                ? 'Observed through'
+                : selected.state === 'paused'
+                  ? 'Paused at'
+                  : 'Finished'}
+            </dt>
+            <dd>{formatTime(selected.end)}</dd>
+            {selected.note && (
+              <>
+                <dt>Note</dt>
+                <dd>{selected.note}</dd>
+              </>
             )}
-          </div>
-        </div>
-      )}
+          </dl>
+        )}
+      </Popover>
     </article>
   );
 }

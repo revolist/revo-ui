@@ -4698,10 +4698,7 @@ body {
 .home-release-rollout {
   margin-top: 24px;
 }
-.home-rollout-heading,
-.home-rollout-details,
-.home-rollout-detail-title,
-.home-rollout-actions {
+.home-rollout-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4711,8 +4708,7 @@ body {
   flex: 0 0 160px;
   width: 160px;
 }
-.home-rollout-heading p,
-.home-rollout-details p {
+.home-rollout-heading p {
   margin: 4px 0 0;
   color: var(--rv-ui-text-muted);
   font-size: 13px;
@@ -4721,20 +4717,8 @@ body {
 .home-rollout-scroll-hint {
   display: none;
 }
-.home-rollout-detail-title {
-  justify-content: flex-start;
-}
-.home-rollout-details {
-  padding-top: 18px;
-  border-top: 1px solid var(--rv-ui-border);
-}
-.home-rollout-actions {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
 @media (max-width: 600px) {
-  .home-rollout-heading,
-  .home-rollout-details {
+  .home-rollout-heading {
     align-items: flex-start;
     flex-direction: column;
   }
@@ -4747,8 +4731,5 @@ body {
   .home-rollout-heading > .rv-select {
     flex: initial;
     width: 100%;
-  }
-  .home-rollout-actions {
-    justify-content: flex-start;
   }
 }

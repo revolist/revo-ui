@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const width of [390, 1280]) {
-  test(`home rollout filters and updates stages at ${width}px`, async ({
+  test(`home rollout shows stage details and filters at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -12,20 +12,13 @@ for (const width of [390, 1280]) {
     const timeline = rollout.getByRole('group', {
       name: 'Release rollout by service',
     });
-    await expect(
-      timeline.getByRole('button', { name: /Webhook verification, Paused/ }),
-    ).toBeVisible();
     await timeline
       .getByRole('button', { name: /Webhook verification, Paused/ })
       .click();
     await expect(
-      rollout.getByText('Waiting for reconciliation checks.'),
+      page.getByText('Waiting for reconciliation checks.'),
     ).toBeVisible();
-    await rollout.getByRole('button', { name: 'Resume rollout' }).click();
-    await expect(
-      timeline.getByRole('button', { name: /Webhook verification, Active/ }),
-    ).toBeVisible();
-    await expect(rollout.getByText('Rollout resumed.')).toBeVisible();
+    await page.keyboard.press('Escape');
     await rollout
       .getByRole('combobox', { name: 'Filter rollout stages' })
       .click();
@@ -34,18 +27,13 @@ for (const width of [390, 1280]) {
       timeline.getByRole('button', { name: /Provider switch, Paused/ }),
     ).toBeVisible();
     await expect(
-      timeline.getByRole('button', { name: /Webhook verification/ }),
+      timeline.getByRole('button', { name: /Gradual rollout/ }),
     ).toHaveCount(0);
-    await rollout.getByRole('button', { name: 'Reset' }).click();
     await expect(
-      timeline.getByRole('button', { name: /Webhook verification, Paused/ }),
-    ).toBeVisible();
-    if (width === 1280) {
-      await page.getByRole('button', { name: 'Theme', exact: true }).click();
-      await expect(
-        timeline.getByRole('button', { name: /Webhook verification, Paused/ }),
-      ).toBeVisible();
-    }
+      rollout.getByRole('button', {
+        name: /Reset|Pause rollout|Resume rollout/,
+      }),
+    ).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
