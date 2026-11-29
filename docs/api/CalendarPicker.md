@@ -18,6 +18,7 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 
 | Prop                         | Type                                                                                                                                                     | Required | Description                                                                                                                                 |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onSelectionAnimationEnd` | `((date: ISODateString) => void) \| undefined` | No | Called when a selection animation finishes; not emitted for cancelled or skipped motion. |
 | `className`                  | `string \| undefined`                                                                                                                                    | No       |                                                                                                                                             |
 | `dir`                        | `"ltr" \| "rtl" \| undefined`                                                                                                                            | No       |                                                                                                                                             |
 | `translations`               | `Partial<CalendarTranslations> \| undefined`                                                                                                             | No       | Overrides any subset of the exported English calendar translations.                                                                         |
@@ -75,6 +76,19 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `selected`                   | `ISODateString \| readonly ISODateString[] \| CalendarRangeSelection \| undefined`                                                                       | No       |                                                                                                                                             |
 | `onSelectionChange`          | `((value: ISODateString \| undefined) => void) \| ((value: readonly ISODateString[]) => void) \| ((value: CalendarRangeSelection \| undefined) => void)` | Yes      |                                                                                                                                             |
 | `presets`                    | `readonly Preset<ISODateString>[] \| readonly Preset<readonly ISODateString[]>[] \| readonly Preset<CalendarRangeSelection>[] \| undefined`              | No       |                                                                                                                                             |
+
+## Selection timing
+
+Change callbacks run immediately and remain the source of truth for controlled state. `onSelectionAnimationEnd` is an optional notification for visual follow-up work; it fires only when a selection animation actually finishes. It does not fire for reduced motion, skipped or cancelled animations, superseded selections, or an unmounted control. Do not use it as the only place for required business logic.
+
+## Framework slots
+
+Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.
+
+| Slot | Context fields and types |
+| --- | --- |
+| `footer` | None |
+| `day` | `date: ISODateString`, `context: CalendarDayContext` |
 
 ## Composition
 

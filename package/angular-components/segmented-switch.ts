@@ -39,6 +39,10 @@ export class SegmentedSwitch extends AngularComponentAdapter<
     'itemClassName'
   >;
   @NgInput() declare 'onChange'?: AngularInput<'SegmentedSwitch', 'onChange'>;
+  @NgInput() declare 'onSelectionAnimationEnd'?: AngularInput<
+    'SegmentedSwitch',
+    'onSelectionAnimationEnd'
+  >;
   @NgInput({ required: true }) declare 'options': AngularInput<
     'SegmentedSwitch',
     'options'
@@ -59,7 +63,13 @@ export class SegmentedSwitch extends AngularComponentAdapter<
     'SegmentedSwitch',
     'value'
   >;
-
+  @Output() get selectionAnimationEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<
+        AngularInput<'SegmentedSwitch', 'onSelectionAnimationEnd'>
+      >
+    >('onSelectionAnimationEnd');
+  }
   protected rvResolveProps() {
     return this.rvInputValues;
   }

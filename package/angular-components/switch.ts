@@ -32,9 +32,18 @@ export class Switch extends AngularComponentAdapter<
   @NgInput({ required: true }) declare 'label': AngularInput<'Switch', 'label'>;
   @NgInput() declare 'labelPosition'?: AngularInput<'Switch', 'labelPosition'>;
   @NgInput() declare 'onChange'?: AngularInput<'Switch', 'onChange'>;
+  @NgInput() declare 'onSelectionAnimationEnd'?: AngularInput<
+    'Switch',
+    'onSelectionAnimationEnd'
+  >;
   @NgInput() declare 'preset'?: AngularInput<'Switch', 'preset'>;
   @NgInput() declare 'testId'?: AngularInput<'Switch', 'testId'>;
   @NgInput() declare 'title'?: AngularInput<'Switch', 'title'>;
+  @Output() get selectionAnimationEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'Switch', 'onSelectionAnimationEnd'>>
+    >('onSelectionAnimationEnd');
+  }
   @Output() get checkedChange() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'Switch', 'onChange'>>

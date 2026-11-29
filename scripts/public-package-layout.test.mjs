@@ -49,11 +49,15 @@ test('public package ships one module worker for all PDF entry points', () => {
 test('unstyled entrypoints omit the duplicate extracted stylesheet', () => {
   assert(!existsSync(resolve(root, 'unstyled/ui.css')));
   const modules = output.filter(
-    (file) => file.startsWith(resolve(root, 'unstyled') + sep) && file.endsWith('.js'),
+    (file) =>
+      file.startsWith(resolve(root, 'unstyled') + sep) && file.endsWith('.js'),
   );
   assert(modules.length > 0, 'find the unstyled JavaScript modules');
   for (const file of modules) {
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /["'](?:\.\/|\.\.\/)*ui\.css["']/);
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      /["'](?:\.\/|\.\.\/)*ui\.css["']/,
+    );
   }
 });
 
@@ -92,9 +96,9 @@ test('public package stays below the unpacked footprint budget with named APIs',
     .filter((file) => file.endsWith('.d.ts'))
     .reduce((total, file) => total + statSync(file).size, 0);
   assert(packed < 2_500_000, `packed public package is ${packed} bytes`);
-  // Allow the doughnut and multi-series renderers in both style modes and
-  // browser bundles, while retaining a bounded public-package footprint.
-  assert(bytes < 12_300_000, `unpacked public package is ${bytes} bytes`);
+  // Stepper and timeline layouts, including their connector and indicator
+  // variants, ship in standalone bundles and modular style families.
+  assert(bytes < 12_450_000, `unpacked public package is ${bytes} bytes`);
   assert(
     declarations < 1_610_000,
     `public declarations are ${declarations} bytes`,

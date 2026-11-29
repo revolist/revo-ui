@@ -22,6 +22,11 @@ import { Attachments } from '@revolist/ui/preact';
 import { Trace } from '@revolist/ui/preact';
 import { ActivityTimeline } from '@revolist/ui/preact';
 import { Stepper } from '@revolist/ui/preact';
+import { NestedStepperExample } from './nested-stepper-example';
+import { StepperCaseExamples } from './stepper-case-examples';
+import { StepperBasicExamples } from './stepper-basic-examples';
+import { ReviewWorkflowExamples } from './review-workflow-examples';
+import { TimelineExamples } from './timeline-examples';
 import { Tree } from '@revolist/ui/preact';
 import { AutocompleteExamples } from './autocomplete';
 import {
@@ -539,6 +544,262 @@ function App() {
         </Example>
       </Section>
       <Section title="Stepper">
+        <StepperBasicExamples />
+        <StepperCaseExamples />
+        <ReviewWorkflowExamples />
+        <Example title="Delivery route status">
+          <Stepper
+            label="Delivery route"
+            orientation="vertical"
+            step={1}
+            steps={[
+              {
+                id: 'loading',
+                label: 'Loading',
+                description: 'Warehouse',
+                status: 'Departed 08:30',
+              },
+              {
+                id: 'transit',
+                label: 'In transit',
+                description: 'En route to customer',
+                status: 'On time · ETA 14:00',
+              },
+              {
+                id: 'delivered',
+                label: 'Delivery',
+                description: 'Customer address',
+                status: 'Expected today',
+              },
+            ]}
+          />
+        </Example>
+        <Example title="Non-linear review status">
+          <Stepper
+            label="Review checks"
+            orientation="vertical"
+            defaultStep={1}
+            steps={[
+              {
+                id: 'scope',
+                label: 'Scope',
+                completed: false,
+                status: 'Needs revision',
+                statusTone: 'danger',
+              },
+              { id: 'budget', label: 'Budget', status: 'In review' },
+              {
+                id: 'legal',
+                label: 'Legal',
+                completed: true,
+                status: 'Approved early',
+                statusTone: 'success',
+              },
+            ]}
+          />
+        </Example>
+        <Example title="Nested phase tasks">
+          <NestedStepperExample />
+        </Example>
+        <Example title="Expandable phase tasks">
+          <NestedStepperExample accordion />
+        </Example>
+        <Example title="Workflow dots">
+          <Stepper
+            label="Workflow dots"
+            appearance="dots"
+            orientation="horizontal"
+            defaultStep={1}
+            showProgress
+            progressLabel="Completed workflow steps"
+            previousLabel="Back"
+            nextLabel="Next"
+            completedContent={<p>Workflow complete</p>}
+            steps={[
+              {
+                id: 'plan',
+                label: 'Plan',
+                description: 'Define the work',
+                content: <p>Set the project scope.</p>,
+              },
+              {
+                id: 'review',
+                label: 'Review',
+                description: 'Check progress',
+                content: <p>Review the details.</p>,
+              },
+              {
+                id: 'finish',
+                label: 'Finish',
+                description: 'Share the result',
+                content: <p>Ready to publish.</p>,
+              },
+            ]}
+          />
+        </Example>
+        <Example title="Workflow segments">
+          <Stepper
+            label="Workflow segments"
+            appearance="segments"
+            orientation="horizontal"
+            defaultStep={1}
+            previousLabel="Back"
+            nextLabel="Next"
+            completedContent={<p>Workflow complete</p>}
+            steps={[
+              {
+                id: 'plan',
+                label: 'Plan',
+                description: 'Define the work',
+                content: <p>Set the project scope.</p>,
+              },
+              {
+                id: 'review',
+                label: 'Review',
+                description: 'Check progress',
+                content: <p>Review the details.</p>,
+              },
+              {
+                id: 'finish',
+                label: 'Finish',
+                description: 'Share the result',
+                content: <p>Ready to publish.</p>,
+              },
+            ]}
+          />
+        </Example>
+        <Example title="Workflow chevrons">
+          <Stepper
+            label="Workflow chevrons"
+            appearance="chevrons"
+            orientation="horizontal"
+            defaultStep={1}
+            showProgress
+            progressLabel="Completed workflow steps"
+            previousLabel="Back"
+            nextLabel="Next"
+            completedContent={<p>Workflow complete</p>}
+            steps={[
+              {
+                id: 'plan',
+                label: 'Plan',
+                description: 'Define the work',
+                content: <p>Set the project scope.</p>,
+              },
+              {
+                id: 'review',
+                label: 'Review',
+                description: 'Check progress',
+                content: <p>Review the details.</p>,
+              },
+              {
+                id: 'finish',
+                label: 'Finish',
+                description: 'Share the result',
+                content: <p>Ready to publish.</p>,
+              },
+            ]}
+          />
+        </Example>
+        <Example title="Workflow cards">
+          <Stepper
+            label="Workflow cards"
+            appearance="cards"
+            orientation="horizontal"
+            defaultStep={1}
+            showProgress
+            progressLabel="Completed workflow steps"
+            previousLabel="Back"
+            nextLabel="Next"
+            completedContent={<p>Workflow complete</p>}
+            steps={[
+              {
+                id: 'plan',
+                label: 'Plan',
+                description: 'Define the work',
+                content: <p>Set the project scope.</p>,
+              },
+              {
+                id: 'review',
+                label: 'Review',
+                description: 'Check progress',
+                content: <p>Review the details.</p>,
+              },
+              {
+                id: 'finish',
+                label: 'Finish',
+                description: 'Share the result',
+                content: <p>Ready to publish.</p>,
+              },
+            ]}
+          />
+        </Example>
+        <Example title="Workflow breadcrumb">
+          <Stepper
+            label="Workflow breadcrumb"
+            appearance="breadcrumb"
+            orientation="horizontal"
+            defaultStep={1}
+            showProgress
+            progressLabel="Completed workflow steps"
+            previousLabel="Back"
+            nextLabel="Next"
+            completedContent={<p>Workflow complete</p>}
+            steps={[
+              {
+                id: 'plan',
+                label: 'Plan',
+                description: 'Define the work',
+                content: <p>Set the project scope.</p>,
+              },
+              {
+                id: 'review',
+                label: 'Review',
+                description: 'Check progress',
+                content: <p>Review the details.</p>,
+              },
+              {
+                id: 'finish',
+                label: 'Finish',
+                description: 'Share the result',
+                content: <p>Ready to publish.</p>,
+              },
+            ]}
+          />
+        </Example>
+        <Example title="Workflow rail">
+          <Stepper
+            label="Workflow rail"
+            appearance="rail"
+            orientation="horizontal"
+            defaultStep={1}
+            showProgress
+            progressLabel="Completed workflow steps"
+            previousLabel="Back"
+            nextLabel="Next"
+            completedContent={<p>Workflow complete</p>}
+            steps={[
+              {
+                id: 'plan',
+                label: 'Plan',
+                description: 'Define the work',
+                content: <p>Set the project scope.</p>,
+              },
+              {
+                id: 'review',
+                label: 'Review',
+                description: 'Check progress',
+                content: <p>Review the details.</p>,
+              },
+              {
+                id: 'finish',
+                label: 'Finish',
+                description: 'Share the result',
+                content: <p>Ready to publish.</p>,
+              },
+            ]}
+          />
+        </Example>
         <Example title="Workflow progress">
           <Stepper
             label="Setup"
@@ -665,6 +926,7 @@ function App() {
         </Example>
       </Section>
       <Section title="Activity timeline">
+        <TimelineExamples />
         <Example title="Project activity">
           <ActivityTimeline
             label="Project activity"

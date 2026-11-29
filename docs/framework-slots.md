@@ -82,7 +82,7 @@ Slots can replace content fields within the supplied data. Each repeated slot re
 
 | Components                                                      | Nested slot: context fields                                                                                     |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Stepper                                                         | `stepIcon`, `stepContent`: step, index                                                                          |
+| Stepper                                                         | `stepIcon`, `stepConnectorMarker`, `stepContent`, `stepDetails`: step, index                                    |
 | CommandPalette                                                  | `commandIcon`: command, index                                                                                   |
 | Attachments                                                     | `itemPreview`: item, index                                                                                      |
 | ActivityTimeline                                                | `entryAvatar`, `entryTimestamp`, `entryHeader`, `entryContent`, `entryActions`, `entryDetails`: entry, index    |

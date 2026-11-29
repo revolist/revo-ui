@@ -413,7 +413,7 @@ test('a public Svelte consumer accepts model bindings and rejects binding ordina
   writeFileSync(
     file,
     `<script lang="ts">
-    import { SvgButton, SearchInput, CalendarPicker, ReorderList, ActivityMessage, AiChatEmptyState } from '@revolist/ui/svelte';
+    import { SvgButton, SearchInput, CalendarPicker, ReorderList, ActivityMessage, AiChatEmptyState, Stepper, ActivityTimeline } from '@revolist/ui/svelte';
     let query = $state('');
     const items = [{ id: 'a' }];
     function mount(host: HTMLElement) { host.textContent = 'Ready'; return () => host.replaceChildren(); }
@@ -425,10 +425,14 @@ test('a public Svelte consumer accepts model bindings and rejects binding ordina
   {#snippet avatar()}<span>A</span>{/snippet}
   {#snippet timestamp()}<time>Today</time>{/snippet}
   {#snippet content()}<span>Event</span>{/snippet}
-  <CalendarPicker mode="single" slots={{ day }} />
+  {#snippet stepConnectorMarker(scope: { step: { id: string; label: string }; index: number })}<span>{scope.step.label}</span>{/snippet}
+  {#snippet stepDetails(scope: { step: { id: string; label: string }; index: number })}<span>{scope.step.label}</span>{/snippet}
+  <CalendarPicker mode="single" onSelectionAnimationEnd={(date) => { const value: string = date; void value; }} slots={{ day }} />
   <ReorderList {items} itemKey={(entry) => (entry as { id: string }).id} onDrop={() => {}} onDragOver={() => {}} slots={{ item }} />
   <ActivityMessage slots={{ avatar, timestamp, default: content }} />
-  <AiChatEmptyState renderContent={mount} />`,
+  <AiChatEmptyState renderContent={mount} />
+  <Stepper onSelectionAnimationEnd={(details) => { const step: number = details.step; void step; }} label="Workflow" indicatorStyle="outlined" chevronStyle="pipeline" connector="dotted" labelPlacement="inline" progressAppearance="segments" appearance="segments" segmentPosition="end" showProgress steps={[{ id: 'one', label: 'One', leading: 'Today', status: 'Ready', accent: 'success' }]} slots={{ stepDetails, stepConnectorMarker }} />
+  <ActivityTimeline label="Activity" orientation="horizontal" layout="leading" entries={[{ id: 'one', avatar: 'A', timestamp: 'Today', content: 'Event', state: 'current' }]} />`,
   );
   check();
   writeFileSync(

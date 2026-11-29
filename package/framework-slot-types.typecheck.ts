@@ -35,6 +35,14 @@ type StepScope = Parameters<
   NonNullable<InstanceType<typeof Stepper>['$slots']['stepContent']>
 >[0];
 type HasStepId = Assert<Equal<StepScope['step']['id'], string>>;
+type StepDetailsScope = Parameters<
+  NonNullable<InstanceType<typeof Stepper>['$slots']['stepDetails']>
+>[0];
+type HasDetailsIndex = Assert<Equal<StepDetailsScope['index'], number>>;
+type ConnectorScope = Parameters<
+  NonNullable<InstanceType<typeof Stepper>['$slots']['stepConnectorMarker']>
+>[0];
+type HasConnectorStep = Assert<Equal<ConnectorScope['step']['id'], string>>;
 type NavigatorDay = Parameters<
   NonNullable<InstanceType<typeof CalendarNavigator>['$slots']['calendarDay']>
 >[0];
@@ -65,6 +73,9 @@ createElement(ReactStepper, {
   steps: [{ id: 'a', label: 'Alpha', icon: createElement('span', null, 'A') }],
   renderStepContent: ({ step, index }) =>
     createElement('span', null, `${step.label}:${index}`),
+  renderStepDetails: ({ step }) => createElement('span', null, step.label),
+  renderStepConnectorMarker: ({ step }) =>
+    createElement('svg', { 'aria-label': step.label }),
 });
 createElement(ReactActivityTimeline, {
   label: 'Activity',
@@ -109,6 +120,8 @@ export type FrameworkSlotTypeChecks =
   | HasActiveState
   | HasDate
   | HasStepId
+  | HasDetailsIndex
+  | HasConnectorStep
   | NavigatorHasDate;
 export type SvelteScopedSlotChecks =
   | SvelteHasCalendarDay

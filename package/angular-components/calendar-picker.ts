@@ -113,6 +113,10 @@ export class CalendarPicker extends AngularComponentAdapter<
     'CalendarPicker',
     'onMonthChange'
   >;
+  @NgInput() declare 'onSelectionAnimationEnd'?: AngularInput<
+    'CalendarPicker',
+    'onSelectionAnimationEnd'
+  >;
   @NgInput() declare 'onSelectionChange'?: AngularInput<
     'CalendarPicker',
     'onSelectionChange'
@@ -213,6 +217,13 @@ export class CalendarPicker extends AngularComponentAdapter<
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'CalendarPicker', 'onMonthChange'>>
     >('onMonthChange');
+  }
+  @Output() get selectionAnimationEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<
+        AngularInput<'CalendarPicker', 'onSelectionAnimationEnd'>
+      >
+    >('onSelectionAnimationEnd');
   }
   @Output() get viewChange() {
     return this.rvOutput<

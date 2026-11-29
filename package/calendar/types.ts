@@ -137,6 +137,8 @@ export interface CalendarProps {
   readonly onMonthChange: (month: ISODateString) => void;
   readonly onFocusedDateChange: (date: ISODateString) => void;
   readonly onSelect: (date: ISODateString) => void;
+  /** Called only after an actual selected-date animation finishes. */
+  readonly onSelectionAnimationEnd?: (date: ISODateString) => void;
   /** Optional non-toggle handler for Today and date presets. */
   readonly onPresetSelect?: (date: ISODateString) => void;
   readonly onPreviewDateChange?: (date?: ISODateString) => void;

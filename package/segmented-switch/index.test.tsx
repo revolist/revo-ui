@@ -295,25 +295,371 @@ it('animates only the underline for underlined tabs', () => {
   const host = document.createElement('div');
   document.body.append(host);
   let frame: FrameRequestCallback | undefined;
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frame = callback; return 1; });
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    frame = callback;
+    return 1;
+  });
   const animate = vi.fn(() => ({ onfinish: null, oncancel: null }));
   const originalAnimate = HTMLElement.prototype.animate;
-  HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate;
-  const options = [{ value: 'one', label: 'One' }, { value: 'two', label: 'Two' }];
-  const show = (value: string) => render(<SegmentedSwitch className="rv-tabs--underline" value={value} options={options} onChange={show} />, host);
+  HTMLElement.prototype.animate =
+    animate as unknown as typeof HTMLElement.prototype.animate;
+  const options = [
+    { value: 'one', label: 'One' },
+    { value: 'two', label: 'Two' },
+  ];
+  const show = (value: string) =>
+    render(
+      <SegmentedSwitch
+        className="rv-tabs--underline"
+        value={value}
+        options={options}
+        onChange={show}
+      />,
+      host,
+    );
   try {
     show('one');
     const buttons = host.querySelectorAll<HTMLButtonElement>('button');
+    buttons.forEach((button, index) =>
+      vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+        left: index * 50,
+        right: index * 50 + 50,
+        top: 0,
+        bottom: 30,
+        width: 50,
+        height: 30,
+        x: index * 50,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    );
     buttons[1].style.borderBottom = '2px solid rgb(102, 71, 240)';
     buttons[1].click();
     expect(frame).toBeDefined();
     frame!(0);
-    const indicator = host.querySelector<HTMLElement>('.rv-segmented-switch-indicator')!;
+    const indicator = host.querySelector<HTMLElement>(
+      '.rv-segmented-switch-indicator',
+    )!;
     expect(indicator.style.height).toBe('2px');
     expect(indicator.style.border).toBe('0px');
     expect(indicator.style.background).toBe('rgb(102, 71, 240)');
   } finally {
     HTMLElement.prototype.animate = originalAnimate;
+    vi.unstubAllGlobals();
+    render(null, host);
+  }
+});
+
+it('reports changes immediately and reports completed animations separately', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const change = vi.fn();
+  const complete = vi.fn();
+  let frame: FrameRequestCallback | undefined;
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    frame = cb;
+    return 1;
+  });
+  const animation = {
+    onfinish: null as null | (() => void),
+    oncancel: null as null | (() => void),
+    cancel: vi.fn(),
+  };
+  const original = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = vi.fn(
+    () => animation,
+  ) as unknown as typeof HTMLElement.prototype.animate;
+  const options = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B' },
+  ];
+  const show = (value: string) =>
+    render(
+      <SegmentedSwitch
+        value={value}
+        options={options}
+        onSelectionAnimationEnd={complete}
+        onChange={(next, option, event) => {
+          change(next, option, event?.currentTarget);
+          show(next);
+        }}
+      />,
+      host,
+    );
+  try {
+    show('a');
+    const buttons = host.querySelectorAll('button');
+    buttons.forEach((button, index) =>
+      vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+        left: index * 50,
+        right: index * 50 + 50,
+        top: 0,
+        bottom: 30,
+        width: 50,
+        height: 30,
+        x: index * 50,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    );
+    buttons[1].click();
+    expect(change).toHaveBeenCalledWith('b', options[1], buttons[1]);
+    expect(buttons[1].getAttribute('aria-selected')).toBe('true');
+    expect(complete).not.toHaveBeenCalled();
+    frame!(0);
+    animation.onfinish!();
+    expect(complete).toHaveBeenCalledExactlyOnceWith('b', options[1]);
+  } finally {
+    HTMLElement.prototype.animate = original;
+    vi.unstubAllGlobals();
+    render(null, host);
+  }
+});
+
+it('does not report an animation when the controlled value rejects a change', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const complete = vi.fn();
+  let frame: FrameRequestCallback | undefined;
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    frame = cb;
+    return 1;
+  });
+  const original = HTMLElement.prototype.animate;
+  const animate = vi.fn();
+  HTMLElement.prototype.animate =
+    animate as unknown as typeof HTMLElement.prototype.animate;
+  try {
+    render(
+      <SegmentedSwitch
+        value="a"
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ]}
+        onChange={() => {}}
+        onSelectionAnimationEnd={complete}
+      />,
+      host,
+    );
+    host.querySelectorAll('button')[1].click();
+    frame!(0);
+    expect(animate).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
+  } finally {
+    HTMLElement.prototype.animate = original;
+    vi.unstubAllGlobals();
+    render(null, host);
+  }
+});
+
+it('commits immediately when selection motion is disabled', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const onChange = vi.fn();
+  render(
+    <SegmentedSwitch
+      value="a"
+      preset={{ motion: { selection: { enabled: false } } }}
+      options={[
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+      ]}
+      onChange={onChange}
+    />,
+    host,
+  );
+  host.querySelectorAll('button')[1].click();
+  expect(onChange).toHaveBeenCalledOnce();
+  render(null, host);
+});
+
+it('reports the change synchronously even when a selection animation is available', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const change = vi.fn();
+  const originalAnimate = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = vi.fn(() => ({
+    onfinish: null,
+    oncancel: null,
+  })) as unknown as typeof HTMLElement.prototype.animate;
+  try {
+    render(
+      <SegmentedSwitch
+        value="a"
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ]}
+        onChange={change}
+      />,
+      host,
+    );
+    const buttons = host.querySelectorAll('button');
+    buttons.forEach((button, index) =>
+      vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+        width: 50,
+        left: index * 50,
+        right: index * 50 + 50,
+        top: 0,
+        bottom: 30,
+        height: 30,
+        x: index * 50,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    );
+    buttons[1].click();
+    expect(change).toHaveBeenCalledOnce();
+  } finally {
+    HTMLElement.prototype.animate = originalAnimate;
+    render(null, host);
+  }
+});
+
+it('does not emit completion for superseded or unmounted animations', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const completed = vi.fn();
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    frames.push(cb);
+    return frames.length;
+  });
+  const animations: Array<{
+    onfinish: null | (() => void);
+    oncancel: null | (() => void);
+    cancel: ReturnType<typeof vi.fn>;
+  }> = [];
+  const original = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = vi.fn(() => {
+    const animation = { onfinish: null, oncancel: null, cancel: vi.fn() };
+    animations.push(animation);
+    return animation;
+  }) as unknown as typeof HTMLElement.prototype.animate;
+  const options = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B' },
+    { value: 'c', label: 'C' },
+  ];
+  const show = (value: string) =>
+    render(
+      <SegmentedSwitch
+        value={value}
+        options={options}
+        onChange={show}
+        onSelectionAnimationEnd={completed}
+      />,
+      host,
+    );
+  try {
+    show('a');
+    const buttons = host.querySelectorAll('button');
+    buttons.forEach((button, index) =>
+      vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+        left: index * 50,
+        right: index * 50 + 50,
+        top: 0,
+        bottom: 30,
+        width: 50,
+        height: 30,
+        x: index * 50,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    );
+    buttons[1].click();
+    frames.shift()!(0);
+    buttons[2].click();
+    frames.shift()!(0);
+    expect(animations[0].cancel).toHaveBeenCalledOnce();
+    animations[0].onfinish!();
+    expect(completed).not.toHaveBeenCalled();
+    animations[1].onfinish!();
+    expect(completed).toHaveBeenCalledExactlyOnceWith('c', options[2]);
+    buttons[1].click();
+    frames.shift()!(0);
+    render(null, host);
+    animations[2].onfinish!();
+    expect(completed).toHaveBeenCalledTimes(1);
+  } finally {
+    HTMLElement.prototype.animate = original;
+    vi.unstubAllGlobals();
+    render(null, host);
+  }
+});
+
+it('does not emit animation completion when motion is disabled', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const change = vi.fn();
+  const completed = vi.fn();
+  const show = (value: string) =>
+    render(
+      <SegmentedSwitch
+        value={value}
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ]}
+        preset={{ motion: { selection: { enabled: false } } }}
+        onChange={(next) => {
+          change(next);
+          show(next);
+        }}
+        onSelectionAnimationEnd={completed}
+      />,
+      host,
+    );
+  show('a');
+  host.querySelectorAll('button')[1].click();
+  expect(change).toHaveBeenCalledExactlyOnceWith('b');
+  expect(completed).not.toHaveBeenCalled();
+  render(null, host);
+});
+
+it('uses the latest completion callback after a controlled re-render', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const oldCallback = vi.fn();
+  const newCallback = vi.fn();
+  let frame: FrameRequestCallback | undefined;
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    frame = cb;
+    return 1;
+  });
+  const animation = {
+    onfinish: null as null | (() => void),
+    oncancel: null,
+    cancel: vi.fn(),
+  };
+  const original = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = vi.fn(
+    () => animation,
+  ) as unknown as typeof HTMLElement.prototype.animate;
+  const options = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B' },
+  ];
+  const show = (value: string, callback: typeof oldCallback) =>
+    render(
+      <SegmentedSwitch
+        value={value}
+        options={options}
+        onChange={(next) => show(next, newCallback)}
+        onSelectionAnimationEnd={callback}
+      />,
+      host,
+    );
+  try {
+    show('a', oldCallback);
+    host.querySelectorAll('button')[1].click();
+    frame!(0);
+    animation.onfinish!();
+    expect(oldCallback).not.toHaveBeenCalled();
+    expect(newCallback).toHaveBeenCalledExactlyOnceWith('b', options[1]);
+  } finally {
+    HTMLElement.prototype.animate = original;
     vi.unstubAllGlobals();
     render(null, host);
   }

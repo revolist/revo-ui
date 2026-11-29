@@ -31,6 +31,11 @@ export class ActivityTimeline extends AngularComponentAdapter<never> {
     'ActivityTimeline',
     'label'
   >;
+  @NgInput() declare 'layout'?: AngularInput<'ActivityTimeline', 'layout'>;
+  @NgInput() declare 'orientation'?: AngularInput<
+    'ActivityTimeline',
+    'orientation'
+  >;
   @NgInput() declare 'preset'?: AngularInput<'ActivityTimeline', 'preset'>;
 
   protected rvResolveProps() {

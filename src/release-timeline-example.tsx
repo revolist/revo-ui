@@ -11,7 +11,7 @@ import billing from '@fortawesome/fontawesome-free/svgs/solid/receipt.svg?raw';
 import delivery from '@fortawesome/fontawesome-free/svgs/solid/envelope.svg?raw';
 import { Example } from './catalog';
 
-const lanes = [
+export const lanes = [
   {
     id: 'gateway',
     label: 'API gateway',
@@ -38,7 +38,7 @@ const lanes = [
   },
 ];
 
-const states = {
+export const states = {
   active: { label: 'Active', color: 'var(--rv-ui-accent)' },
   complete: { label: 'Completed', color: 'var(--rv-ui-text-muted)' },
   paused: {
@@ -48,20 +48,20 @@ const states = {
   },
 };
 
-type RolloutState = keyof typeof states;
-interface Rollout extends TimelineTrackEvent {
+export type RolloutState = keyof typeof states;
+export interface Rollout extends TimelineTrackEvent {
   readonly stage: string;
   readonly state: RolloutState;
   readonly note?: string;
 }
 
 const startHour = 9;
-const columns = Array.from({ length: 7 }, (_, value) => ({
+export const columns = Array.from({ length: 7 }, (_, value) => ({
   value,
   label: `${String(startHour + value).padStart(2, '0')}:00`,
 }));
-const now = 6.6;
-const range = { start: 0, end: columns.length };
+export const now = 6.6;
+export const range = { start: 0, end: columns.length };
 
 function stage(
   id: string,
@@ -89,7 +89,7 @@ function stage(
   };
 }
 
-const rows = [
+export const rows = [
   stage('GW-01', 'gateway', 'Smoke checks', 0.15, 0.8, 'complete'),
   stage('GW-02', 'gateway', 'Canary traffic', 2.25, 3.4, 'complete'),
   stage('GW-03', 'gateway', 'Gradual rollout', 4.9, now, 'active'),
@@ -123,8 +123,9 @@ const time = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 
-const formatTime = (hour: number) => time.format((startHour + hour) * 3600000);
-const describe = (event: Rollout) =>
+export const formatTime = (hour: number) =>
+  time.format((startHour + hour) * 3600000);
+export const describe = (event: Rollout) =>
   `${event.label}, ${event.stage}, ${states[event.state].label}, ${formatTime(event.start)} to ${formatTime(event.end)}`;
 
 export function ReleaseTimelineExample() {

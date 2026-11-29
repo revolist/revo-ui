@@ -109,6 +109,10 @@ export class Calendar extends AngularComponentAdapter<never> {
     'onPreviewDateChange'
   >;
   @NgInput() declare 'onSelect'?: AngularInput<'Calendar', 'onSelect'>;
+  @NgInput() declare 'onSelectionAnimationEnd'?: AngularInput<
+    'Calendar',
+    'onSelectionAnimationEnd'
+  >;
   @NgInput() declare 'onViewChange'?: AngularInput<'Calendar', 'onViewChange'>;
   @NgInput() declare 'pagedNavigation'?: AngularInput<
     'Calendar',
@@ -219,6 +223,11 @@ export class Calendar extends AngularComponentAdapter<never> {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'Calendar', 'onSelect'>>
     >('onSelect');
+  }
+  @Output() get selectionAnimationEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'Calendar', 'onSelectionAnimationEnd'>>
+    >('onSelectionAnimationEnd');
   }
   @Output() get viewChange() {
     return this.rvOutput<

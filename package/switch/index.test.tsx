@@ -112,3 +112,169 @@ it('marks the switch root as a preset boundary', () => {
   );
   render(null, host);
 });
+
+it('reports changes immediately and notifies separately after a controlled animation', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const change = vi.fn();
+  const complete = vi.fn();
+  const animation = {
+    onfinish: null as null | (() => void),
+    finished: Promise.resolve(),
+    cancel: vi.fn(),
+  };
+  const original = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = vi.fn(
+    () => animation,
+  ) as unknown as typeof HTMLElement.prototype.animate;
+  try {
+    const show = (checked: boolean) =>
+      render(
+        <Switch
+          label="Enabled"
+          checked={checked}
+          onChange={(next) => {
+            change(next);
+            show(next);
+          }}
+          onSelectionAnimationEnd={complete}
+        />,
+        host,
+      );
+    show(false);
+    host.querySelector<HTMLButtonElement>('[role="switch"]')!.click();
+    expect(change).toHaveBeenCalledExactlyOnceWith(true);
+    expect(
+      host.querySelector('[role="switch"]')?.getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(complete).not.toHaveBeenCalled();
+    animation.onfinish!();
+    expect(complete).toHaveBeenCalledExactlyOnceWith(true);
+  } finally {
+    HTMLElement.prototype.animate = original;
+    render(null, host);
+  }
+});
+
+it('waits for the thumb transition as well as the settle animation', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const complete = vi.fn();
+  let finishTransition!: () => void;
+  const transition = {
+    transitionProperty: 'inset-inline-start',
+    playState: 'running',
+    finished: new Promise<void>((resolve) => {
+      finishTransition = resolve;
+    }),
+  } as Animation;
+  const animation = {
+    onfinish: null as null | (() => void),
+    finished: Promise.resolve(),
+    cancel: vi.fn(),
+  };
+  const original = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = vi.fn(
+    () => animation,
+  ) as unknown as typeof HTMLElement.prototype.animate;
+  try {
+    const show = (checked: boolean) =>
+      render(
+        <Switch
+          label="Enabled"
+          checked={checked}
+          onChange={show}
+          onSelectionAnimationEnd={complete}
+          preset={{ motion: { settle: { duration: 20 } } }}
+        />,
+        host,
+      );
+    show(false);
+    const button = host.querySelector<HTMLButtonElement>('[role="switch"]')!;
+    const thumb = button.querySelector<HTMLElement>('.rv-switch-thumb')!;
+    vi.spyOn(thumb, 'getAnimations').mockReturnValue([transition]);
+    button.click();
+    animation.onfinish!();
+    expect(complete).not.toHaveBeenCalled();
+    finishTransition();
+    await vi.waitFor(() =>
+      expect(complete).toHaveBeenCalledExactlyOnceWith(true),
+    );
+  } finally {
+    HTMLElement.prototype.animate = original;
+    render(null, host);
+  }
+});
+
+it('keeps changes immediate and skips animation completion when motion is off', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const change = vi.fn();
+  const complete = vi.fn();
+  const show = (checked: boolean) =>
+    render(
+      <Switch
+        label="Enabled"
+        checked={checked}
+        onChange={(next) => {
+          change(next);
+          show(next);
+        }}
+        onSelectionAnimationEnd={complete}
+        preset={{ motion: { settle: { enabled: false } } }}
+      />,
+      host,
+    );
+  show(false);
+  host.querySelector<HTMLButtonElement>('[role="switch"]')!.click();
+  expect(change).toHaveBeenCalledExactlyOnceWith(true);
+  expect(complete).not.toHaveBeenCalled();
+  render(null, host);
+});
+
+it('does not report completion when the thumb transition is cancelled', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const complete = vi.fn();
+  let cancelTransition!: (reason?: unknown) => void;
+  const transition = {
+    transitionProperty: 'inset-inline-start',
+    playState: 'running',
+    finished: new Promise<void>((_, reject) => {
+      cancelTransition = reject;
+    }),
+  } as Animation;
+  const animation = {
+    onfinish: null as null | (() => void),
+    finished: Promise.resolve(),
+    cancel: vi.fn(),
+  };
+  const original = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = vi.fn(
+    () => animation,
+  ) as unknown as typeof HTMLElement.prototype.animate;
+  try {
+    const show = (checked: boolean) =>
+      render(
+        <Switch
+          label="Enabled"
+          checked={checked}
+          onChange={show}
+          onSelectionAnimationEnd={complete}
+        />,
+        host,
+      );
+    show(false);
+    const thumb = host.querySelector<HTMLElement>('.rv-switch-thumb')!;
+    vi.spyOn(thumb, 'getAnimations').mockReturnValue([transition]);
+    host.querySelector<HTMLButtonElement>('[role="switch"]')!.click();
+    animation.onfinish!();
+    cancelTransition(new Error('cancelled'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(complete).not.toHaveBeenCalled();
+  } finally {
+    HTMLElement.prototype.animate = original;
+    render(null, host);
+  }
+});

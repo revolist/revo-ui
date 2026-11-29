@@ -18,9 +18,10 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 
 | Prop              | Type                                                                                                                             | Required | Description                                                                            |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `onSelectionAnimationEnd` | `((value: T, option: SegmentedSwitchOption<T>) => void) \| undefined` | No | Called when a selection animation finishes; not emitted for cancelled or skipped motion. |
 | `value`           | `T`                                                                                                                              | Yes      |                                                                                        |
 | `options`         | `SegmentedSwitchOption<T>[]`                                                                                                     | Yes      |                                                                                        |
-| `onChange`        | `(value: T, option: SegmentedSwitchOption<T>) => void`                                                                           | Yes      |                                                                                        |
+| `onChange`        | `(value: T, option: SegmentedSwitchOption<T>, event?: MouseEvent \| KeyboardEvent) => void`                                                                           | Yes      |                                                                                        |
 | `ariaLabel`       | `string \| undefined`                                                                                                            | No       |                                                                                        |
 | `className`       | `string \| undefined`                                                                                                            | No       |                                                                                        |
 | `itemClassName`   | `string \| undefined`                                                                                                            | No       |                                                                                        |
@@ -33,6 +34,33 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `testId`          | `string \| undefined`                                                                                                            | No       |                                                                                        |
 | `renderOption`    | `((option: SegmentedSwitchOption<T>, state: { active: boolean; disabled: boolean; }) => SegmentedSwitchRenderable) \| undefined` | No       |                                                                                        |
 | `renderCount`     | `((option: SegmentedSwitchOption<T>, state: { active: boolean; disabled: boolean; }) => SegmentedSwitchRenderable) \| undefined` | No       |                                                                                        |
+
+## Selection timing
+
+Change callbacks run immediately and remain the source of truth for controlled state. `onSelectionAnimationEnd` is an optional notification for visual follow-up work; it fires only when a selection animation actually finishes. It does not fire for reduced motion, skipped or cancelled animations, superseded selections, or an unmounted control. Do not use it as the only place for required business logic.
+
+For example, update the selected view immediately, then run optional visual follow-up work after its indicator finishes:
+
+```tsx
+<SegmentedSwitch
+  value={view}
+  options={views}
+  onChange={(next) => setView(next)}
+  onSelectionAnimationEnd={(next) => announceVisualCompletion(next)}
+/>
+```
+
+In a named Angular adapter, the corresponding `(selectionAnimationEnd)` output emits the selected value; `uiEvent` exposes the full callback argument list.
+
+## Framework slots
+
+Use React children or render props, Vue slots, Angular projected content or `rvUiSlot` templates, and Svelte snippets. See [framework content and slots](../framework-slots.md) for syntax and precedence. Static content slots receive no context.
+
+| Slot | Context fields and types |
+| --- | --- |
+| `option` | `option: SegmentedSwitchOption<SegmentedSwitchValue>`, `state: { active: boolean; disabled: boolean; }` |
+| `count` | `option: SegmentedSwitchOption<SegmentedSwitchValue>`, `state: { active: boolean; disabled: boolean; }` |
+| `optionLabel` | `option: Omit<SegmentedSwitchOption<SegmentedSwitchValue>, "label"> & Partial<Pick<SegmentedSwitchOption<SegmentedSwitchValue>, "label">>`, `index: number` |
 
 ## Composition
 

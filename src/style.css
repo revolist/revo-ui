@@ -4714,3 +4714,43 @@ body {
 }
 .highlighted-example-variable { color: var(--rv-ui-accent); }
 .highlighted-example-number { color: var(--rv-ui-warning); }
+
+
+.home-release-rollout {
+  margin-top: 24px;
+}
+.home-rollout-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.home-rollout-heading > .rv-select {
+  flex: 0 0 160px;
+  width: 160px;
+}
+.home-rollout-heading p {
+  margin: 4px 0 0;
+  color: var(--rv-ui-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.home-rollout-scroll-hint {
+  display: none;
+}
+@media (max-width: 600px) {
+  .home-rollout-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .home-rollout-scroll-hint {
+    display: block;
+    margin: 8px 0 0;
+    color: var(--rv-ui-text-muted);
+    font-size: 12px;
+  }
+  .home-rollout-heading > .rv-select {
+    flex: initial;
+    width: 100%;
+  }
+}

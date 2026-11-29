@@ -1,5 +1,6 @@
 import '@angular/compiler';
 import { createElement as h, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Button,
@@ -14,6 +15,8 @@ import {
   SegmentedSwitch,
   Stepper,
   CalendarNavigator,
+  Calendar,
+  ActivityTimeline,
 } from '@revolist/ui/react';
 import { presetProps } from '@revolist/ui/presets';
 import { theme } from './shared-theme';
@@ -21,6 +24,7 @@ import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
   CalendarNavigator as AngularCalendarNavigator,
+  SegmentedSwitch as AngularSegmentedSwitch,
   UiComponent,
   UiSlotDirective,
 } from '@revolist/ui/angular';
@@ -29,6 +33,13 @@ import SvelteHarness from './SvelteHarness.svelte';
 
 function ReactHarness() {
   const [value, setValue] = useState('a');
+  const [segmentEnd, setSegmentEnd] = useState('');
+  const [timingStep, setTimingStep] = useState(0);
+  const [timingStepEnd, setTimingStepEnd] = useState('');
+  const [timingChecked, setTimingChecked] = useState(false);
+  const [timingSwitchEnd, setTimingSwitchEnd] = useState('');
+  const [timingDate, setTimingDate] = useState('2026-10-10');
+  const [timingDateEnd, setTimingDateEnd] = useState('');
   const [workflow, setWorkflow] = useState([
     { id: 'a', label: 'Alpha' },
     { id: 'b', label: 'Beta' },
@@ -36,9 +47,32 @@ function ReactHarness() {
   const [themed, setThemed] = useState(true);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(true);
+  const [markerMounted, setMarkerMounted] = useState(true);
+  const [timelineLayout, setTimelineLayout] = useState<'leading' | 'standard'>(
+    'leading',
+  );
   return h(
     'section',
     { 'aria-label': 'React adapters' },
+    h(
+      'button',
+      {
+        onClick: () =>
+          setTimelineLayout(
+            timelineLayout === 'leading' ? 'standard' : 'leading',
+          ),
+      },
+      'Toggle React timeline layout',
+    ),
+    h(ActivityTimeline, {
+      label: 'React timeline',
+      layout: timelineLayout,
+      entries: [
+        { id: 'event', avatar: 'A', timestamp: 'Today', content: 'Event' },
+      ],
+      renderEntryTimestamp: () =>
+        h('input', { 'aria-label': 'React timeline timestamp' }),
+    }),
     h('button', { onClick: () => setMounted(!mounted) }, 'Toggle React'),
     h(Switch, {
       ...presetProps(theme.components.Switch?.shared),
@@ -65,15 +99,89 @@ function ReactHarness() {
     ),
     h(Stepper, {
       label: 'React workflow',
+      appearance: 'cards',
+      showProgress: true,
+      progressLabel: 'React progress',
       steps: workflow,
       value: 'a',
       renderStepIcon: ({ step }) =>
         h('b', { 'data-react-step-icon': step.id }, step.label),
       renderStepContent: ({ step }) =>
         h('input', { 'aria-label': `React ${step.id} step draft` }),
+      renderStepDetails: ({ step }) =>
+        h(
+          'button',
+          { onClick: () => setValue('b') },
+          `React details ${step.id}`,
+        ),
     }),
+    h(
+      'button',
+      { onClick: () => setMarkerMounted(!markerMounted) },
+      'Toggle React connector',
+    ),
+    markerMounted &&
+      h(
+        'div',
+        { style: { '--rv-ui-accent': '#7c3aed' } as CSSProperties },
+        h(Stepper, {
+          label: 'React connector workflow',
+          orientation: 'horizontal',
+          steps: workflow,
+          value: 'a',
+          renderStepConnectorMarker: ({ step, index }) =>
+            h(
+              'svg',
+              {
+                'data-react-connector': step.id,
+                'data-index': index,
+                viewBox: '0 0 16 16',
+                width: 16,
+                height: 16,
+              },
+              h('path', {
+                fill: 'currentColor',
+                d: 'M1 7h10L8 4l1-1 5 5-5 5-1-1 3-3H1z',
+              }),
+            ),
+        }),
+      ),
+    h('output', { 'data-react-step-end': '' }, timingStepEnd),
+    h(Stepper, {
+      label: 'React timing steps',
+      step: timingStep,
+      steps: [
+        { id: 'first', label: 'First' },
+        { id: 'second', label: 'Second' },
+      ],
+      onStepChange: (details) => setTimingStep(details.step),
+      onSelectionAnimationEnd: (details) =>
+        setTimingStepEnd(String(details.step)),
+    }),
+    h('output', { 'data-react-switch-end': '' }, timingSwitchEnd),
+    h(Switch, {
+      label: 'React timing switch',
+      checked: timingChecked,
+      preset: { motion: { settle: { duration: 900 } } },
+      onChange: setTimingChecked,
+      onSelectionAnimationEnd: (checked) => setTimingSwitchEnd(String(checked)),
+    }),
+    h('output', { 'data-react-calendar-end': '' }, timingDateEnd),
+    h(Calendar, {
+      month: '2026-10-01',
+      focusedDate: '2026-10-10',
+      selection: { from: timingDate, to: timingDate },
+      preset: { motion: { selection: { duration: 900 } } },
+      onMonthChange: () => {},
+      onFocusedDateChange: () => {},
+      onSelect: setTimingDate,
+      onSelectionAnimationEnd: setTimingDateEnd,
+    }),
+    h('output', { 'data-react-motion': '' }, segmentEnd),
     h(SegmentedSwitch, {
       value,
+      preset: { motion: { selection: { duration: 900 } } },
+      onSelectionAnimationEnd: (next) => setSegmentEnd(String(next)),
       options: [
         { value: 'a', label: 'Alpha' },
         { value: 'b', label: 'Beta' },
@@ -157,7 +265,12 @@ function ReactHarness() {
 @Component({
   selector: 'ui-framework-harness',
   standalone: true,
-  imports: [AngularCalendarNavigator, UiComponent, UiSlotDirective],
+  imports: [
+    AngularCalendarNavigator,
+    AngularSegmentedSwitch,
+    UiComponent,
+    UiSlotDirective,
+  ],
   template: `<section aria-label="Angular adapters">
     <button (click)="mounted = !mounted">Toggle Angular</button>
     <output data-angular-value>{{ value }}</output>
@@ -180,7 +293,14 @@ function ReactHarness() {
     </button>
     <rv-ui
       component="Stepper"
-      [props]="{ label: 'Angular workflow', steps: workflow, value: 'a' }"
+      [props]="{
+        label: 'Angular workflow',
+        steps: workflow,
+        value: 'a',
+        appearance: 'cards',
+        showProgress: true,
+        progressLabel: 'Angular progress',
+      }"
     >
       <ng-template rvUiSlot="stepIcon" let-step="step"
         ><b [attr.data-angular-step-icon]="step.id">{{
@@ -190,7 +310,47 @@ function ReactHarness() {
       <ng-template rvUiSlot="stepContent" let-step="step"
         ><input [attr.aria-label]="'Angular ' + step.id + ' step draft'"
       /></ng-template>
+      <ng-template rvUiSlot="stepDetails" let-step="step"
+        ><button (click)="value = 'b'">
+          Angular details {{ step.id }}
+        </button></ng-template
+      >
     </rv-ui>
+    <button (click)="markerMounted = !markerMounted">
+      Toggle Angular connector
+    </button>
+    @if (markerMounted) {
+      <div style="--rv-ui-accent: #7c3aed">
+        <rv-ui
+          component="Stepper"
+          [props]="{
+            label: 'Angular connector workflow',
+            orientation: 'horizontal',
+            steps: workflow,
+            value: 'a',
+          }"
+        >
+          <ng-template
+            rvUiSlot="stepConnectorMarker"
+            let-step="step"
+            let-index="index"
+          >
+            <svg
+              [attr.data-angular-connector]="step.id"
+              [attr.data-index]="index"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+            >
+              <path
+                fill="currentColor"
+                d="M1 7h10L8 4l1-1 5 5-5 5-1-1 3-3H1z"
+              />
+            </svg>
+          </ng-template>
+        </rv-ui>
+      </div>
+    }
     <rv-ui
       component="MetricTile"
       [props]="{
@@ -203,9 +363,24 @@ function ReactHarness() {
         ><strong data-angular-metric-icon>Angular icon</strong></ng-template
       >
     </rv-ui>
+    <output data-angular-named-motion>{{ namedSegmentEnd }}</output>
+    <rv-segmented-switch
+      ariaLabel="Angular named motion"
+      [options]="source"
+      [value]="namedSegmentValue"
+      [preset]="segmentMotionPreset"
+      (valueChange)="namedSegmentValue = $any($event)"
+      (selectionAnimationEnd)="namedSegmentEnd = $any($event)"
+    />
+    <output data-angular-motion>{{ segmentEnd }}</output>
     <rv-ui
       component="SegmentedSwitch"
-      [props]="{ options: source, value: value }"
+      [props]="{
+        options: source,
+        value: value,
+        onSelectionAnimationEnd: onSegmentEnd,
+        preset: segmentMotionPreset,
+      }"
       (valueChange)="value = $any($event)"
     >
       <ng-template rvUiSlot="option" let-option="option" let-state="state">
@@ -271,12 +446,20 @@ function ReactHarness() {
 })
 class AngularHarness {
   value = 'a';
+  segmentEnd = '';
+  namedSegmentValue = 'a';
+  namedSegmentEnd = '';
+  segmentMotionPreset = { motion: { selection: { duration: 900 } } };
+  onSegmentEnd = (value: string) => {
+    this.segmentEnd = value;
+  };
   workflow = [
     { id: 'a', label: 'Alpha' },
     { id: 'b', label: 'Beta' },
   ];
   open = false;
   mounted = true;
+  markerMounted = true;
   search = '';
   slotRevision = 0;
   source = [

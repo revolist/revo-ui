@@ -10,12 +10,18 @@ export interface ActivityTimelineEntry {
   content: ComponentChildren;
   actions?: ComponentChildren;
   details?: ComponentChildren;
+  /** Optional display state for progress and milestone timelines. */
+  state?: 'complete' | 'current' | 'upcoming' | 'error';
 }
 export interface ActivityTimelineProps {
   /** Accessible name of the timeline. */
   label: string;
   /** Events in the order supplied by the host. */
   entries: readonly ActivityTimelineEntry[];
+  /** Direction of the event track. */
+  orientation?: 'vertical' | 'horizontal';
+  /** Optional layout for leading dates, alternating milestones, or compact events. */
+  layout?: 'standard' | 'leading' | 'alternating' | 'compact';
   /** Optional presentation preset. */
   preset?: ClassPreset;
   /** Additional root class names. */
@@ -25,6 +31,8 @@ export interface ActivityTimelineProps {
 export function ActivityTimeline({
   label,
   entries,
+  orientation = 'vertical',
+  layout = 'standard',
   preset,
   className = '',
 }: ActivityTimelineProps) {
@@ -33,12 +41,22 @@ export function ActivityTimeline({
       class={`rv-activity-timeline ${preset?.className ?? ''} ${className}`}
       aria-label={label}
       data-part="root"
+      data-orientation={orientation}
+      data-layout={layout}
     >
       {entries.map((entry) => (
-        <li key={entry.id} data-part="entry">
+        <li
+          key={entry.id}
+          data-part="entry"
+          data-state={entry.state}
+          aria-current={entry.state === 'current' ? 'step' : undefined}
+        >
+          <div class="rv-activity-timeline-leading" data-part="leading-time">
+            {entry.timestamp}
+          </div>
           <ActivityMessage
             avatar={entry.avatar}
-            timestamp={entry.timestamp}
+            timestamp={null}
             header={entry.header}
             actions={entry.actions}
             details={entry.details}

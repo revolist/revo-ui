@@ -33,6 +33,10 @@ export class Tabs extends AngularComponentAdapter<
   @NgInput() declare 'iconOnly'?: AngularInput<'Tabs', 'iconOnly'>;
   @NgInput() declare 'itemClassName'?: AngularInput<'Tabs', 'itemClassName'>;
   @NgInput() declare 'onChange'?: AngularInput<'Tabs', 'onChange'>;
+  @NgInput() declare 'onSelectionAnimationEnd'?: AngularInput<
+    'Tabs',
+    'onSelectionAnimationEnd'
+  >;
   @NgInput({ required: true }) declare 'options': AngularInput<
     'Tabs',
     'options'
@@ -44,7 +48,11 @@ export class Tabs extends AngularComponentAdapter<
   @NgInput() declare 'testId'?: AngularInput<'Tabs', 'testId'>;
   @NgInput() declare 'title'?: AngularInput<'Tabs', 'title'>;
   @NgInput({ required: true }) declare 'value': AngularInput<'Tabs', 'value'>;
-
+  @Output() get selectionAnimationEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'Tabs', 'onSelectionAnimationEnd'>>
+    >('onSelectionAnimationEnd');
+  }
   protected rvResolveProps() {
     return this.rvInputValues;
   }

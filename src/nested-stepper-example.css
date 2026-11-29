@@ -1,0 +1,37 @@
+/* The gallery specimen is a flex item: let this composed workflow use its card. */
+.nested-workflow-example {
+  container: nested-workflow / inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 36rem;
+}
+
+.review-workflow-example__content {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@container nested-workflow (min-width: 30rem) {
+  .review-workflow-example__content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+}
+
+.nested-workflow-example__status {
+  margin: 16px 0 8px;
+  color: var(--rv-ui-text-muted);
+  font-size: 0.875rem;
+}
+
+.nested-workflow-example__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.purchase-order-checks {
+  list-style-position: inside;
+  padding-inline-start: 0;
+  margin-block: 0 8px;
+}

@@ -2,12 +2,62 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import ts from 'typescript';
 import { componentApi, apiModule } from './component-api.mjs';
 
 const gallery = resolve(import.meta.dirname, '..');
 const api = componentApi(gallery, gallery);
 const component = (name) => api.find((item) => item.name === name);
+
+test('every component API page documents framework slots and scoped types', () => {
+  const generated = spawnSync(
+    process.execPath,
+    ['scripts/generate-api.mjs', '--check-slots'],
+    {
+      cwd: gallery,
+      encoding: 'utf8',
+    },
+  );
+  assert.equal(generated.status, 0, generated.stderr);
+  for (const { name } of api) {
+    const page = readFileSync(resolve(gallery, `docs/api/${name}.md`), 'utf8');
+    assert.match(page, /## Framework slots\n/, name);
+    assert.match(
+      page,
+      /## Framework slots\n[\s\S]*?(?:\| Slot \| Context fields and types \||no framework adapter slots|No framework content slots)/,
+      name,
+    );
+  }
+  const page = (name) =>
+    readFileSync(resolve(gallery, `docs/api/${name}.md`), 'utf8');
+  assert.match(
+    page('Calendar'),
+    /`day` \| `date: ISODateString`, `context: CalendarDayContext`/,
+  );
+  assert.match(
+    page('Stepper'),
+    /`stepContent` \| `step: WorkflowStep`, `index: number`/,
+  );
+  assert.match(
+    page('Dropdown'),
+    /`option` \| `option: DropdownOption<unknown>`, `selected: boolean`/,
+  );
+  assert.match(page('Button'), /`default` \| None/);
+  assert.match(
+    page('CircularSlider'),
+    /No framework content slots are declared/,
+  );
+  assert.match(page('Select'), /no framework adapter slots/);
+  assert.match(
+    page('CollapsibleSection'),
+    /`renderRoot` is a Preact-level callback/,
+  );
+  assert.match(
+    page('AiChatEmptyState'),
+    /`renderContent` is a DOM mounting callback/,
+  );
+});
 
 test('documents every catalog component and maps it to a live family', () => {
   const catalog = readFileSync(

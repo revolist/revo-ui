@@ -83,8 +83,8 @@ test('public Angular archive compiles and preserves native template bindings', (
       `
       import { Component, signal } from '@angular/core';
       import { UiControlDirective } from '@revolist/ui/angular-control';
-      import { ActivityTimeline, CalendarNavigator, UiComponent, UiSlotDirective } from '@revolist/ui/angular';
-      @Component({ selector: 'ui-qualification', standalone: true, imports: [UiControlDirective, ActivityTimeline, CalendarNavigator, UiComponent, UiSlotDirective], template: \`
+      import { ActivityTimeline, CalendarNavigator, Stepper, UiComponent, UiSlotDirective } from '@revolist/ui/angular';
+      @Component({ selector: 'ui-qualification', standalone: true, imports: [UiControlDirective, ActivityTimeline, CalendarNavigator, Stepper, UiComponent, UiSlotDirective], template: \`
         <form (submit)="submitted.set(submitted() + 1); $event.preventDefault()">
           <button rvControl [disabled]="disabled()" (click)="clicks.set(clicks() + 1)">Save</button>
           <button rvControl type="submit">Submit</button>
@@ -94,7 +94,8 @@ test('public Angular archive compiles and preserves native template bindings', (
         <rv-ui component="Dropdown" [props]="dropdownProps" (valueChange)="selected = $any($event)">
           <ng-template rvUiSlot="option" let-option="option"><strong data-public-option>{{ option.label }}</strong></ng-template>
         </rv-ui>
-        <rv-activity-timeline label="Activity" [entries]="entries">
+        <rv-stepper (selectionAnimationEnd)="animationStep = $event.step" label="Workflow" indicatorStyle="outlined" chevronStyle="pipeline" connector="dotted" labelPlacement="inline" progressAppearance="segments" appearance="default" segmentPosition="end" [showProgress]="true" [steps]="steps"><ng-template rvUiSlot="stepConnectorMarker" let-step="step"><span data-public-connector>{{ step.id }}</span></ng-template><ng-template rvUiSlot="stepDetails" let-step="step"><button data-public-details (click)="detailClicks = detailClicks + 1">{{ step.label }} details</button></ng-template></rv-stepper>
+        <rv-activity-timeline label="Activity" orientation="horizontal" layout="leading" [entries]="entries">
           <ng-template rvUiSlot="entryAvatar" let-entry="entry"><span data-public-avatar>{{ entry.id }}</span></ng-template>
           <ng-template rvUiSlot="entryTimestamp"><time>Today</time></ng-template>
           <ng-template rvUiSlot="entryContent"><span>Event</span></ng-template>
@@ -104,7 +105,10 @@ test('public Angular archive compiles and preserves native template bindings', (
         </rv-calendar-navigator>\` })
       export class Qualification {
         selected = 'a';
+        detailClicks = 0;
+        animationStep = -1;
         entries = [{ id: 'event' }];
+        steps = [{ id: 'step', label: 'Step', leading: 'Today', status: 'Ready', accent: 'success' as const }, { id: 'next', label: 'Next' }];
         get dropdownProps() { return { source: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }], value: this.selected }; }
 
         disabled = signal(false); clicks = signal(0); submitted = signal(0);
@@ -169,6 +173,9 @@ test('public Angular archive compiles and preserves native template bindings', (
       submit.click(); check(); assert.equal(component.submitted(), 1);
       assert.equal(document.querySelector('select').className, 'rv-control');
       assert.equal(document.querySelector('[data-public-avatar]')?.textContent, 'event');
+      assert.equal(document.querySelector('[data-public-connector]')?.textContent, 'step');
+      document.querySelector('[data-public-details]').click(); check();
+      assert.equal(component.detailClicks, 1);
       document.querySelector('[aria-label="Public navigator"]').click(); check();
       await new Promise(resolve => setTimeout(resolve, 0)); check();
       assert.equal(document.querySelector('[data-public-calendar-footer]')?.textContent, 'Footer');

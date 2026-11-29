@@ -23,7 +23,12 @@ const daySlot = { args: ['date', 'context'], create: true } as const;
 const nestedSlots = {
   Stepper: {
     stepIcon: { path: ['steps', '*', 'icon'], item: 'step' },
+    stepConnectorMarker: {
+      path: ['steps', '*', 'connectorMarker'],
+      item: 'step',
+    },
     stepContent: { path: ['steps', '*', 'content'], item: 'step' },
+    stepDetails: { path: ['steps', '*', 'details'], item: 'step' },
   },
   CommandPalette: {
     commandIcon: { path: ['commands', '*', 'icon'], item: 'command' },
@@ -183,7 +188,9 @@ export type UiNestedSlotContexts<K extends UiFrameworkComponentName> =
   K extends 'Stepper'
     ? {
         stepIcon: { step: ItemOf<K, 'steps'>; index: number };
+        stepConnectorMarker: { step: ItemOf<K, 'steps'>; index: number };
         stepContent: { step: ItemOf<K, 'steps'>; index: number };
+        stepDetails: { step: ItemOf<K, 'steps'>; index: number };
       }
     : K extends 'ActivityTimeline'
       ? {

@@ -405,3 +405,43 @@ it('uses calendar preset options unless an instance overrides them', () => {
   expect(host.querySelector('.revo-calendar__today')).toBeNull();
   expect(host.querySelector('.revo-calendar--week-numbers')).toBeTruthy();
 });
+
+it('reports date selection immediately and animation completion separately', () => {
+  const complete = vi.fn();
+  const select = vi.fn();
+  const animation = {
+    onfinish: null as null | (() => void),
+    oncancel: null,
+    finished: Promise.resolve(),
+    cancel: vi.fn(),
+  };
+  const original = HTMLElement.prototype.animate;
+  HTMLElement.prototype.animate = vi.fn(
+    () => animation,
+  ) as unknown as typeof HTMLElement.prototype.animate;
+  try {
+    const { host, props } = mountCalendar({
+      selection: { from: '2026-08-12', to: '2026-08-12' },
+      onSelect: select,
+      onSelectionAnimationEnd: complete,
+    });
+    const day = host.querySelector<HTMLButtonElement>(
+      '[data-calendar-date="2026-08-13"]',
+    )!;
+    day.click();
+    expect(select).toHaveBeenCalledExactlyOnceWith('2026-08-13');
+    expect(complete).not.toHaveBeenCalled();
+    render(
+      <Calendar
+        {...props}
+        selection={{ from: '2026-08-13', to: '2026-08-13' }}
+      />,
+      host,
+    );
+    expect(animation.onfinish).toBeTypeOf('function');
+    animation.onfinish!();
+    expect(complete).toHaveBeenCalledExactlyOnceWith('2026-08-13');
+  } finally {
+    HTMLElement.prototype.animate = original;
+  }
+});

@@ -19,8 +19,10 @@ export class Stepper extends AngularComponentAdapter<never> {
   protected rvResolveComponent() {
     return Control;
   }
+  @NgInput() declare 'appearance'?: AngularInput<'Stepper', 'appearance'>;
   @NgInput() declare 'busy'?: AngularInput<'Stepper', 'busy'>;
   @NgInput() declare 'busyLabel'?: AngularInput<'Stepper', 'busyLabel'>;
+  @NgInput() declare 'chevronStyle'?: AngularInput<'Stepper', 'chevronStyle'>;
   @NgInput() declare 'className'?: AngularInput<'Stepper', 'className'>;
   @NgInput() declare 'completedContent'?: AngularInput<
     'Stepper',
@@ -30,10 +32,16 @@ export class Stepper extends AngularComponentAdapter<never> {
     'Stepper',
     'completedLabel'
   >;
+  @NgInput() declare 'connector'?: AngularInput<'Stepper', 'connector'>;
   @NgInput() declare 'defaultStep'?: AngularInput<'Stepper', 'defaultStep'>;
   @NgInput() declare 'dir'?: AngularInput<'Stepper', 'dir'>;
+  @NgInput() declare 'hideLabels'?: AngularInput<'Stepper', 'hideLabels'>;
   @NgInput() declare 'id'?: AngularInput<'Stepper', 'id'>;
   @NgInput() declare 'ids'?: AngularInput<'Stepper', 'ids'>;
+  @NgInput() declare 'indicatorStyle'?: AngularInput<
+    'Stepper',
+    'indicatorStyle'
+  >;
   @NgInput() declare 'isStepSkippable'?: AngularInput<
     'Stepper',
     'isStepSkippable'
@@ -43,9 +51,18 @@ export class Stepper extends AngularComponentAdapter<never> {
     'Stepper',
     'label'
   >;
+  @NgInput() declare 'labelPlacement'?: AngularInput<
+    'Stepper',
+    'labelPlacement'
+  >;
   @NgInput() declare 'layout'?: AngularInput<'Stepper', 'layout'>;
   @NgInput() declare 'linear'?: AngularInput<'Stepper', 'linear'>;
+  @NgInput() declare 'loading'?: AngularInput<'Stepper', 'loading'>;
   @NgInput() declare 'nextLabel'?: AngularInput<'Stepper', 'nextLabel'>;
+  @NgInput() declare 'onSelectionAnimationEnd'?: AngularInput<
+    'Stepper',
+    'onSelectionAnimationEnd'
+  >;
   @NgInput() declare 'onStepChange'?: AngularInput<'Stepper', 'onStepChange'>;
   @NgInput() declare 'onStepComplete'?: AngularInput<
     'Stepper',
@@ -56,12 +73,28 @@ export class Stepper extends AngularComponentAdapter<never> {
   @NgInput() declare 'orientation'?: AngularInput<'Stepper', 'orientation'>;
   @NgInput() declare 'preset'?: AngularInput<'Stepper', 'preset'>;
   @NgInput() declare 'previousLabel'?: AngularInput<'Stepper', 'previousLabel'>;
+  @NgInput() declare 'progressAppearance'?: AngularInput<
+    'Stepper',
+    'progressAppearance'
+  >;
+  @NgInput() declare 'progressLabel'?: AngularInput<'Stepper', 'progressLabel'>;
+  @NgInput() declare 'scrollable'?: AngularInput<'Stepper', 'scrollable'>;
+  @NgInput() declare 'segmentPosition'?: AngularInput<
+    'Stepper',
+    'segmentPosition'
+  >;
+  @NgInput() declare 'showProgress'?: AngularInput<'Stepper', 'showProgress'>;
   @NgInput() declare 'step'?: AngularInput<'Stepper', 'step'>;
   @NgInput({ required: true }) declare 'steps': AngularInput<
     'Stepper',
     'steps'
   >;
   @NgInput() declare 'value'?: AngularInput<'Stepper', 'value'>;
+  @Output() get selectionAnimationEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'Stepper', 'onSelectionAnimationEnd'>>
+    >('onSelectionAnimationEnd');
+  }
   @Output() get stepChange() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'Stepper', 'onStepChange'>>
