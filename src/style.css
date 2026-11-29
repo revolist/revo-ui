@@ -4566,7 +4566,8 @@ body {
 }
 
 .release-timeline-legend .rv-legend__item > i {
-  flex-basis: 22px;
+  flex-basis: auto;
+  inline-size: 22px;
   block-size: 10px;
   border-radius: 5px;
 }
