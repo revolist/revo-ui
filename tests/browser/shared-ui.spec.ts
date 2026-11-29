@@ -1202,8 +1202,21 @@ test.describe('charts family', () => {
       'aria-label',
       /Desktop: 186.*Mobile: 80/,
     );
+    await expect(stacked.getByRole('listitem').nth(1)).toHaveAttribute(
+      'aria-label',
+      /305 visitors.*Desktop: 205.*Mobile: 100/,
+    );
+    await stacked.getByRole('listitem').first().focus();
+    await expect(stacked.getByRole('listitem').first()).toHaveCSS(
+      'outline-style',
+      'solid',
+    );
     const mixed = page.getByRole('group', { name: 'Orders and target' });
     await expect(mixed.locator('[data-series-type="bar"] rect')).toHaveCount(6);
+    await expect(mixed.getByRole('listitem').nth(1)).toHaveAttribute(
+      'aria-label',
+      /305 orders.*Orders: 305/,
+    );
     await expect(mixed.locator('[data-series-type="line"] path')).toHaveCount(
       5,
     );

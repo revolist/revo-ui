@@ -48,6 +48,7 @@ export function ChartFrame({
   tooltipIndicator = 'none',
   renderTooltip,
   positions,
+  valuePositions,
   datumColors,
   renderDatum,
   renderLabel,
@@ -56,6 +57,7 @@ export function ChartFrame({
 }: StandaloneChartProps & {
   variant: DistributionChartType;
   positions?: readonly ChartPoint[];
+  valuePositions?: readonly number[];
   datumColors?: readonly (string | undefined)[];
   renderDatum: (
     datum: DistributionChartDatum,
@@ -68,16 +70,16 @@ export function ChartFrame({
   children?: ComponentChildren;
   renderSurface?: (interaction: {
     show: (index: number) => void;
-    hide: (index: number) => void;
+    hide: (index: number, event: MouseEvent) => void;
     focus: (index: number) => void;
   }) => ComponentChildren;
 }) {
   const { values, max } = chartGeometry(data);
   const [focusedIndex, setFocusedIndex] = useState(0);
   const itemRefs = useRef<Array<HTMLElement | null>>([]);
-  const tooltips = useRef<
-    Array<{ show: () => void; hide: () => void } | undefined>
-  >([]);
+  const tooltips = useRef(
+    new Map<string, { show: () => void; hide: (event: MouseEvent) => void }>(),
+  );
   const activeIndex = Math.min(focusedIndex, Math.max(0, data.length - 1));
 
   const focusItem = (index: number) => {
@@ -121,8 +123,9 @@ export function ChartFrame({
         )}
         {children}
         {renderSurface?.({
-          show: (index) => tooltips.current[index]?.show(),
-          hide: (index) => tooltips.current[index]?.hide(),
+          show: (index) => tooltips.current.get(data[index]?.key)?.show(),
+          hide: (index, event) =>
+            tooltips.current.get(data[index]?.key)?.hide(event),
           focus: focusItem,
         })}
         <div class="rv-distribution-chart__data" data-part="data" role="list">
@@ -143,7 +146,11 @@ export function ChartFrame({
                   itemRefs.current[index] = element;
                 }}
                 onTooltip={(handle) => {
-                  tooltips.current[index] = handle;
+                  tooltips.current.set(datum.key, handle);
+                  return () => {
+                    if (tooltips.current.get(datum.key) === handle)
+                      tooltips.current.delete(datum.key);
+                  };
                 }}
                 class={`rv-distribution-chart__datum${datum.selected ? ' is-selected' : ''}${isBar ? ' is-bar' : ' is-point'}`}
                 role="listitem"
@@ -184,7 +191,7 @@ export function ChartFrame({
                     style={
                       isBar
                         ? {
-                            top: `${100 - Math.max(3, (values[index] / max) * 100)}%`,
+                            top: `${valuePositions?.[index] ?? 100 - Math.max(3, (values[index] / max) * 100)}%`,
                             transform: 'translate(-50%, -100%)',
                           }
                         : undefined
@@ -250,9 +257,10 @@ function TooltipDatum({
   tooltipText?: string;
   tooltipContent: ComponentChildren;
   datumRef: (element: HTMLSpanElement | null) => void;
-  onTooltip: (
-    handle: { show: () => void; hide: () => void } | undefined,
-  ) => void;
+  onTooltip: (handle: {
+    show: () => void;
+    hide: (event: MouseEvent) => void;
+  }) => () => void;
   indicator: NonNullable<StandaloneChartProps['tooltipIndicator']>;
 }) {
   const elementRef = useRef<HTMLSpanElement | null>(null);
@@ -266,22 +274,19 @@ function TooltipDatum({
     ),
   });
   useLayoutEffect(() => {
-    onTooltip(
-      tooltipText
-        ? {
-            show: hint.show,
-            hide: () => {
-              const element = elementRef.current;
-              const root = element?.getRootNode() as
-                | Document
-                | ShadowRoot
-                | undefined;
-              if (!element || root?.activeElement !== element) hint.hide();
-            },
-          }
-        : undefined,
-    );
-    return () => onTooltip(undefined);
+    if (!tooltipText) return;
+    const handle = {
+      show: hint.show,
+      hide: (event: MouseEvent) => {
+        const element = elementRef.current;
+        const root = element?.getRootNode() as
+          | Document
+          | ShadowRoot
+          | undefined;
+        if (!element || root?.activeElement !== element) hint.leave(event);
+      },
+    };
+    return onTooltip(handle);
   });
   return (
     <span

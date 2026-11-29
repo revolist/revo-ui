@@ -45,6 +45,10 @@ export interface DistributionChartProps {
   readonly tooltipIndicator?: 'dot' | 'line' | 'dashed' | 'none';
   readonly interpolation?: 'linear' | 'step' | 'smooth';
   readonly areaFill?: 'solid' | 'gradient';
+  /** CSS color or per-bar rule. Return undefined to retain the theme color. */
+  readonly barColor?:
+    | string
+    | ((datum: DistributionChartDatum, index: number) => string | undefined);
   /** Pattern for single-series bars. */
   readonly barPattern?: DistributionChartPattern;
   /** Multiple series share the categories in data. */
@@ -64,4 +68,7 @@ export interface DistributionChartProps {
   ) => ComponentChildren;
 }
 
-export type StandaloneChartProps = Omit<DistributionChartProps, 'type'>;
+export type StandaloneChartProps = Omit<
+  DistributionChartProps,
+  'type' | 'sliceColors' | 'slicePatterns' | 'centerLabel'
+>;

@@ -292,3 +292,8 @@
 .rv-distribution-chart__labels {
   direction: ltr;
 }
+
+.rv-distribution-chart--multi .rv-distribution-chart__datum:focus-visible {
+  outline: 2px solid var(--rv-distribution-accent, var(--rv-ui-accent));
+  outline-offset: -2px;
+}

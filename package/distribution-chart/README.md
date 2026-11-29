@@ -17,6 +17,7 @@
 - `renderTooltip`: custom Preact content; the same lifecycle handles pointer and keyboard focus.
 - `sliceColors`: doughnut slice colors in data order; defaults to chart theme colors.
 - `centerLabel`: optional text in the doughnut center, supplied and localized by the host.
+- `barColor`: a CSS color or per-datum callback for bars; multi-series bars use it when the series has no explicit color. A callback may return `undefined` to use the palette.
 - `barPattern`: set `dots` or `stripes` on single-series bars. For multiple series, set `pattern` on each bar series.
 - `slicePatterns`: optional `dots` or `stripes` per doughnut slice, aligned with `data`; omit an entry for a solid slice.
 - `series`: named value arrays aligned to `data` categories by index, with optional color and `bar`, `line`, or `area` type overrides.

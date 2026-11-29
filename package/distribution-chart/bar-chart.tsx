@@ -3,14 +3,9 @@ import { h } from 'preact';
 import { ChartFrame } from './chart-frame';
 import { chartGeometry } from './geometry';
 import { MultiSeriesChart } from './multi-series-chart';
-import type { DistributionChartDatum, StandaloneChartProps } from './types';
+import type { StandaloneChartProps } from './types';
 
-export interface BarChartProps extends StandaloneChartProps {
-  /** CSS color or per-bar rule. Return undefined to retain the theme color. */
-  readonly barColor?:
-    | string
-    | ((datum: DistributionChartDatum, index: number) => string | undefined);
-}
+export type BarChartProps = StandaloneChartProps;
 
 /** Compact bar chart, independent of sliders, filters and grid instances. */
 export function BarChart(props: BarChartProps) {

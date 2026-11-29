@@ -70,6 +70,16 @@ export function MultiSeriesChart(
       ],
     },
   }));
+  const barColor = (
+    item: (typeof series)[number],
+    index: number,
+    seriesIndex: number,
+  ) =>
+    item.color ??
+    (typeof props.barColor === 'function'
+      ? props.barColor(props.data[index], index)
+      : props.barColor) ??
+    `var(--rv-chart-${(seriesIndex % colors.length) + 1}, ${colors[seriesIndex % colors.length]})`;
   const lower = props.data.map(() => 0);
   const shapes = series.map((item, seriesIndex) => {
     const values = normalized[seriesIndex];
@@ -102,12 +112,21 @@ export function MultiSeriesChart(
           data-series={item.key}
           data-series-type="bar"
           fill={
-            item.pattern ? `url(#${gradientId}-pattern-${seriesIndex})` : color
+            item.pattern && (item.color || typeof props.barColor !== 'function')
+              ? `url(#${gradientId}-pattern-${seriesIndex})`
+              : undefined
           }
         >
           {values.map((value, index) => (
             <rect
               key={props.data[index].key}
+              fill={
+                item.pattern
+                  ? item.color || typeof props.barColor !== 'function'
+                    ? undefined
+                    : `url(#${gradientId}-pattern-${seriesIndex}-${index})`
+                  : barColor(item, index, seriesIndex)
+              }
               x={x(index) - groupWidth / 2 + (stacked ? 0 : barIndex * width)}
               y={y(top[index])}
               width={width}
@@ -186,6 +205,14 @@ export function MultiSeriesChart(
         data={data}
         variant={props.variant}
         renderDatum={() => null}
+        valuePositions={data.map((_, index) =>
+          y(
+            stacked
+              ? totals[index]
+              : Math.max(0, ...normalized.map((values) => values[index])),
+          ),
+        )}
+        className={`${props.className ?? ''} rv-distribution-chart--multi`}
         renderTooltip={
           props.renderTooltip
             ? (_datum, index) => props.renderTooltip!(props.data[index], index)
@@ -194,20 +221,20 @@ export function MultiSeriesChart(
       >
         <ChartPlot>
           <defs>
-            {series.map(
-              (item, index) =>
-                item.pattern &&
-                (item.type ?? props.variant) === 'bar' && (
-                  <ChartPattern
-                    key={item.key}
-                    id={`${gradientId}-pattern-${index}`}
-                    color={
-                      item.color ??
-                      `var(--rv-chart-${(index % colors.length) + 1}, ${colors[index % colors.length]})`
-                    }
-                    pattern={item.pattern}
-                  />
-                ),
+            {series.flatMap((item, index) =>
+              item.pattern && (item.type ?? props.variant) === 'bar'
+                ? (item.color || typeof props.barColor !== 'function'
+                    ? props.data.slice(0, 1)
+                    : props.data
+                  ).map((datum, datumIndex) => (
+                    <ChartPattern
+                      key={`${item.key}-${datum.key}`}
+                      id={`${gradientId}-pattern-${index}${item.color || typeof props.barColor !== 'function' ? '' : `-${datumIndex}`}`}
+                      color={barColor(item, datumIndex, index)}
+                      pattern={item.pattern!}
+                    />
+                  ))
+                : [],
             )}
             {props.areaFill === 'gradient' && (
               <>
@@ -245,7 +272,18 @@ export function MultiSeriesChart(
               </>
             )}
           </defs>
-          {shapes}
+          {stacked
+            ? shapes
+            : [
+                ...shapes.filter(
+                  (_, index) =>
+                    (series[index].type ?? props.variant) !== 'line',
+                ),
+                ...shapes.filter(
+                  (_, index) =>
+                    (series[index].type ?? props.variant) === 'line',
+                ),
+              ]}
         </ChartPlot>
       </ChartFrame>
       <ul class="rv-distribution-multiseries__legend" aria-label={props.legend}>

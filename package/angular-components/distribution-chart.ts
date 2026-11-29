@@ -24,6 +24,7 @@ export class DistributionChart extends AngularComponentAdapter<never> {
     'DistributionChart',
     'ariaLabel'
   >;
+  @NgInput() declare 'barColor'?: AngularInput<'DistributionChart', 'barColor'>;
   @NgInput() declare 'barPattern'?: AngularInput<
     'DistributionChart',
     'barPattern'

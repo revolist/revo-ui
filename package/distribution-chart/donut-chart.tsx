@@ -5,9 +5,9 @@ import { ChartFrame } from './chart-frame';
 import { chartGeometry } from './geometry';
 import { CHART_SERIES_COLORS } from '../color-palette/chart-palettes';
 import { ChartPattern } from './chart-pattern';
-import type { StandaloneChartProps } from './types';
+import type { DistributionChartProps } from './types';
 
-export type DonutChartProps = StandaloneChartProps;
+export type DonutChartProps = Omit<DistributionChartProps, 'type'>;
 const defaultColors = Object.values(CHART_SERIES_COLORS);
 
 /** Part-to-whole chart. Nonfinite and negative values are treated as zero. */
@@ -99,7 +99,7 @@ export function DonutChart(props: DonutChartProps) {
                   stroke-dashoffset={-slice.start * 100}
                   transform="rotate(-90 50 50)"
                   onMouseEnter={() => show(index)}
-                  onMouseLeave={() => hide(index)}
+                  onMouseLeave={(event) => hide(index, event)}
                   onClick={() => focus(index)}
                 />
               ),

@@ -117,6 +117,15 @@ const channelSeries = [
     color: '#93c5fd',
   },
 ];
+const channelData = monthlyData.map((datum, index) => ({
+  ...datum,
+  tooltip: {
+    title: datum.tooltip.title,
+    details: [
+      `${channelSeries.reduce((sum, series) => sum + series.values[index], 0)} visitors`,
+    ],
+  },
+}));
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(
   (short, index) => ({ weekday: (index + 1) % 7, short, long: short }),
 );
@@ -131,7 +140,7 @@ export function ChartExamples() {
           <p>Desktop and mobile by month</p>
           <BarChart
             ariaLabel="Stacked visitors by device"
-            data={monthlyData}
+            data={channelData}
             series={channelSeries}
             seriesMode="stacked"
             height={150}
@@ -146,7 +155,7 @@ export function ChartExamples() {
           <p>Monthly desktop and mobile traffic</p>
           <AreaChart
             ariaLabel="Stacked traffic by device"
-            data={trafficData}
+            data={channelData}
             series={channelSeries}
             seriesMode="stacked"
             height={150}
@@ -163,7 +172,7 @@ export function ChartExamples() {
           <p>Compare monthly desktop and mobile traffic</p>
           <LineChart
             ariaLabel="Device trend comparison"
-            data={trafficData}
+            data={channelData}
             series={channelSeries}
             height={150}
             showGrid
@@ -187,7 +196,7 @@ export function ChartExamples() {
                 key: 'orders',
                 label: 'Orders',
                 type: 'bar',
-                values: [186, 205, 187, 173, 209, 214],
+                values: monthlyData.map((datum) => datum.value),
                 color: '#93c5fd',
               },
               {

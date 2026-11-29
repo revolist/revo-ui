@@ -497,3 +497,62 @@ it('supports arbitrary per-bar color rules and theme fallback', () => {
   );
   expect(bars[0].style.backgroundColor).toBe('purple');
 });
+
+it('uses bar colors, plot-scaled labels and paints overlay lines above bars', () => {
+  render(
+    <BarChart
+      ariaLabel="Review"
+      data={data.slice(0, 2)}
+      showValues
+      barColor={(_, index) => (index === 0 ? 'red' : undefined)}
+      series={[
+        { key: 'line', label: 'Line', type: 'line', values: [0.1, 0.1] },
+        { key: 'bars', label: 'Bars', type: 'bar', values: [0.25, 0.125] },
+      ]}
+    />,
+    document.body,
+  );
+  const plot = document.querySelector('.rv-distribution-chart__plot')!;
+  expect(
+    plot.querySelector('[data-series="bars"] rect')?.getAttribute('fill'),
+  ).toBe('red');
+  expect(
+    Array.from(plot.querySelectorAll('[data-series]')).map((el) =>
+      el.getAttribute('data-series'),
+    ),
+  ).toEqual(['bars', 'line']);
+  expect(
+    (document.querySelector('.rv-distribution-chart__value') as HTMLElement)
+      .style.top,
+  ).toBe('8%');
+});
+
+it('retains each doughnut tooltip registration after keyed reorder', async () => {
+  await act(() =>
+    render(
+      <DonutChart ariaLabel="Reordered tooltip" data={data} />,
+      document.body,
+    ),
+  );
+  await act(() =>
+    render(
+      <DonutChart ariaLabel="Reordered tooltip" data={[...data].reverse()} />,
+      document.body,
+    ),
+  );
+  for (const [index, title] of ['Point 3', 'Point 2', 'Point 1'].entries()) {
+    const arc = document.querySelectorAll(
+      '.rv-distribution-chart__donut-plot circle[stroke-dasharray]',
+    )[index];
+    await act(() => arc.dispatchEvent(new MouseEvent('mouseenter')));
+    const tooltip = [...document.querySelectorAll('[role="tooltip"]')].find(
+      (el) => el.textContent?.includes(title),
+    );
+    expect(tooltip?.getAttribute('data-visible')).toBe('true');
+    await act(() =>
+      arc.dispatchEvent(
+        new MouseEvent('mouseleave', { clientX: -100, clientY: -100 }),
+      ),
+    );
+  }
+});
