@@ -45,6 +45,8 @@ export interface PopoverOptions {
   onDismissRequest?: (restoreFocus: boolean) => void;
   restoreFocus?: boolean;
   closeOnOutside?: boolean;
+  /** Treat presses on the anchor as outside presses. */
+  closeOnAnchorPress?: boolean;
   closeOnEscape?: boolean;
   display?: string;
 }
@@ -146,7 +148,7 @@ export class PopoverController {
     const insideShadow = (event: Event) => {
       const path = event.composedPath();
       if (
-        path.includes(anchor) ||
+        (!options.closeOnAnchorPress && path.includes(anchor)) ||
         path.includes(content) ||
         ownsPopupTarget(content, event.target as Node | null)
       ) ownedEvents.add(event);
@@ -155,7 +157,7 @@ export class PopoverController {
       if (stack.at(-1) !== content || options.closeOnOutside === false) return;
       const path = event.composedPath();
       if (
-        path.includes(anchor) ||
+        (!options.closeOnAnchorPress && path.includes(anchor)) ||
         path.includes(content) ||
         ownsPopupTarget(content, event.target as Node | null)
       ) return;

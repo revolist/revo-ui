@@ -53,3 +53,20 @@ it('allows horizontal RTL scrolling until its boundary', () => {
     anchor.remove();
   }
 });
+
+it('optionally dismisses on an anchor press without changing the default', () => {
+  const anchor = document.body.appendChild(document.createElement('button'));
+  const content = document.createElement('div');
+  const popover = new PopoverController();
+  try {
+    popover.open({ anchor, content });
+    anchor.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(popover.isOpen).toBe(true);
+    popover.open({ anchor, content, closeOnAnchorPress: true });
+    anchor.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(popover.isOpen).toBe(false);
+  } finally {
+    popover.destroy();
+    anchor.remove();
+  }
+});
