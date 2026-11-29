@@ -538,3 +538,44 @@ test('anchor dismissal takes precedence over owned popups in light and closed sh
     }
   }
 });
+
+test('owned siblings inside an owned closed-shadow host do not dismiss', async ({ page }) => {
+  await page.setContent('<div id="portal"><div id="host"></div></div>');
+  await page.addScriptTag({ content: await bundle(`
+    import { PopoverController } from './package/core/popover-controller.tsx';
+    const shadow = document.getElementById('host').attachShadow({ mode: 'closed' });
+    const anchor = document.createElement('button');
+    const sibling = document.createElement('button');
+    shadow.append(anchor, sibling);
+    const content = document.createElement('div');
+    content.innerHTML = '<button aria-controls="portal">Nested</button>';
+    const controller = new PopoverController();
+    controller.open({ anchor, content, closeOnAnchorPress: true });
+    window.__ownedSibling = { anchor, sibling, controller };
+  `) });
+  await page.evaluate(() => (window as any).__ownedSibling.sibling.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
+  await page.waitForTimeout(30);
+  expect(await page.evaluate(() => (window as any).__ownedSibling.controller.isOpen)).toBe(true);
+  await page.evaluate(() => (window as any).__ownedSibling.anchor.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
+  await expect.poll(() => page.evaluate(() => (window as any).__ownedSibling.controller.isOpen)).toBe(false);
+});
+
+test('content inside an anchor closed-shadow root does not dismiss', async ({ page }) => {
+  await page.setContent('<div id="host"></div>');
+  await page.addScriptTag({ content: await bundle(`
+    import { PopoverController } from './package/core/popover-controller.tsx';
+    const anchor = document.getElementById('host');
+    const shadow = anchor.attachShadow({ mode: 'closed' });
+    const scope = document.createElement('div'); shadow.append(scope);
+    const content = document.createElement('div');
+    const button = document.createElement('button'); content.append(button);
+    const controller = new PopoverController();
+    controller.open({ anchor, content, appendTo: scope, closeOnAnchorPress: true });
+    window.__anchorHost = { anchor, button, controller };
+  `) });
+  await page.evaluate(() => (window as any).__anchorHost.button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
+  await page.waitForTimeout(30);
+  expect(await page.evaluate(() => (window as any).__anchorHost.controller.isOpen)).toBe(true);
+  await page.evaluate(() => (window as any).__anchorHost.anchor.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
+  await expect.poll(() => page.evaluate(() => (window as any).__anchorHost.controller.isOpen)).toBe(false);
+});

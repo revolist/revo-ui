@@ -158,20 +158,23 @@ export class PopoverController {
       if (stack.at(-1) !== content || options.closeOnOutside === false) return;
       const path = event.composedPath();
       if (path.includes(content)) return;
+      // Closed roots hide inner targets from the document. Seed ownership from
+      // the visible host, then let inner listeners override it for the anchor.
+      if ([...closedRoots].some((root) => path.includes(root.host))) {
+        if (
+          path.includes(anchor)
+            ? !options.closeOnAnchorPress
+            : ownsPopupTarget(content, event.target as Node | null)
+        ) ownedEvents.add(event);
+        view?.setTimeout(() => {
+          if (!disposed && stack.at(-1) === content && !ownedEvents.has(event))
+            dismiss(false);
+        }, 0);
+        return;
+      }
       if (path.includes(anchor)) {
         if (!options.closeOnAnchorPress) return;
-      } else {
-        // A closed root hides the anchor from this path. Classify it inside
-        // the root before the portalled-popup ownership fallback can match its host.
-        if ([...closedRoots].some((root) => path.includes(root.host))) {
-          view?.setTimeout(() => {
-            if (!disposed && stack.at(-1) === content && !ownedEvents.has(event))
-              dismiss(false);
-          }, 0);
-          return;
-        }
-        if (ownsPopupTarget(content, event.target as Node | null)) return;
-      }
+      } else if (ownsPopupTarget(content, event.target as Node | null)) return;
       dismiss(false);
     };
     const dismiss = (restoreFocus: boolean) => {
