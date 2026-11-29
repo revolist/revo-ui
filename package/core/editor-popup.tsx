@@ -183,10 +183,11 @@ export function mountEditorPopup(
   view.addEventListener('resize', close);
   const handle = { element: panel, close };
   sessions.set(document, handle);
-  panel
-    .querySelector<HTMLElement>(
+  (
+    panel.querySelector<HTMLElement>('[data-autofocus]') ??
+    panel.querySelector<HTMLElement>(
       '[autofocus],input,textarea,button,[tabindex="0"]',
     )
-    ?.focus({ preventScroll: true });
+  )?.focus({ preventScroll: true });
   return handle;
 }

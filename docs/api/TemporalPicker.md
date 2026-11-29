@@ -24,6 +24,7 @@ The table lists library-declared props. Standard inherited HTML attributes are o
 | `onSelectionComplete` | `((value: TemporalControlValue) => void) \| undefined` | No       | Complete calendar selection, distinct from an in-progress keyboard draft.     |
 | `kind`                | `LocalDateControlKind \| undefined`                    | No       |                                                                               |
 | `dateInput`           | `boolean \| DateInputOptions \| undefined`             | No       | Typed date entry is enabled by default; false retains calendar-only controls. |
+| `timeInput`          | `boolean \| undefined`                                | No       | Show typed entry inside a time-only picker; hidden by default.                |
 | `selection`           | `"multiple" \| "single" \| "range" \| undefined`       | No       |                                                                               |
 | `calendar`            | `TemporalCalendarOptions \| undefined`                 | No       |                                                                               |
 | `required`            | `boolean \| undefined`                                 | No       |                                                                               |

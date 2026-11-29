@@ -29,6 +29,7 @@ function TimeColumnList({
   choices,
   display,
   onSelect,
+  focusEntry,
 }: {
   label?: string;
   accessibleLabel: string;
@@ -37,6 +38,7 @@ function TimeColumnList({
   choices: Map<number, number>;
   display: (value: number) => string;
   onSelect: (seconds: number) => void;
+  focusEntry?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const selectedAvailable = selected !== undefined && choices.has(selected);
@@ -81,6 +83,7 @@ function TimeColumnList({
             selected={selected === value && selectedAvailable}
             disabled={!choices.has(value)}
             tabIndex={value === entry ? 0 : -1}
+            data-autofocus={focusEntry && value === entry ? '' : undefined}
             onClick={() => choose(String(value))}
           >
             {display(value)}
@@ -103,6 +106,8 @@ export interface TimeSelectionProps {
   step?: number;
   /** Calendar compositions keep clock columns behind an explicit toggle. */
   collapsible?: boolean;
+  showInput?: boolean;
+  showLabel?: boolean;
 }
 /** Shared typed entry and bounded clock columns for time-only and date-time pickers. */
 export function TimeSelection({
@@ -117,6 +122,8 @@ export function TimeSelection({
   max,
   step,
   collapsible = false,
+  showInput = true,
+  showLabel = false,
 }: TimeSelectionProps) {
   const [expanded, setExpanded] = useState(false);
   const columnsId = useId();
@@ -146,47 +153,55 @@ export function TimeSelection({
     display = (value: number) => numbers.format(value),
   ) => (
     <TimeColumnList
-      label={kind === 'period' ? undefined : name}
+      label={name}
       accessibleLabel={`${label}: ${name}`}
       values={values}
       selected={model.hasValue ? model[kind] : undefined}
       choices={model.columns[kind]}
       display={display}
       onSelect={select}
+      focusEntry={!showInput && kind === 'hour'}
     />
   );
   const range = (count: number, start = 0) =>
     Array.from({ length: count }, (_, index) => start + index);
   return (
     <section class="rv-time-selection">
-      <div class="rv-time-selection__entry-row">
-        <label class="rv-time-selection__entry">
-          <span>{label}</span>
-          <TimeControl
-            value={value}
-            label={label}
-            format={format}
-            precision={precision}
-            locale={locale}
-            min={min}
-            max={max}
-            step={step}
-            onChange={onChange}
-          />
-        </label>
-        {collapsible && (
-          <Button
-            variant="ghost"
-            className="rv-time-selection__toggle"
-            aria-label={text.chooseTime ?? text.time}
-            aria-expanded={expanded}
-            aria-controls={expanded ? columnsId : undefined}
-            onClick={() => setExpanded(!expanded)}
-          >
-            <SvgIcon svg={chevronDownIcon} />
-          </Button>
-        )}
-      </div>
+      {(showInput || collapsible) && (
+        <div class="rv-time-selection__entry-row">
+          {showInput && (
+            <label class="rv-time-selection__entry">
+              <span>{label}</span>
+              <TimeControl
+                value={value}
+                label={label}
+                format={format}
+                precision={precision}
+                locale={locale}
+                min={min}
+                max={max}
+                step={step}
+                onChange={onChange}
+              />
+            </label>
+          )}
+          {collapsible && (
+            <Button
+              variant="ghost"
+              className="rv-time-selection__toggle"
+              aria-label={text.chooseTime ?? text.time}
+              aria-expanded={expanded}
+              aria-controls={expanded ? columnsId : undefined}
+              onClick={() => setExpanded(!expanded)}
+            >
+              <SvgIcon svg={chevronDownIcon} />
+            </Button>
+          )}
+        </div>
+      )}
+      {!showInput && showLabel && (
+        <span class="rv-time-selection__label">{label}</span>
+      )}
       {(!collapsible || expanded) && (
         <div id={columnsId} class="rv-time-selection__clock">
           <div

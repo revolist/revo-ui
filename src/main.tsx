@@ -44,7 +44,7 @@ import { componentHref, pageKind, redirectLegacyRoute } from './routing';
 import { MemberDropdown } from './home-planning';
 import { FrameworksPage } from './frameworks';
 import { Select as __themeOriginal_Select } from '@revolist/ui/select';
-import { TimePickerExamples } from './time-picker';
+import { InlineTimePickerExample, TimePickerExamples } from './time-picker';
 import { PdfViewerExamples } from './pdf-viewer';
 import { DateTimeField as __themeOriginal_DateTimeField } from '@revolist/ui/date-time';
 import {
@@ -1527,6 +1527,7 @@ function App() {
         </Example>
       </Section>
       <Section title="Time pickers">
+        <InlineTimePickerExample />
         <Example title="Time field">
           <DateTimeField
             aria-label="Time field"

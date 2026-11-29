@@ -1,6 +1,11 @@
 import { h } from 'preact';
 import { useState } from 'preact/hooks';
-import { DateTimeField as __themeOriginal_DateTimeField } from '@revolist/ui/date-time';
+import {
+  DateTimeField as __themeOriginal_DateTimeField,
+  TemporalPicker,
+} from '@revolist/ui/date-time';
+import { Button } from '@revolist/ui/preact';
+import './time-picker-example.css';
 import { Example } from './catalog';
 import { withThemePreview } from './theme-preview';
 
@@ -8,6 +13,39 @@ const DateTimeField = withThemePreview(
   __themeOriginal_DateTimeField,
   'DateTimeField',
 );
+
+export function InlineTimePickerExample() {
+  const [value, setValue] = useState('09:30');
+  return (
+    <Example title="Time picker">
+      <div class="inline-time-picker-example">
+        <TemporalPicker
+          kind="time"
+          value={value}
+          timeFormat="24h"
+          onChange={(next) => setValue(typeof next === 'string' ? next : '')}
+        />
+        <div class="inline-time-picker-example__actions">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              const now = new Date();
+              const twoDigits = (part: number) => String(part).padStart(2, '0');
+              setValue(
+                `${twoDigits(now.getHours())}:${twoDigits(now.getMinutes())}`,
+              );
+            }}
+          >
+            Now
+          </Button>
+          <Button variant="ghost" onClick={() => setValue('')}>
+            Clear
+          </Button>
+        </div>
+      </div>
+    </Example>
+  );
+}
 
 export function TimePickerExamples() {
   const [appointment, setAppointment] = useState('09:10');

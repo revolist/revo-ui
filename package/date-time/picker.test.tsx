@@ -85,8 +85,23 @@ it('keeps time ranges date-free and validates bounds', () => {
   );
   expect(host.querySelector('.revo-calendar')).toBeNull();
   expect(host.querySelectorAll('input[type="time"]')).toHaveLength(0);
-  expect(host.querySelectorAll('input[type="text"]')).toHaveLength(2);
+  expect(host.querySelectorAll('input[type="text"]')).toHaveLength(0);
+  expect(host.querySelector('[aria-label="Start time: Hour"]')).toBeTruthy();
+  expect(host.querySelector('[aria-label="End time: Hour"]')).toBeTruthy();
   expect(validity).toHaveBeenLastCalledWith(false);
+  act(() =>
+    render(
+      <TemporalPicker
+        kind="time"
+        selection="range"
+        timeInput
+        value={{ from: '09:00', to: '17:00' }}
+        onChange={() => {}}
+      />,
+      host,
+    ),
+  );
+  expect(host.querySelectorAll('input[type="text"]')).toHaveLength(2);
 });
 it('validates saved ranges and custom validation before enabling Apply', () => {
   const validity = vi.fn();

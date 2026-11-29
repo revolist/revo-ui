@@ -188,6 +188,8 @@ export function DateTimeField({
                 value={value || null}
                 options={{
                   ...picker,
+                  dateInput: picker?.dateInput ?? false,
+                  timeInput: picker?.timeInput ?? false,
                   // Keep the anchored popup the same height across months.
                   calendar: {
                     fixedWeeks: true,

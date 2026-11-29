@@ -342,6 +342,7 @@ export function TemporalPicker(props: TemporalPickerProps) {
         {kind !== 'date' && selection !== 'range' && (
           <TimeSelection
             collapsible={kind === 'datetime' && multipleMonths}
+            showInput={props.timeInput ?? kind !== 'time'}
             value={temporalTimePart(single)}
             label={text.time}
             text={text}
@@ -361,6 +362,8 @@ export function TemporalPicker(props: TemporalPickerProps) {
           <div class="rv-temporal-picker__times">
             {kind === 'time' ? (
               <TimeSelection
+                showInput={props.timeInput === true}
+                showLabel
                 value={temporalTimePart(from)}
                 label={text.startTime}
                 text={text}
@@ -384,6 +387,8 @@ export function TemporalPicker(props: TemporalPickerProps) {
             )}
             {kind === 'time' ? (
               <TimeSelection
+                showInput={props.timeInput === true}
+                showLabel
                 value={temporalTimePart(to)}
                 label={text.endTime}
                 text={text}

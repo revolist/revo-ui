@@ -1,0 +1,20 @@
+.inline-time-picker-example {
+  width: 140px;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--rv-ui-border);
+  border-radius: var(--rv-control-radius, 8px);
+  background: var(--rv-ui-surface);
+}
+
+.inline-time-picker-example .rv-time-selection__clock {
+  width: 100%;
+}
+
+.inline-time-picker-example__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px;
+  border-block-start: 1px solid var(--rv-ui-border);
+}

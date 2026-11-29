@@ -12,6 +12,8 @@ Vue: `import { DateTimeField } from '@revolist/ui/vue'`
 
 Angular/Svelte: pass `component="DateTimeField"` to the framework's `UiComponent` host. See the [framework guides](https://ui.rv-grid.com/frameworks/) for state, callbacks and slots.
 
+The field popup hides duplicate date and time inputs by default. Pass `picker={{ dateInput: true, timeInput: true }}` to show them when needed.
+
 ## Props
 
 The table lists library-declared props. Standard inherited HTML attributes are omitted to keep the reference focused. Callback and generic types follow the installed package declarations.

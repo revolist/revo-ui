@@ -65,6 +65,8 @@ export interface TemporalPickerOptions extends EditorCommitOptions {
   kind?: LocalDateControlKind;
   /** Typed date entry is enabled by default; false retains calendar-only controls. */
   dateInput?: boolean | DateInputOptions;
+  /** Show typed time entry inside a time-only picker; hidden by default. */
+  timeInput?: boolean;
   selection?: 'single' | 'range' | 'multiple';
   calendar?: TemporalCalendarOptions;
   required?: boolean;

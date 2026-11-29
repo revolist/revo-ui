@@ -143,7 +143,7 @@
   flex: 1 1 196px;
 }
 .rv-time-selection {
-  max-width: 208px;
+  max-width: 280px;
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -160,8 +160,21 @@
   }
   &__clock {
     display: grid;
-    gap: 12px;
+    gap: 0;
+    width: 140px;
+    max-width: 100%;
     min-width: 0;
+    overflow: hidden;
+  }
+  &__clock:has(&__columns--seconds),
+  &__clock:has(&__period) {
+    width: 210px;
+  }
+  &__clock:has(&__columns--seconds):has(&__period) {
+    width: 280px;
+  }
+  &__clock:has(&__period) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 70px);
   }
   &__toggle {
     flex: 0 0 auto;
@@ -190,30 +203,44 @@
   &__columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 0;
   }
   &__columns--seconds {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   &__column {
     display: grid;
-    gap: 6px;
+    gap: 0;
     min-width: 0;
+  }
+  &__columns > &__column + &__column {
+    border-inline-start: 1px solid var(--rv-ui-border);
   }
   &__label {
     color: var(--rv-ui-text-muted);
     font-size: 11px;
     text-align: center;
+    padding: 8px 4px 4px;
   }
   &__list.rv-editor-list {
     position: relative;
-    height: 174px;
+    height: 162px;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 3px;
-    border: 1px solid var(--rv-ui-border);
-    border-radius: 6px;
-    scrollbar-width: thin;
+    border: 0;
+    border-radius: 0;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 18px,
+      #000 calc(100% - 18px),
+      transparent
+    );
+  }
+  &__list::-webkit-scrollbar {
+    display: none;
   }
   &__list .rv-editor-list__item {
     min-height: 32px;
@@ -227,16 +254,13 @@
     cursor: default;
   }
   &__period {
-    border-block-start: 1px solid var(--rv-ui-border);
-    padding-block-start: 6px;
+    min-width: 0;
+    border-inline-start: 1px solid var(--rv-ui-border);
   }
   &__period .rv-editor-list {
-    display: flex;
-    height: auto;
+    height: 162px;
     overflow: visible;
-  }
-  &__period .rv-editor-list__item {
-    flex: 1 1 0;
+    mask-image: none;
   }
   &__empty {
     margin: 0;
@@ -265,7 +289,7 @@
   .rv-temporal-picker--datetime:not(.rv-temporal-picker--multi-month)
     .rv-time-selection
 ) {
-  width: min(480px, calc(100vw - 16px));
+  width: max-content;
 }
 .rv-temporal-picker--datetime:not(.rv-temporal-picker--multi-month)
   .rv-temporal-picker__body {
@@ -276,9 +300,17 @@
 .rv-temporal-picker--datetime:not(.rv-temporal-picker--multi-month)
   .rv-temporal-picker__body
   > .rv-time-selection {
-  flex: 0 1 208px;
+  flex: 0 1 auto;
+  width: max-content;
   border-inline-start: 1px solid var(--rv-ui-border);
   padding-inline-start: 8px;
+}
+@media (min-width: 541px) {
+  .rv-temporal-picker--datetime:not(.rv-temporal-picker--multi-month)
+    .rv-time-selection__columns
+    .rv-time-selection__list.rv-editor-list {
+    height: 208px;
+  }
 }
 @media (max-width: 540px) {
   .rv-temporal-picker--datetime:not(.rv-temporal-picker--multi-month)
@@ -300,7 +332,7 @@
     .rv-temporal-picker--datetime:not(.rv-temporal-picker--multi-month)
       .revo-calendar--week-numbers
   ):has(.rv-time-selection) {
-  width: min(512px, calc(100vw - 16px));
+  width: max-content;
 }
 
 // Paired clocks need a wider surface than a single time-only field.
@@ -312,8 +344,29 @@
 .rv-editor-popup:has(.rv-temporal-picker--time):not(
     :has(.rv-temporal-picker__times)
   ) {
+  min-width: min(166px, calc(100vw - 16px));
+  width: 166px;
+}
+.rv-editor-popup.rv-editor-popup--time:has(
+    .rv-time-selection__columns--seconds
+  ),
+.rv-editor-popup.rv-editor-popup--time:has(
+    .rv-editor-actions > button:nth-child(3)
+  ) {
   min-width: min(234px, calc(100vw - 16px));
   width: 234px;
+}
+
+// A 12-hour clock adds one period column alongside the time columns.
+.rv-editor-popup.rv-editor-popup--time:has(.rv-time-selection__period) {
+  min-width: min(236px, calc(100vw - 16px));
+  width: 236px;
+}
+.rv-editor-popup.rv-editor-popup--time:has(.rv-time-selection__period):has(
+    .rv-time-selection__columns--seconds
+  ) {
+  min-width: min(306px, calc(100vw - 16px));
+  width: 306px;
 }
 
 .rv-temporal-cell-input {

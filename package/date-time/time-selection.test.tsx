@@ -68,7 +68,8 @@ it('keeps empty selection keyboard reachable and exposes translated seconds/peri
   const period = host.querySelector('[aria-label="Heure: Période"]')!;
   expect(period).not.toBeNull();
   expect(
-    period.parentElement?.querySelector('.rv-time-selection__label'),
-  ).toBeNull();
+    period.parentElement?.querySelector('.rv-time-selection__label')
+      ?.textContent,
+  ).toBe('Période');
   expect(host.querySelector('[aria-selected="true"]')).toBeNull();
 });

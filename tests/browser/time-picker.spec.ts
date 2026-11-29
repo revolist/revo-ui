@@ -22,8 +22,9 @@ for (const width of [1280, 390])
       await trigger.click();
       const popup = page.locator('.rv-editor-popup--time');
       await expect(popup).toBeVisible();
-      const field = popup.getByRole('textbox', { name: 'Time', exact: true });
-      await expect(field).toBeFocused();
+      await expect(
+        popup.getByRole('textbox', { name: 'Time', exact: true }),
+      ).toHaveCount(0);
       const bounds = (await popup.boundingBox())!;
       expect(bounds.width).toBeLessThanOrEqual(240);
       expect(bounds.x).toBeGreaterThanOrEqual(7);
@@ -32,8 +33,19 @@ for (const width of [1280, 390])
         name: 'Time: Hour',
         exact: true,
       });
+      await expect(hours).toHaveCSS('scrollbar-width', 'none');
+      await expect(hours).toHaveCSS('mask-image', /linear-gradient/);
+      await expect(popup.locator('.rv-time-selection__clock')).toHaveCSS(
+        'border-top-width',
+        '0px',
+      );
+      const clockWidth = await popup
+        .locator('.rv-time-selection__clock')
+        .evaluate((clock) => clock.getBoundingClientRect().width);
+      expect(clockWidth).toBeLessThanOrEqual(140);
       const selected = hours.getByRole('option', { selected: true });
       await expect(selected).toHaveText('09');
+      await expect(selected).toBeFocused();
       await expect
         .poll(async () => {
           const list = (await hours.boundingBox())!,
@@ -46,9 +58,10 @@ for (const width of [1280, 390])
         .toBe(true);
       await selected.focus();
       await page.keyboard.press('ArrowDown');
-      await expect(field).toHaveValue('10:00');
-      await field.focus();
-      await field.press('Enter');
+      await expect(
+        hours.getByRole('option', { name: '10', selected: true }),
+      ).toBeVisible();
+      await page.keyboard.press('Control+Enter');
       await expect(popup).toHaveCount(0);
       await expect(
         page.getByRole('textbox', { name: 'Time field', exact: true }),
@@ -90,9 +103,7 @@ test('honors time constraints, seconds, AM/PM, explicit cancel and RTL', async (
     minutes.getByRole('option', { name: '11', exact: true }),
   ).toBeDisabled();
   await minutes.getByRole('option', { name: '25', exact: true }).click();
-  await popup
-    .getByRole('textbox', { name: 'Time', exact: true })
-    .press('Enter');
+  await page.keyboard.press('Control+Enter');
   await expect(
     page.getByRole('textbox', { name: 'Business hours', exact: true }),
   ).toHaveValue('09:25');
@@ -108,11 +119,9 @@ test('honors time constraints, seconds, AM/PM, explicit cancel and RTL', async (
     .getByRole('option', { name: 'AM', exact: true })
     .click();
   await expect(
-    popup.getByRole('textbox', { name: 'Time', exact: true }),
-  ).toHaveValue('01:45:30 AM');
-  await popup
-    .getByRole('textbox', { name: 'Time', exact: true })
-    .press('Escape');
+    popup.getByRole('option', { name: 'AM', selected: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(
     page.getByRole('textbox', { name: 'Time with seconds', exact: true }),
   ).toHaveValue('13:45:23');
