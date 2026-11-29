@@ -508,3 +508,33 @@ test('popover recognizes an owned auxiliary popup in a closed shadow root', asyn
   await page.waitForTimeout(20);
   expect(await page.evaluate(() => (window as any).__auxiliaryPopup.controller.isOpen)).toBe(true);
 });
+
+test('anchor dismissal takes precedence over owned popups in light and closed shadow DOM', async ({ page }) => {
+  await page.setContent('<div id="portal"><div id="host"></div><button id="light-anchor">Anchor</button><button id="owned">Owned</button></div>');
+  await page.addScriptTag({ content: await bundle(`
+    import { PopoverController } from './package/core/popover-controller.tsx';
+    const shadow = document.getElementById('host').attachShadow({ mode: 'closed' });
+    const shadowAnchor = document.createElement('button');
+    const innerHost = document.createElement('div');
+    const inner = innerHost.attachShadow({ mode: 'closed' });
+    const nestedAnchor = document.createElement('button');
+    inner.append(nestedAnchor);
+    shadow.append(shadowAnchor, innerHost);
+    const content = document.createElement('div');
+    content.innerHTML = '<button aria-controls="portal">Nested</button>';
+    const controller = new PopoverController();
+    window.__anchorReview = { controller, content, shadowAnchor, nestedAnchor, lightAnchor: document.getElementById('light-anchor'), owned: document.getElementById('owned') };
+  `) });
+  for (const anchorName of ['lightAnchor', 'shadowAnchor', 'nestedAnchor']) {
+    for (const closeOnAnchorPress of [false, true]) {
+      await page.evaluate(({ anchorName, closeOnAnchorPress }) => {
+        const state = (window as any).__anchorReview;
+        state.controller.open({ anchor: state[anchorName], content: state.content, closeOnAnchorPress });
+        state.owned.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      }, { anchorName, closeOnAnchorPress });
+      expect(await page.evaluate(() => (window as any).__anchorReview.controller.isOpen)).toBe(true);
+      await page.evaluate((name) => (window as any).__anchorReview[name].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })), anchorName);
+      await expect.poll(() => page.evaluate(() => (window as any).__anchorReview.controller.isOpen)).toBe(!closeOnAnchorPress);
+    }
+  }
+});

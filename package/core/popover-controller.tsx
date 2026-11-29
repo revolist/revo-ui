@@ -45,6 +45,8 @@ export interface PopoverOptions {
   onDismissRequest?: (restoreFocus: boolean) => void;
   restoreFocus?: boolean;
   closeOnOutside?: boolean;
+  /** Treat presses on the anchor as outside presses. */
+  closeOnAnchorPress?: boolean;
   closeOnEscape?: boolean;
   display?: string;
 }
@@ -145,28 +147,32 @@ export class PopoverController {
     };
     const insideShadow = (event: Event) => {
       const path = event.composedPath();
-      if (
-        path.includes(anchor) ||
-        path.includes(content) ||
-        ownsPopupTarget(content, event.target as Node | null)
-      ) ownedEvents.add(event);
+      if (path.includes(content)) ownedEvents.add(event);
+      else if (path.includes(anchor)) {
+        if (options.closeOnAnchorPress) ownedEvents.delete(event);
+        else ownedEvents.add(event);
+      } else if (ownsPopupTarget(content, event.target as Node | null))
+        ownedEvents.add(event);
     };
     const outside = (event: Event) => {
       if (stack.at(-1) !== content || options.closeOnOutside === false) return;
       const path = event.composedPath();
-      if (
-        path.includes(anchor) ||
-        path.includes(content) ||
-        ownsPopupTarget(content, event.target as Node | null)
-      ) return;
-      // Document listeners see only the host of a closed shadow root. Let a
-      // capture listener inside that root classify the press before dismissing.
-      if ([...closedRoots].some((root) => path.includes(root.host))) {
-        view?.setTimeout(() => {
-          if (!disposed && stack.at(-1) === content && !ownedEvents.has(event))
-            dismiss(false);
-        }, 0);
-      } else dismiss(false);
+      if (path.includes(content)) return;
+      if (path.includes(anchor)) {
+        if (!options.closeOnAnchorPress) return;
+      } else {
+        // A closed root hides the anchor from this path. Classify it inside
+        // the root before the portalled-popup ownership fallback can match its host.
+        if ([...closedRoots].some((root) => path.includes(root.host))) {
+          view?.setTimeout(() => {
+            if (!disposed && stack.at(-1) === content && !ownedEvents.has(event))
+              dismiss(false);
+          }, 0);
+          return;
+        }
+        if (ownsPopupTarget(content, event.target as Node | null)) return;
+      }
+      dismiss(false);
     };
     const dismiss = (restoreFocus: boolean) => {
       if (options.onDismissRequest) options.onDismissRequest(restoreFocus);
