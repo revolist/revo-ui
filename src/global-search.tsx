@@ -89,7 +89,11 @@ export function GlobalSearch() {
         event.isComposing
       )
         return;
-      if (!open && document.querySelector('[role="dialog"]')) return;
+      if (
+        !open &&
+        document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')
+      )
+        return;
       event.preventDefault();
       if (!open)
         returnFocus.current =
