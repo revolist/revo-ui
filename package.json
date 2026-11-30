@@ -77,6 +77,7 @@
     "./alert.scss": "./package/styles/_alert.scss",
     "./compositions.scss": "./package/styles/_compositions.scss",
     "./icons/icon": "./package/icons/icon.tsx",
+    "./icons/filter": "./package/icons/filter-icon.ts",
     "./buttons/svg-button": "./package/buttons/svg-button.tsx",
     "./checkbox/index": "./package/checkbox/index.ts",
     "./switch/index": "./package/switch/index.tsx",

@@ -25,7 +25,7 @@ import gearIcon from '@fortawesome/fontawesome-free/svgs/solid/gear.svg?raw';
 import rowsIcon from '@fortawesome/fontawesome-free/svgs/solid/bars.svg?raw';
 import columnsIcon from '@fortawesome/fontawesome-free/svgs/solid/table-columns.svg?raw';
 import valuesIcon from '@fortawesome/fontawesome-free/svgs/solid/calculator.svg?raw';
-import filterIcon from '@fortawesome/fontawesome-free/svgs/solid/filter.svg?raw';
+import { filterIcon } from './icons/filter-icon';
 import checkIcon from '@fortawesome/fontawesome-free/svgs/solid/check.svg?raw';
 import searchIcon from '@fortawesome/fontawesome-free/svgs/solid/magnifying-glass.svg?raw';
 import './styles/configurator-actions.scss';

@@ -200,6 +200,9 @@ function animateSelection(
     root.appendChild(indicator);
     root.dataset.sliding = '';
     animation = indicator.animate(configured.keyframes, configured.options);
+    // Cancelling a Web Animation rejects its finished promise, even when the
+    // cancellation is handled through oncancel below.
+    void animation.finished?.catch(() => {});
     const cleanup = () => {
       indicator.remove();
       if (!root.querySelector('.rv-segmented-switch-indicator'))
