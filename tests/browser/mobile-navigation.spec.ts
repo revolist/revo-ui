@@ -20,7 +20,13 @@ for (const width of [320, 390, 760]) {
         .click();
       const sidebar = page.locator('#component-navigation');
       await expect(sidebar).toBeVisible();
-      const links = sidebar.locator('.catalog-nav-family > a');
+      await expect(sidebar.locator('#catalog-nav-buttons > li > a')).toHaveText([
+        'Button',
+        'Button Group',
+        'Icon Button',
+        'Toggle Button',
+      ]);
+      const links = sidebar.locator('.catalog-nav-link');
       const buttonLike = await links.evaluateAll((elements) =>
         elements
           .filter((element) => {
@@ -78,6 +84,11 @@ for (const width of [320, 390, 760]) {
       await navigation
         .getByRole('button', { name: 'Dates & time', exact: true })
         .click();
+      await expect(
+        navigation.locator('#catalog-nav-dates-time > li > a').filter({
+          hasText: /^Date Input$/,
+        }),
+      ).toBeVisible();
       await navigation.hover();
       await page.mouse.wheel(0, 900);
       await expect

@@ -61,7 +61,7 @@ const nativeGalleryControls = [
   { name: 'RecordNavigation', families: ['Layout'] },
 ];
 const groups = [
-  'Buttons & actions',
+  'Buttons',
   'Inputs',
   'Selection',
   'Dates & time',
@@ -116,6 +116,11 @@ const componentLabel = (value: string) =>
   value
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2');
+function sidebarControlLabel(family: string, name: string) {
+  if (name === 'TemporalPicker')
+    return family === 'Time pickers' ? 'Time Picker' : 'Date & Time Picker';
+  return componentLabel(name);
+}
 const normalizeSearch = (value: string) =>
   value
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -530,15 +535,18 @@ export function CatalogShell({
     }
     return { controls, controlsByFamily, labels };
   }, [apiComponents]);
+  const matchesQuery = (text: string) =>
+    normalizeSearch(text).includes(normalizedQuery);
   const visible = families.filter(
     (family) =>
       inScope(family.title) &&
-      (normalizeSearch(family.group).includes(normalizedQuery) ||
+      (matchesQuery(family.group) ||
         matches(family, normalizedQuery) ||
         controls.some(
           (item) =>
             item.families.includes(family.title) &&
-            normalizeSearch(item.name).includes(normalizedQuery),
+            (matchesQuery(item.name) ||
+              matchesQuery(sidebarControlLabel(family.title, item.name))),
         )),
   );
   useLayoutEffect(() => {
@@ -1018,10 +1026,82 @@ export function CatalogShell({
                   All components
                 </a>
                 {groups.map((group) => {
-                  const entries = visible
+                  const matchesCategory =
+                    normalizeSearch(group) === normalizedQuery;
+                  const links = visible
                     .filter((family) => family.group === group)
-                    .sort((a, b) => a.title.localeCompare(b.title));
-                  if (!entries.length) return null;
+                    .sort((a, b) => a.title.localeCompare(b.title))
+                    .flatMap((family) => {
+                      const label =
+                        family.sidebarLabel ?? familyLabel(family.title);
+                      const grouped = controlsByFamily.get(family.title) ?? [];
+                      const matchesLabel = (name: string) =>
+                        normalizeSearch(name) === normalizeSearch(label);
+                      const primary = grouped.find((item) =>
+                        family.sidebarLabel
+                          ? matchesLabel(item.name)
+                          : item.aliases.some(matchesLabel),
+                      );
+                      const examples = grouped
+                        .filter(
+                          (item) =>
+                            item !== primary &&
+                            (matchesCategory ||
+                              item.aliases.some(matchesQuery) ||
+                              matchesQuery(
+                                sidebarControlLabel(family.title, item.name),
+                              )),
+                        )
+                        .sort((a, b) =>
+                          family.title === 'Field configurators' &&
+                          (a.name === 'FieldGroup' || b.name === 'FieldGroup')
+                            ? Number(b.name === 'FieldGroup') -
+                              Number(a.name === 'FieldGroup')
+                            : a.name.localeCompare(b.name),
+                        );
+                      const matching = examples.filter((item) =>
+                        anchor
+                          ? item.href.endsWith(anchor)
+                          : item.aliases.includes(activeControl ?? ''),
+                      );
+                      const selected =
+                        matching.find((item) =>
+                          item.aliases.includes(activeControl ?? ''),
+                        ) ?? matching[0];
+                      const sameFamily = component?.title === family.title;
+                      const overview = {
+                        label,
+                        family: family.title,
+                        href: componentHref(sectionId(family.title)),
+                        aliases: primary?.aliases,
+                        component: undefined,
+                        current:
+                          sameFamily &&
+                          (anchor
+                            ? !selected || primary?.href.endsWith(anchor)
+                            : !activeControl),
+                      };
+                      const exampleLinks = examples.map((item) => ({
+                        label: sidebarControlLabel(
+                          family.title,
+                          (normalizedQuery &&
+                            item.aliases.find(matchesQuery)) ||
+                            item.name,
+                        ),
+                        family: family.title,
+                        href: item.href,
+                        aliases: item.aliases,
+                        component: item.name,
+                        current: sameFamily && item === selected,
+                      }));
+                      return matchesCategory ||
+                        !examples.length ||
+                        matchesQuery(label) ||
+                        primary?.aliases.some(matchesQuery)
+                        ? [overview, ...exampleLinks]
+                        : exampleLinks;
+                    });
+                  if (!links.length) return null;
                   const choice = groupExpansion[group];
                   const open = normalizedQuery
                     ? !collapsedSearchGroups[group]
@@ -1063,7 +1143,7 @@ export function CatalogShell({
                         </svg>
                         <span class="catalog-group-label">{group}</span>
                         <span class="catalog-group-count" aria-hidden="true">
-                          {entries.length}
+                          {links.length}
                         </span>
                       </button>
                       <ul
@@ -1072,105 +1152,25 @@ export function CatalogShell({
                         hidden={!open}
                       >
                         {open &&
-                          entries.map((family) => {
-                            const grouped =
-                              controlsByFamily.get(family.title) ?? [];
-                            const primaryControl = grouped.find((item) =>
-                              item.aliases.some(
-                                (name) =>
-                                  normalizeSearch(name) ===
-                                  normalizeSearch(familyLabel(family.title)),
-                              ),
-                            );
-                            const familyControls = grouped
-                              .filter(
-                                (item) =>
-                                  item !== primaryControl &&
-                                  (!normalizedQuery ||
-                                    item.aliases.some((name) =>
-                                      normalizeSearch(name).includes(
-                                        normalizedQuery,
-                                      ),
-                                    )),
-                              )
-                              .sort((a, b) =>
-                                family.title === 'Field configurators' &&
-                                (a.name === 'FieldGroup' ||
-                                  b.name === 'FieldGroup')
-                                  ? Number(b.name === 'FieldGroup') -
-                                    Number(a.name === 'FieldGroup')
-                                  : a.name.localeCompare(b.name),
-                              );
-                            const matching = familyControls.filter((item) =>
-                              anchor
-                                ? item.href.endsWith(anchor)
-                                : item.aliases.includes(activeControl ?? ''),
-                            );
-                            const selectedName =
-                              matching.find((item) =>
-                                item.aliases.includes(activeControl ?? ''),
-                              )?.name ?? matching[0]?.name;
-                            return (
-                              <li class="catalog-nav-family" key={family.title}>
-                                <a
-                                  class="catalog-nav-family-link"
-                                  href={componentHref(sectionId(family.title))}
-                                  data-controls={primaryControl?.aliases.join(
-                                    '|',
-                                  )}
-                                  aria-current={
-                                    component?.title === family.title &&
-                                    ((!anchor && !activeControl) ||
-                                      (!!anchor &&
-                                        (matching.length === 0 ||
-                                          (!!primaryControl &&
-                                            primaryControl.href.endsWith(
-                                              anchor,
-                                            )))))
-                                      ? 'location'
-                                      : undefined
-                                  }
-                                >
-                                  <CatalogNavigationIcon
-                                    family={family.title}
-                                  />
-                                  {familyLabel(family.title)}
-                                </a>
-                                {familyControls.length > 0 && (
-                                  <ul
-                                    class="catalog-nav-examples"
-                                    aria-label={`${family.title} controls`}
-                                  >
-                                    {familyControls.map((item) => (
-                                      <li key={`api-${item.name}`}>
-                                        <a
-                                          href={item.href}
-                                          data-component={item.name}
-                                          data-controls={item.aliases.join('|')}
-                                          aria-current={
-                                            component?.title === family.title &&
-                                            item.name === selectedName
-                                              ? 'location'
-                                              : undefined
-                                          }
-                                        >
-                                          {componentLabel(
-                                            normalizedQuery
-                                              ? (item.aliases.find((name) =>
-                                                  normalizeSearch(
-                                                    name,
-                                                  ).includes(normalizedQuery),
-                                                ) ?? item.name)
-                                              : item.name,
-                                          )}
-                                        </a>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                )}
-                              </li>
-                            );
-                          })}
+                          links.map((link) => (
+                            <li key={link.href}>
+                              <a
+                                class="catalog-nav-link"
+                                href={link.href}
+                                data-component={link.component}
+                                data-controls={link.aliases?.join('|')}
+                                aria-current={
+                                  link.current ? 'location' : undefined
+                                }
+                              >
+                                <CatalogNavigationIcon
+                                  family={link.family}
+                                  control={link.component}
+                                />
+                                {link.label}
+                              </a>
+                            </li>
+                          ))}
                       </ul>
                     </div>
                   );

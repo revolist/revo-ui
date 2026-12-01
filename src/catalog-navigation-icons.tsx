@@ -52,9 +52,49 @@ const familyPaths: Record<string, string> = {
   'AI assistant':
     'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Zm6 1v4m-2-2h4',
 };
+const controlPaths: Record<string, string> = {
+  ButtonGroup:
+    'M6 7h12a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3Zm6 0v10m-5-5h1m8 0h1',
+  IconButton: 'M5 5h14v14H5Zm7 4v6m-3-3h6',
+  ToggleButton:
+    'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7Zm10 5a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z',
+  Checkbox: 'M4 4h16v16H4Zm4 8 3 3 5-6',
+  RadioGroup:
+    'M11 7h9m-9 10h9M4 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm0 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z',
+  Switch: 'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7Zm0 5h.01',
+  ChoiceChips: 'M5 5h6v5H5Zm8 0h6v5h-6ZM5 14h6v5H5Zm8 0h6v5h-6Z',
+  Calendar: familyPaths['Calendar and dates'],
+  CalendarNavigator: 'M4 5h16v14H4Zm0 4h16m-11 3-2 2 2 2m6-4 2 2-2 2',
+  MiniCalendar: 'M5 6h14v13H5Zm0 4h14M9 4v4m6-4v4M9 14h6',
+  DateInput: 'M4 5h16v14H4Zm0 5h16M8 3v4m8-4v4M8 15h2m4 0h2m-4-2v4',
+  DatePicker: 'M4 5h16v14H4Zm0 5h16M8 3v4m8-4v4m-7 7 2 2 4-4',
+  DateRangePicker: 'M4 5h16v14H4Zm0 5h16M8 3v4m8-4v4m-8 7h8m-8-1v2m8-2v2',
+  TemporalPicker: familyPaths['Time pickers'],
+  Input: familyPaths['Inputs and forms'],
+  TextInput: familyPaths['Inputs and forms'],
+  Textarea: 'M4 4h16v16H4Zm4 5h8m-8 3h8m-8 3h4',
+  NumberInput: 'M9 5 7 19M17 5l-2 14M5 10h15M4 15h15',
+  SearchInput: 'M15 10a5 5 0 1 0-10 0 5 5 0 0 0 10 0Zm-1 4 5 5',
+  Menu: 'M5 6h14M5 12h14M5 18h14',
+  Dialog: familyPaths['Dialogs and floating surfaces'],
+  Toolbar: familyPaths['Menus and toolbars'],
+  Toaster: 'M5 6h14v9H9l-4 3Zm4 4h6',
+};
+const controlPath = 'M5 5h14v14H5Zm4 7h6';
 const directoryPath = 'M4 4h6v6H4Zm10 0h6v6h-6ZM4 14h6v6H4Zm10 0h6v6h-6Z';
 
-export function CatalogNavigationIcon({ family }: { family?: string }) {
+export function CatalogNavigationIcon({
+  family,
+  control,
+}: {
+  family?: string;
+  control?: string;
+}) {
+  const path = control
+    ? (controlPaths[control] ?? controlPath)
+    : family
+      ? (familyPaths[family] ?? controlPath)
+      : directoryPath;
   return (
     <svg
       class="catalog-nav-icon"
@@ -66,7 +106,7 @@ export function CatalogNavigationIcon({ family }: { family?: string }) {
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d={(family && familyPaths[family]) || directoryPath} />
+      <path d={path} />
     </svg>
   );
 }

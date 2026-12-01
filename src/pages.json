@@ -32,7 +32,8 @@
     },
     {
       "title": "Buttons",
-      "group": "Buttons & actions",
+      "group": "Buttons",
+      "sidebarLabel": "Button",
       "description": "Actions, variants, icon buttons and grouped commands.",
       "keywords": "button icon toggle group primary solid neutral add plus outline ghost danger delete disabled compact"
     },

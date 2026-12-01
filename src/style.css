@@ -4270,8 +4270,7 @@ body {
     .catalog-nav-group > a,
     .catalog-directory-link,
     .catalog-group-toggle,
-    .catalog-nav-family-link,
-    .catalog-nav-examples a,
+    .catalog-nav-link,
     .api-sidebar nav a,
     .catalog-example,
     .catalog-example output,
@@ -4577,8 +4576,7 @@ body {
 
 .catalog .catalog-directory-link,
 .catalog-group-toggle,
-.catalog .catalog-nav-family-link,
-.catalog .catalog-nav-examples a {
+.catalog .catalog-nav-link {
   display: flex;
   align-items: center;
   min-height: 32px;
@@ -4628,8 +4626,7 @@ body {
   transform: rotate(90deg);
 }
 
-.catalog-group-entries,
-.catalog-nav-examples {
+.catalog-group-entries {
   list-style: none;
   margin: 0 0 4px;
   margin-inline-start: 15px;
@@ -4637,15 +4634,11 @@ body {
   padding-inline-start: 8px;
   border-inline-start: 1px solid var(--rv-ui-border);
 }
-.catalog-nav-examples {
-  padding-inline-start: 16px;
-}
 .catalog
   :is(
     .catalog-directory-link,
     .catalog-group-toggle,
-    .catalog-nav-family-link,
-    .catalog-nav-examples a
+    .catalog-nav-link
   ):hover {
   background: var(--rv-ui-surface-sunken);
   color: var(--rv-ui-text);
@@ -4653,8 +4646,7 @@ body {
 .catalog
   :is(
     .catalog-directory-link,
-    .catalog-nav-family-link,
-    .catalog-nav-examples a
+    .catalog-nav-link
   )[aria-current] {
   background: var(--rv-ui-selected-bg);
   color: var(--rv-ui-selected-fg);
@@ -4664,8 +4656,7 @@ body {
   :is(
     .catalog-directory-link,
     .catalog-group-toggle,
-    .catalog-nav-family-link,
-    .catalog-nav-examples a
+    .catalog-nav-link
   ):focus-visible {
   outline: 2px solid var(--rv-ui-accent);
   outline-offset: -2px;
@@ -4675,8 +4666,7 @@ body {
     :is(
       .catalog-directory-link,
       .catalog-group-toggle,
-      .catalog-nav-family-link,
-      .catalog-nav-examples a
+      .catalog-nav-link
     ) {
     min-height: 44px;
     border-radius: 0;

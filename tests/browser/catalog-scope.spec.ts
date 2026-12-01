@@ -19,10 +19,10 @@ test.describe('focused gallery fixtures', () => {
       navigation.getByRole('link', { name: 'All components', exact: true }),
     ).toHaveAttribute('aria-current', 'page');
     await navigation
-      .getByRole('button', { name: 'Buttons & actions', exact: true })
+      .getByRole('button', { name: 'Buttons', exact: true })
       .click();
     await expect(
-      navigation.getByRole('link', { name: 'Buttons', exact: true }),
+      navigation.getByRole('link', { name: 'Button', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Add task', exact: true }).click();
     await expect(page.locator('output[aria-label="Button action"]')).toHaveText(

@@ -267,7 +267,7 @@ test('catalog navigation filters links without hiding the current component', as
     name: 'Component sections',
   });
   await expect(
-    navigation.getByRole('link', { name: 'Buttons', exact: true }),
+    navigation.getByRole('link', { name: 'Button', exact: true }),
   ).toHaveAttribute('aria-current', 'location');
   const total = await navigation.getByRole('button').count();
   expect(total).toBeGreaterThan(10);
@@ -535,7 +535,7 @@ test('themes, RTL and narrow layouts retain visible focus and fit the viewport',
   );
   const activeSection = page
     .getByRole('navigation', { name: 'Component sections' })
-    .getByRole('link', { name: 'Buttons', exact: true });
+    .getByRole('link', { name: 'Button', exact: true });
   await expect(activeSection).toHaveAttribute('aria-current', 'location');
   await setGalleryPreference(page, 'Right to left', 'toggle');
   await expect(page.locator('main')).toHaveAttribute('dir', 'rtl');
