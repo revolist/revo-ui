@@ -68,8 +68,8 @@
   [
     "Date and time fields",
     "date-and-time-fields",
-    "DateTimeField inputs and configurable date/time editor compositions.",
-    "DateTimeField TemporalPicker TemporalDraft"
+    "Segmented date input and configurable date/time editor compositions.",
+    "DateInput DateTimeField TemporalPicker TemporalDraft"
   ],
   [
     "Time pickers",

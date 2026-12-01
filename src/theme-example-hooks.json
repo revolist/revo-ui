@@ -225,6 +225,10 @@
     "parts": ["root"],
     "states": []
   },
+  "DateInput": {
+    "parts": ["root", "day", "month", "year"],
+    "states": ["aria-invalid", "data-disabled", "data-readonly"]
+  },
   "DatePicker": {
     "parts": ["picker", "root"],
     "states": ["aria-expanded"]

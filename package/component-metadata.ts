@@ -482,6 +482,7 @@ export const componentModels: ComponentModels = {
   DurationField: { prop: 'value', callback: 'onChange' },
   TemporalPicker: { prop: 'value', callback: 'onChange' },
   DateTimeField: { prop: 'value', callback: 'onValueChange' },
+  DateInput: { prop: 'value', callback: 'onValueChange' },
   Checkbox: {
     prop: 'checked',
     callback: 'onChange',

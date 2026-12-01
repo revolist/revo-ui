@@ -93,8 +93,8 @@
     {
       "title": "Date and time fields",
       "group": "Dates & time",
-      "description": "DateTimeField inputs and configurable date/time editor compositions.",
-      "keywords": "date datetime field temporal editor input format calendar time range multiple"
+      "description": "Segmented date input and configurable date and time fields.",
+      "keywords": "date datetime field temporal editor input format calendar time range multiple masked segments keyboard"
     },
     {
       "title": "Duration and effort",

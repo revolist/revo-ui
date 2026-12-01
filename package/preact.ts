@@ -388,6 +388,8 @@ export const TemporalDraft: typeof ui.TemporalDraft =
   /* @__PURE__ */ registerComponentStyles(ui.TemporalDraft, pickerStyles);
 export const DateTimeField: typeof ui.DateTimeField =
   /* @__PURE__ */ registerComponentStyles(ui.DateTimeField, pickerStyles);
+export const DateInput: typeof ui.DateInput =
+  /* @__PURE__ */ registerComponentStyles(ui.DateInput, fieldsStyles);
 export const AssigneePicker: typeof ui.AssigneePicker =
   /* @__PURE__ */ registerComponentStyles(ui.AssigneePicker, pickerStyles);
 export const AssigneeField: typeof ui.AssigneeField =

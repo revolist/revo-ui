@@ -14,7 +14,11 @@ import {
   BackupHistoryExamples,
   HistoryReviewExamples,
 } from './history-and-actions';
-import { FileTree, fileTreeFromPaths } from '@revolist/ui/preact';
+import {
+  DateInput as __themeOriginal_DateInput,
+  FileTree,
+  fileTreeFromPaths,
+} from '@revolist/ui/preact';
 import { CommandPaletteExamples } from './command-palette-examples';
 import { FilterBar } from '@revolist/ui/preact';
 import { Cascader } from '@revolist/ui/preact';
@@ -63,6 +67,7 @@ import { SelectionListExamples } from './selection-list';
 import { DialogCompositionExamples } from './dialog-composition';
 import { SvgButton as __themeOriginal_SvgButton } from '@revolist/ui/buttons/svg-button';
 import { SvgIcon as __themeOriginal_SvgIcon } from '@revolist/ui/icons/icon';
+import datePickerIcon from '@fortawesome/fontawesome-free/svgs/regular/calendar.svg?raw';
 import alertCheckIcon from '@fortawesome/fontawesome-free/svgs/solid/circle-check.svg?raw';
 import alertWarningIcon from '@fortawesome/fontawesome-free/svgs/solid/circle-exclamation.svg?raw';
 import plusIcon from '@fortawesome/fontawesome-free/svgs/solid/plus.svg?raw';
@@ -157,6 +162,7 @@ const CollapsibleSection = withThemePreview(
   'CollapsibleSection',
 );
 const Select = withThemePreview(__themeOriginal_Select, 'Select');
+const DateInput = withThemePreview(__themeOriginal_DateInput, 'DateInput');
 const DateTimeField = withThemePreview(
   __themeOriginal_DateTimeField,
   'DateTimeField',
@@ -343,6 +349,8 @@ function App() {
   const [dueDate, setDueDate] = useState<ISODateString>('2026-10-24');
   const [dueDateOpen, setDueDateOpen] = useState(false);
   const [fieldDate, setFieldDate] = useState('2026-10-24');
+  const [segmentedPickerDate, setSegmentedPickerDate] =
+    useState<ISODateString | null>('2024-01-31');
   const [fieldTime, setFieldTime] = useState('09:00');
   const [fieldDateTime, setFieldDateTime] = useState('2026-10-24T09:00');
   const [dateRange, setDateRange] = useState<CalendarDateRange>({
@@ -1543,6 +1551,67 @@ function App() {
         <TimePickerExamples />
       </Section>
       <Section title="Date and time fields">
+        <Example title="Date Input">
+          <form class="rv-form-grid">
+            <div class="rv-field">
+              <span class="rv-field__label" id="date-input-start-label">
+                Start date
+              </span>
+              <DateInput
+                aria-labelledby="date-input-start-label"
+                locale="en-US"
+                defaultValue="2024-01-31"
+                name="start-date"
+                required
+              />
+            </div>
+            <div class="rv-field">
+              <span class="rv-field__label" id="date-input-birth-label">
+                Date of birth
+              </span>
+              <DateInput
+                aria-labelledby="date-input-birth-label"
+                locale="en-GB"
+                name="birth-date"
+              />
+            </div>
+          </form>
+        </Example>
+        <Example title="Date Input with calendar">
+          <div class="rv-field">
+            <span class="rv-field__label" id="segmented-picker-label">
+              Appointment date
+            </span>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <DateInput
+                aria-labelledby="segmented-picker-label"
+                locale="en-US"
+                value={segmentedPickerDate}
+                onValueChange={setSegmentedPickerDate}
+              />
+              <DatePicker
+                label="Appointment calendar"
+                openLabel="Choose appointment date"
+                dateInput={false}
+                defaultMonth="2024-01-01"
+                value={segmentedPickerDate ?? undefined}
+                onChange={(date) => setSegmentedPickerDate(date ?? null)}
+                renderTrigger={({ children: _children, ...trigger }) => (
+                  <Button {...trigger} className="rv-btn-icon">
+                    <SvgIcon svg={datePickerIcon} />
+                  </Button>
+                )}
+              />
+            </div>
+          </div>
+        </Example>
         <Example title="Date and time fields">
           <DateTimeField
             aria-label="Date field"

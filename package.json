@@ -684,6 +684,8 @@
     "./svelte/temporal-draft": "./package/svelte-entries/temporal-draft.ts",
     "./angular/date-time-field": "./package/angular-components/date-time-field.ts",
     "./svelte/date-time-field": "./package/svelte-entries/date-time-field.ts",
+    "./angular/date-input": "./package/angular-components/date-input.ts",
+    "./svelte/date-input": "./package/svelte-entries/date-input.ts",
     "./angular/assignee-picker": "./package/angular-components/assignee-picker.ts",
     "./svelte/assignee-picker": "./package/svelte-entries/assignee-picker.ts",
     "./angular/assignee-field": "./package/angular-components/assignee-field.ts",
