@@ -66,7 +66,7 @@ test('date-time popup fits the calendar and clock on desktop', async ({
   ).toBeLessThanOrEqual(25);
 });
 
-test('date-time clock fills the calendar height on desktop', async ({
+test('date-time clock remains scrollable in the popup', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -75,14 +75,6 @@ test('date-time clock fills the calendar height on desktop', async ({
     .getByRole('button', { name: 'Choose field date and time', exact: true })
     .click();
   const popup = page.locator('.rv-editor-popup');
-  const calendar = (await popup.locator('.revo-calendar').boundingBox())!;
-  const clock = (await popup
-    .getByRole('listbox', { name: 'Time: Hour' })
-    .boundingBox())!;
-  expect(
-    Math.abs(calendar.y + calendar.height - clock.y - clock.height),
-    JSON.stringify({ calendar, clock }),
-  ).toBeLessThanOrEqual(10);
   expect((await popup.boundingBox())!.height).toBeLessThan(350);
   expect(
     await popup

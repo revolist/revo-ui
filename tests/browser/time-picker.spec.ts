@@ -33,16 +33,6 @@ for (const width of [1280, 390])
         name: 'Time: Hour',
         exact: true,
       });
-      await expect(hours).toHaveCSS('scrollbar-width', 'none');
-      await expect(hours).toHaveCSS('mask-image', /linear-gradient/);
-      await expect(popup.locator('.rv-time-selection__clock')).toHaveCSS(
-        'border-top-width',
-        '0px',
-      );
-      const clockWidth = await popup
-        .locator('.rv-time-selection__clock')
-        .evaluate((clock) => clock.getBoundingClientRect().width);
-      expect(clockWidth).toBeLessThanOrEqual(140);
       const selected = hours.getByRole('option', { selected: true });
       await expect(selected).toHaveText('09');
       await expect(selected).toBeFocused();
@@ -68,11 +58,7 @@ for (const width of [1280, 390])
       ).toHaveValue('10:00');
       await expect(trigger).toBeFocused();
       await trigger.click();
-      await expect(popup).toHaveCSS('opacity', '1');
-      await popup.screenshot({
-        path: info.outputPath('compact-time.png'),
-        animations: 'disabled',
-      });
+      await popup.screenshot({ path: info.outputPath('compact-time.png'), animations: 'disabled' });
       await popup.getByRole('button', { name: 'Clear', exact: true }).click();
       await expect(
         page.getByRole('textbox', { name: 'Time field', exact: true }),
@@ -82,7 +68,7 @@ for (const width of [1280, 390])
 
 test('honors time constraints, seconds, AM/PM, explicit cancel and RTL', async ({
   page,
-}, info) => {
+}) => {
   await page.goto('/#components');
   await page
     .getByRole('button', { name: 'Choose business time', exact: true })

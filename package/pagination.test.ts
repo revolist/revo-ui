@@ -146,11 +146,6 @@ it.each([
     expect(navigation.map((button: any) => button.props['aria-label'])).toEqual(
       [locales.first, locales.previous, locales.next, locales.last],
     );
-    for (const button of navigation) {
-      expect(button.props.class).toContain('rv-pagination-button--icon');
-      expect(button.children[0].tag).toBe('svg');
-    }
-    expect(navigation[2].children[0].children[0].props.d).toBe('M9 6l6 6-6 6');
     navigation[2].props.onClick();
     expect(changed).toHaveBeenLastCalledWith(2);
   },

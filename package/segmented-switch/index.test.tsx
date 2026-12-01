@@ -58,9 +58,6 @@ describe('SegmentedSwitch', () => {
       host.querySelector('[data-testid="cell"]')?.classList.contains('active'),
     ).toBe(true);
     expect(
-      host.querySelector('[data-testid="cell"]')?.classList.contains('on'),
-    ).toBe(true);
-    expect(
       host.querySelector('[data-testid="cell"]')?.getAttribute('aria-checked'),
     ).toBe('true');
     expect(

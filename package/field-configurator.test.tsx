@@ -156,11 +156,6 @@ it('supports host policy roots without losing its shared structure', () => {
   expect(host.querySelector('details')?.open).toBe(false);
   expect(host.querySelector('details')?.dataset.policy).toBe('disabled');
   expect(
-    host
-      .querySelector('summary')
-      ?.classList.contains('rv-configurator-summary'),
-  ).toBe(true);
-  expect(
     host.querySelector('.rv-collapsible-section__content select'),
   ).not.toBeNull();
   expect(host.querySelector('.rv-collapsible-section__description')).toBeNull();

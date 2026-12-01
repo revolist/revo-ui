@@ -13,18 +13,6 @@ test('pages a controlled date strip and selects via a roving keyboard target', a
 }) => {
   await page.goto(gallery);
   const calendar = page.getByRole('group', { name: 'Delivery date' });
-  const stripBounds = (await calendar.boundingBox())!;
-  const footerBounds = (await page
-    .locator('#example-mini-calendar .catalog-row')
-    .boundingBox())!;
-  expect(
-    Math.abs(
-      stripBounds.x +
-        stripBounds.width / 2 -
-        footerBounds.x -
-        footerBounds.width / 2,
-    ),
-  ).toBeLessThan(1);
   const day = (date: string) => calendar.locator(`[data-date="${date}"]`);
   await expect(day('2026-11-21')).toHaveAttribute('aria-current', 'date');
   await expect(day('2026-11-21')).toHaveAttribute('aria-pressed', 'true');

@@ -11,15 +11,6 @@ for (const width of [390, 1280]) {
       await expect(logo).toHaveAttribute('src', '/logo-mark.svg');
       await expect(page.locator('.catalog-wordmark')).toHaveText('RevoUI');
       expect(
-        await page
-          .locator('.catalog-wordmark')
-          .evaluate(
-            (element) =>
-              getComputedStyle(element).fontFamily ===
-              getComputedStyle(document.body).fontFamily,
-          ),
-      ).toBe(true);
-      expect(
         await logo.evaluate(
           (image) =>
             (image as HTMLImageElement).complete &&

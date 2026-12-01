@@ -34,9 +34,7 @@ for (const width of [320, 1280]) {
     ).toBe(true);
   });
 
-  test(`field ordering works with taps at ${width}px`, async ({
-    page,
-  }, info) => {
+  test(`field ordering works with taps at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/components/field-configurators/');
     const fields = page.getByRole('region', {

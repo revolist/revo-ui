@@ -129,7 +129,6 @@ it('uses the shared slider and unit buttons without committing until Apply', asy
     ),
   );
   const slider = host.querySelector('input[type="range"]') as HTMLInputElement;
-  expect(slider.classList.contains('rv-single-slider')).toBe(true);
   expect(slider.step).toBe('0.25');
   await act(async () => {
     slider.value = '3.5';

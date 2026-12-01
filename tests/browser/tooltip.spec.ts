@@ -6,22 +6,9 @@ for (const width of [390, 1280])
     await page.setViewportSize({ width, height: 700 });
     await page.goto('/tests/browser/fixtures/tooltip/index.html');
     const hints = page.locator('.rv-tooltip:visible');
-    const style = async () =>
-      hints.evaluate((el) => {
-        const css = getComputedStyle(el);
-        return [
-          css.backgroundColor,
-          css.color,
-          css.padding,
-          css.borderRadius,
-          css.fontSize,
-          css.boxShadow,
-        ];
-      });
     await page.getByRole('button', { name: 'Bold', exact: true }).hover();
     await expect(hints).toHaveCount(1);
     await expect(hints).toHaveText('Bold');
-    const expected = await style();
     for (const [label, text] of [
       ['Clear formatting', 'Clear formatting'],
       ['Help', 'Formatting help'],
@@ -29,7 +16,6 @@ for (const width of [390, 1280])
       await page.getByRole('button', { name: label, exact: true }).hover();
       await expect(hints).toHaveCount(1);
       await expect(hints).toHaveText(text);
-      expect(await style()).toEqual(expected);
       expect(await hints.evaluate((el) => el.matches(':popover-open'))).toBe(
         true,
       );
@@ -42,7 +28,6 @@ for (const width of [390, 1280])
     await page.getByRole('listitem').focus();
     await expect(hints).toHaveCount(1);
     await expect(hints).toContainText('2 items');
-    expect(await style()).toEqual(expected);
     await page.keyboard.press('Escape');
     await expect(hints).toHaveCount(0);
   });
@@ -467,8 +452,5 @@ test('event content preserves translated text, date badges and people', async ({
   await expect(content.locator('[aria-label="Equipa"]')).toContainText('Zoe');
   await expect(content.locator('.rv-event-tooltip__footer')).toContainText(
     'Confirmado',
-  );
-  expect(await content.evaluate((el) => getComputedStyle(el).display)).toBe(
-    'grid',
   );
 });

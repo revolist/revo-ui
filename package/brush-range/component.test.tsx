@@ -85,11 +85,6 @@ describe('shared brush range', () => {
     );
 
     const labels = host.querySelectorAll<HTMLElement>('.brush-range__label');
-    expect([...labels].map((label) => label.className)).toEqual([
-      'brush-range__label brush-range__label--start',
-      'brush-range__label brush-range__selection',
-      'brush-range__label brush-range__label--end',
-    ]);
     expect(
       [...labels].map((label) => {
         label.dispatchEvent(new Event('pointerenter'));

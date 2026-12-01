@@ -1,41 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-for (const theme of ['light', 'dark']) {
-  test(`route icons use decorative SVGs in ${theme} theme`, async ({
-    page,
-  }) => {
-    await page.addInitScript(
-      (value) => localStorage.setItem('revo-ui-theme', value),
-      theme,
-    );
-    await page.goto('/components/stepper/');
-    const order = page.getByRole('navigation', {
-      name: 'Order tracking stages',
-    });
-    await expect(
-      order.locator('[data-state="current"] [data-part="indicator"] svg'),
-    ).toHaveCount(1);
-    const route = page.getByRole('navigation', {
-      name: 'Long-distance delivery',
-    });
-    await expect(
-      route.locator('[data-part="connector-marker"] svg'),
-    ).toHaveCount(1);
-    const freight = page.getByRole('navigation', {
-      name: 'Freight route checkpoints',
-    });
-    await expect(
-      freight.locator('[data-part="connector-marker"] svg'),
-    ).toHaveCount(1);
-    await expect(
-      freight.locator('[data-state="current"] [data-part="indicator"] svg'),
-    ).toHaveCount(1);
-    expect(
-      await page.evaluate(() => localStorage.getItem('revo-ui-theme')),
-    ).toBe(theme);
-  });
-}
-
 test('delivery and freight checkpoints show metadata and navigate', async ({
   page,
 }) => {

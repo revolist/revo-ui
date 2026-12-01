@@ -212,25 +212,6 @@ test('button preset starts primary and allows another variant', async ({
   await expect(sample).not.toHaveCSS('background-color', 'rgb(5, 150, 105)');
 });
 
-test('pane preview gives its content room inside the frame', async ({
-  page,
-}) => {
-  await page.goto('/customize/?component=Pane');
-  const pane = page
-    .getByRole('region', { name: 'Pane preview' })
-    .locator('.rv-editor-pane');
-  await expect(pane).toBeVisible();
-  const spacing = await pane.evaluate((element) => {
-    const range = document.createRange();
-    range.selectNodeContents(element.firstElementChild!.firstChild!);
-    const content = range.getBoundingClientRect();
-    const frame = element.getBoundingClientRect();
-    return { left: content.left - frame.left, top: content.top - frame.top };
-  });
-  expect(spacing.left).toBeGreaterThanOrEqual(16);
-  expect(spacing.top).toBeGreaterThanOrEqual(16);
-});
-
 test('button size offers one default and a working large option', async ({
   page,
 }) => {

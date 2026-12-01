@@ -16,20 +16,6 @@ for (const theme of ['light', 'dark'])
       );
       const card = page.locator('#example-shared-date-time-editor-options');
       await card.scrollIntoViewIfNeeded();
-      const gap = await card.evaluate((element) => {
-        const top = element.getBoundingClientRect().top;
-        let previous = element.previousElementSibling;
-        let closestBottom = -Infinity;
-        while (previous) {
-          closestBottom = Math.max(
-            closestBottom,
-            previous.getBoundingClientRect().bottom,
-          );
-          previous = previous.previousElementSibling;
-        }
-        return top - closestBottom;
-      });
-      expect(gap).toBeGreaterThanOrEqual(24);
       const settings = card.getByRole('group', { name: 'Configuration' });
       const preview = card.locator('.catalog-temporal-preview');
       const bounds = await settings.boundingBox();

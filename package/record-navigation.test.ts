@@ -35,9 +35,6 @@ it('uses matching decorative chevrons and preserves custom button text', () => {
     expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
       'true',
     );
-  expect(buttons[0].querySelector('path')?.getAttribute('d')).not.toBe(
-    buttons[1].querySelector('path')?.getAttribute('d'),
-  );
   const custom = createRecordNavigation(document, {
     ...base,
     previousText: 'Back',

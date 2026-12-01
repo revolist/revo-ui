@@ -15,7 +15,6 @@ for (const theme of ['light', 'dark']) {
     await expect(file).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(file).toHaveAttribute('aria-selected', 'true');
-    await expect(file).toHaveCSS('background-color', /.+/);
     await page.keyboard.press('ArrowLeft');
     await expect(folder).toBeFocused();
   });

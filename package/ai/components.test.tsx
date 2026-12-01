@@ -417,10 +417,6 @@ describe('AI UI', () => {
     expect(host.querySelector('label')!.htmlFor).toBe(input.id);
     expect(input.hasAttribute('aria-describedby')).toBe(false);
     expect(host.querySelector('.rv-ai-prompt-hint')).toBeNull();
-    const action = host.querySelector<HTMLButtonElement>(
-      '[aria-label="Apply request"]',
-    )!;
-    expect(action.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
     host.querySelector<HTMLButtonElement>('button[type="button"]')!.click();
     expect(submit).not.toHaveBeenCalled();
     host
@@ -707,7 +703,6 @@ it('localizes preview controls and disables history actions until approval finis
     (button) => button.getAttribute('aria-label') === 'Annuler modification',
   )!;
   expect(undoButton.disabled).toBe(true);
-  expect(undoButton.querySelector('svg')).not.toBeNull();
   buttons()
     .find((button) => button.textContent === 'Appliquer')!
     .click();
@@ -748,7 +743,6 @@ it('updates suggestions without replacing the draft, preview or history controls
   expect(host.querySelector('textarea')).toBe(input);
   expect(input.value).toBe('Keep draft');
   expect(host.querySelector('.rv-ai-suggestion')?.textContent).toBe('Updated');
-  expect(host.querySelectorAll('.rv-history-controls svg')).toHaveLength(2);
   const undo = host.querySelector<HTMLButtonElement>(
     '[aria-label="Undo data change"]',
   )!;

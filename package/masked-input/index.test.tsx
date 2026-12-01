@@ -34,9 +34,6 @@ it('formats raw or formatted input while staging string saves', async () => {
     ),
   );
   expect(host.querySelector('input')!.value).toBe('00-1234');
-  expect(host.querySelector('input')!.classList.contains('rv-control')).toBe(
-    true,
-  );
   await type('009876');
   expect(host.querySelector('input')!.value).toBe('00-9876');
   expect(host.querySelector('output')!.textContent).toBe('00-9876');

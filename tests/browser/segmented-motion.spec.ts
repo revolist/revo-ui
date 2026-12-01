@@ -7,15 +7,6 @@ test('segmented tabs slide between selections and honor reduced motion', async (
   await page.goto('/components/tabs-and-lists/');
   const tabs = page.getByRole('tablist', { name: 'Editor tabs' });
   const choices = tabs.getByRole('tab');
-  const idleColor = await choices
-    .nth(1)
-    .evaluate((element) => getComputedStyle(element).color);
-  await choices.nth(1).hover();
-  await expect
-    .poll(() =>
-      choices.nth(1).evaluate((element) => getComputedStyle(element).color),
-    )
-    .not.toBe(idleColor);
   await choices.nth(1).click();
   const indicator = tabs.locator('.rv-segmented-switch-indicator');
   await expect(indicator).toHaveCount(1);

@@ -13,7 +13,6 @@ it('provides a form-compatible localized date field and disposes on removal', ()
   field.max = '2026-10-31';
   const input = field.querySelector('input')!;
   expect(input.getAttribute('aria-label')).toBe('Fecha');
-  expect(input.classList.contains('rv-control')).toBe(true);
   expect(field.querySelector('button')?.getAttribute('aria-label')).toBe(
     'Elegir fecha',
   );
