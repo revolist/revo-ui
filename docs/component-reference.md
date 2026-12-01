@@ -140,9 +140,9 @@ Calendar views, date selection and date ranges.
 
 ### Date and time fields
 
-DateTimeField inputs and configurable date/time editor compositions.
+Segmented date input and configurable date and time fields.
 
-[DateTimeField](api/DateTimeField.md) ([examples](https://ui.rv-grid.com/components/date-and-time-fields/)) | [TemporalPicker](api/TemporalPicker.md) ([examples](https://ui.rv-grid.com/components/date-and-time-fields/)) | [TemporalDraft](api/TemporalDraft.md) ([examples](https://ui.rv-grid.com/components/date-and-time-fields/))
+[DateInput](api/DateInput.md) ([example](https://ui.rv-grid.com/components/date-and-time-fields/#example-date-input)) | [DateTimeField](api/DateTimeField.md) ([examples](https://ui.rv-grid.com/components/date-and-time-fields/)) | [TemporalPicker](api/TemporalPicker.md) ([examples](https://ui.rv-grid.com/components/date-and-time-fields/)) | [TemporalDraft](api/TemporalDraft.md) ([examples](https://ui.rv-grid.com/components/date-and-time-fields/))
 
 ### Time pickers
 

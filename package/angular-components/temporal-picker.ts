@@ -64,6 +64,7 @@ export class TemporalPicker extends AngularComponentAdapter<
     'TemporalPicker',
     'timeFormat'
   >;
+  @NgInput() declare 'timeInput'?: AngularInput<'TemporalPicker', 'timeInput'>;
   @NgInput() declare 'timeStep'?: AngularInput<'TemporalPicker', 'timeStep'>;
   @NgInput({ required: true }) declare 'value': AngularInput<
     'TemporalPicker',

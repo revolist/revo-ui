@@ -137,7 +137,25 @@ const select = selectSource.statements
 entries.push({ name: 'Select', node: select });
 const escape = (text) =>
   text.replaceAll('|', '\\|').replaceAll('\n', ' ').replaceAll('`', '&#96;');
+routes.set('DateInput', {
+  route: 'date-and-time-fields',
+  anchor: 'example-date-input',
+  description: 'Enter a Gregorian date with editable month, day, and year segments.',
+});
 const componentGuidance = {
+  DateInput: `
+## Keyboard editing
+
+Type digits or paste a complete ISO date or a date in the displayed order. Use Tab or Left and Right to move between segments. Up and Down step the focused segment and wrap within its range. Page Up and Page Down step by larger amounts. Home and End select the segment's minimum or maximum. Backspace and Delete remove the last digit or move to the preceding segment if the current one is empty.
+
+Pass \`locale\` to choose the date order and separator, or set \`format\` to \`"iso"\`, \`"us"\`, or \`"eu"\`. The control keeps incomplete and invalid dates visible while you edit. A named field submits the valid ISO date or an empty string. Pass \`text\` to translate segment labels, placeholders, and validation messages.
+
+## Connect a date picker
+
+Use one controlled ISO date for both controls. Set \`dateInput={false}\` on \`DatePicker\` so it renders a calendar trigger beside the segmented editor. \`DateInput\` represents an empty or incomplete date as \`null\`, while \`DatePicker\` uses \`undefined\` for an empty selection. Convert between those values at the picker boundary. In a form, set \`name\` on \`DateInput\` so the pair submits one value. Pass equivalent bounds to both controls when limiting the date range.
+
+See the [combined example](https://ui.rv-grid.com/components/date-and-time-fields/#example-date-input-with-calendar) for the value wiring and a custom calendar button.
+`,
   TimelineTrack: `
 Pass \`columns\` for vertical lines and axis labels at numeric positions. Pass \`lanes\` to add a label, description and optional icon beside each row, and use \`laneId\` on events to place multiple bars in the same lane. Use \`marker\` for a labeled reference position. Values use the same numeric scale as the range, including for time-based axes. Pass \`laneResize\` with a width, label, width limits and change callback to make the left label panel resizable.
 

@@ -228,6 +228,7 @@ export interface UiTheme {
     HtmlEditor?: NamedPresets<ClassPreset>;
     TemporalPicker?: NamedPresets<ClassPreset>;
     TemporalDraft?: NamedPresets<ClassPreset>;
+    DateInput?: NamedPresets<ClassPreset>;
     DateTimeField?: NamedPresets<ClassPreset>;
     AssigneePicker?: NamedPresets<ClassPreset>;
     AssigneeField?: NamedPresets<ClassPreset>;

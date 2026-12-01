@@ -175,25 +175,6 @@ body {
   color: var(--rv-ui-selected-fg);
   font-weight: 550;
 }
-.catalog-sidebar-note {
-  font-size: 11px;
-  line-height: 1.7;
-  margin-top: 28px;
-  padding: 16px 8px 0;
-  border-top: 1px solid var(--rv-ui-border);
-}
-.catalog-status-dot {
-  display: inline-block;
-  border-radius: 50%;
-  background: var(--rv-ui-accent);
-  width: 5px;
-  height: 5px;
-  margin-inline-end: 6px;
-}
-.catalog-sidebar-note p {
-  margin: 5px 0 0;
-  color: var(--rv-ui-text-muted);
-}
 .catalog-content {
   min-width: 0;
   padding: 24px 36px 40px;
@@ -449,9 +430,6 @@ body {
     border-inline-end: 0;
     border-bottom: 1px solid var(--rv-ui-border);
     overflow: visible;
-  }
-  .catalog-sidebar-note {
-    display: none;
   }
   .catalog-sidebar > .rv-search-input {
     max-width: 360px;
@@ -959,11 +937,6 @@ body {
 .catalog-content {
   padding: 48px;
 }
-.catalog-overview-link {
-  display: block;
-  margin: 22px 8px;
-  font-size: 13px;
-}
 .gallery-home {
   max-width: 1120px;
   margin: auto;
@@ -1332,9 +1305,6 @@ body {
   }
   .catalog-sidebar nav {
     display: block;
-  }
-  .catalog-sidebar-note {
-    display: none;
   }
   .catalog-specimen {
     padding: 24px;
@@ -4298,8 +4268,9 @@ body {
 .catalog[data-custom-radius]
   :is(
     .catalog-nav-group > a,
-    .catalog-nav-family-link,
-    .catalog-nav-examples a,
+    .catalog-directory-link,
+    .catalog-group-toggle,
+    .catalog-nav-link,
     .api-sidebar nav a,
     .catalog-example,
     .catalog-example output,
@@ -4595,45 +4566,109 @@ body {
   margin: 0;
 }
 
-/* Families and their controls share the same navigation treatment. */
-.catalog-nav-family-link,
-.catalog-nav-examples a {
-  display: block;
+#component-navigation > nav {
+  margin-block-start: 12px;
+  padding-block: 8px 12px;
+  padding-inline-end: 4px;
+  border-block-start: 1px solid var(--rv-ui-border);
+  scrollbar-width: thin;
+}
+
+.catalog .catalog-directory-link,
+.catalog-group-toggle,
+.catalog .catalog-nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  gap: 8px;
+  padding: 5px 8px;
   border-radius: 6px;
   color: var(--rv-ui-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
-  padding: 6px 8px;
 }
-.catalog-nav-family {
-  margin-inline-start: 8px;
-  padding-inline-start: 8px;
+.catalog .catalog-directory-link {
+  margin-block-end: 4px;
+  color: var(--rv-ui-text);
+  font-weight: 600;
 }
-.catalog-nav-examples {
+.catalog-group-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  text-align: start;
+}
+.catalog-group-toggle .catalog-group-label {
+  flex: 1;
+}
+.catalog-group-toggle .catalog-group-count {
+  color: var(--rv-ui-text-muted);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-group-toggle[aria-expanded='true'] {
+  color: var(--rv-ui-text);
+}
+.catalog-group-chevron,
+.catalog-nav-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.catalog-group-chevron:dir(rtl) {
+  transform: scaleX(-1);
+}
+.catalog-group-toggle[aria-expanded='true'] .catalog-group-chevron {
+  transform: rotate(90deg);
+}
+
+.catalog-group-entries {
   list-style: none;
-  margin: 0 0 8px;
-  margin-inline-start: 8px;
+  margin: 0 0 4px;
+  margin-inline-start: 15px;
   padding: 0;
   padding-inline-start: 8px;
   border-inline-start: 1px solid var(--rv-ui-border);
 }
-.catalog-nav-family-link:hover,
-.catalog-nav-examples a:hover {
+.catalog
+  :is(
+    .catalog-directory-link,
+    .catalog-group-toggle,
+    .catalog-nav-link
+  ):hover {
   background: var(--rv-ui-surface-sunken);
   color: var(--rv-ui-text);
 }
-.catalog-nav-family-link[aria-current],
-.catalog-nav-examples a[aria-current] {
+.catalog
+  :is(
+    .catalog-directory-link,
+    .catalog-nav-link
+  )[aria-current] {
   background: var(--rv-ui-selected-bg);
   color: var(--rv-ui-selected-fg);
+  font-weight: 600;
+}
+.catalog
+  :is(
+    .catalog-directory-link,
+    .catalog-group-toggle,
+    .catalog-nav-link
+  ):focus-visible {
+  outline: 2px solid var(--rv-ui-accent);
+  outline-offset: -2px;
 }
 @media (max-width: 760px) {
-  .catalog-sidebar .catalog-nav-family-link,
-  .catalog-sidebar .catalog-nav-examples a {
-    display: flex;
-    align-items: center;
+  .catalog
+    :is(
+      .catalog-directory-link,
+      .catalog-group-toggle,
+      .catalog-nav-link
+    ) {
     min-height: 44px;
-    border: 0;
     border-radius: 0;
     font-size: 14px;
     line-height: 20px;

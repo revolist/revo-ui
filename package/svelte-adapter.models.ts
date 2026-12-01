@@ -10,6 +10,7 @@ export interface SvelteModelCallbacks {
   DurationField: 'onChange';
   TemporalPicker: 'onChange';
   DateTimeField: 'onValueChange';
+  DateInput: 'onValueChange';
   Checkbox: 'onChange';
   Switch: 'onChange';
   SegmentedSwitch: 'onChange';

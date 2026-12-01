@@ -101,6 +101,38 @@ export function sharePdfWorker(output) {
   for (const file of workers) rmSync(file);
 }
 
+/** Strip indentation before generated Angular class members without changing type text. */
+export function compactAngularDeclarations(output) {
+  const directory = resolve(output, 'angular/angular-components');
+  for (const file of files(directory).filter((file) =>
+    file.endsWith('.d.ts'),
+  )) {
+    const original = readFileSync(file, 'utf8');
+    const source = ts.createSourceFile(
+      file,
+      original,
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const lineStarts = source.getLineStarts();
+    const indents = source.statements
+      .filter(ts.isClassDeclaration)
+      .flatMap((statement) => statement.members)
+      .flatMap((member) => {
+        const start = member.getStart(source);
+        const lineStart =
+          lineStarts[source.getLineAndCharacterOfPosition(start).line];
+        return /^[ 	]+$/.test(original.slice(lineStart, start))
+          ? [{ lineStart, start }]
+          : [];
+      });
+    let text = original;
+    for (const { lineStart, start } of indents.reverse())
+      text = text.slice(0, lineStart) + text.slice(start);
+    if (text !== original) writeFileSync(file, text);
+  }
+}
+
 /** Compact ngc output without renaming classes, stripping metadata, or folding code. */
 export async function compactAngularRuntime(output) {
   for (const directory of [

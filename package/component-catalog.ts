@@ -199,6 +199,7 @@ export const uiComponents = {
   TemporalPicker: ui.TemporalPicker,
   TemporalDraft: ui.TemporalDraft,
   DateTimeField: ui.DateTimeField,
+  DateInput: ui.DateInput,
   AssigneePicker: ui.AssigneePicker,
   AssigneeField: ui.AssigneeField,
   AssigneePickerLayout: ui.AssigneePickerLayout,

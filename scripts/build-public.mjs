@@ -21,6 +21,7 @@ import {
   forwardPublicDeclaration,
   sharePdfWorker,
   compactAngularRuntime,
+  compactAngularDeclarations,
 } from './compact-public-package.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -569,6 +570,7 @@ const compactBrowser = await transformAsync(
 if (!compactBrowser?.code) throw new Error('Cannot compact browser module');
 writeFileSync(browserModule, compactBrowser.code);
 await compactAngularRuntime(output);
+compactAngularDeclarations(output);
 console.log(
   `Public package prepared at ${output}; no registry publication performed.`,
 );

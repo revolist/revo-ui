@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { chooseOption } from './choose-option';
 
 for (const width of [320, 390, 760]) {
   for (const theme of ['Light', 'Dark']) {
@@ -7,15 +6,27 @@ for (const width of [320, 390, 760]) {
       page,
     }, info) => {
       await page.setViewportSize({ width, height: 844 });
+      await page.addInitScript(
+        (appearance) => localStorage.setItem('revo-ui-theme', appearance),
+        theme.toLowerCase(),
+      );
       await page.goto('/components/buttons/');
-      await chooseOption(page.locator('button[aria-label="Theme"]'), theme);
-      await page.keyboard.press('Escape');
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-theme',
+        theme.toLowerCase(),
+      );
       await page
         .getByRole('button', { name: 'Browse components', exact: true })
         .click();
       const sidebar = page.locator('#component-navigation');
       await expect(sidebar).toBeVisible();
-      const links = sidebar.locator('.catalog-nav-family > a');
+      await expect(sidebar.locator('#catalog-nav-buttons > li > a')).toHaveText([
+        'Button',
+        'Button Group',
+        'Icon Button',
+        'Toggle Button',
+      ]);
+      const links = sidebar.locator('.catalog-nav-link');
       const buttonLike = await links.evaluateAll((elements) =>
         elements
           .filter((element) => {
@@ -70,6 +81,14 @@ for (const width of [320, 390, 760]) {
       const navigation = sidebar.getByRole('navigation', {
         name: 'Component sections',
       });
+      await navigation
+        .getByRole('button', { name: 'Dates & time', exact: true })
+        .click();
+      await expect(
+        navigation.locator('#catalog-nav-dates-time > li > a').filter({
+          hasText: /^Date Input$/,
+        }),
+      ).toBeVisible();
       await navigation.hover();
       await page.mouse.wheel(0, 900);
       await expect

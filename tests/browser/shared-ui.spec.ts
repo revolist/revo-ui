@@ -215,16 +215,16 @@ test('catalog navigation filters links without hiding the current component', as
     name: 'Component sections',
   });
   await expect(
-    navigation.getByRole('link', { name: 'Buttons', exact: true }),
+    navigation.getByRole('link', { name: 'Button', exact: true }),
   ).toHaveAttribute('aria-current', 'location');
-  const total = await navigation.getByRole('link').count();
+  const total = await navigation.getByRole('button').count();
   expect(total).toBeGreaterThan(10);
   await expect(
     navigation.getByText('Individual examples', { exact: true }),
   ).toHaveCount(0);
   const search = page.getByRole('searchbox', { name: 'Find a component' });
   await search.fill('calendar');
-  expect(await navigation.getByRole('link').count()).toBeLessThan(total);
+  expect(await navigation.getByRole('button').count()).toBeLessThan(total);
   await expect(
     page.getByRole('heading', { name: 'Buttons', exact: true }),
   ).toBeVisible();
@@ -239,7 +239,7 @@ test('catalog navigation filters links without hiding the current component', as
     page.getByRole('heading', { name: 'Calendar and dates', exact: true }),
   ).toBeVisible();
   await search.fill('');
-  await expect(navigation.getByRole('link')).toHaveCount(total);
+  await expect(navigation.getByRole('button')).toHaveCount(total);
 });
 
 test('documentation previews fill one readable column at every viewport', async ({
@@ -309,6 +309,10 @@ test('controls operate without a grid and report no client errors', async ({
 test('pane resizing follows consecutive pointer moves, keyboard bounds and RTL', async ({
   page,
 }) => {
+  await page
+    .getByRole('navigation', { name: 'Component sections' })
+    .getByRole('button', { name: 'Layout & panels', exact: true })
+    .click();
   await page
     .getByRole('navigation', { name: 'Component sections' })
     .getByRole('link', { name: 'Layout', exact: true })
@@ -464,7 +468,7 @@ test('themes, RTL and narrow layouts retain visible focus and fit the viewport',
   await chooseOption(page.getByRole('button', { name: 'Theme' }), 'Dark');
   const activeSection = page
     .getByRole('navigation', { name: 'Component sections' })
-    .getByRole('link', { name: 'Buttons', exact: true });
+    .getByRole('link', { name: 'Button', exact: true });
   await expect(activeSection).toHaveAttribute('aria-current', 'location');
   await setGalleryPreference(page, 'Right to left', 'toggle');
   await expect(page.locator('main')).toHaveAttribute('dir', 'rtl');

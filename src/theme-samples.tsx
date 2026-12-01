@@ -179,6 +179,7 @@ import {
   ColorPalette,
   ColorPicker,
   Combobox,
+  DateInput,
   DatePicker,
   DateRangePicker,
   DateTimeField,
@@ -397,6 +398,7 @@ const names = new Set([
   'ColorPalette',
   'ColorPicker',
   'Combobox',
+  'DateInput',
   'DatePicker',
   'DateRangePicker',
   'DateTimeField',
@@ -1117,6 +1119,8 @@ function Sample({
           onChange={setDateRange}
         />
       );
+    case 'DateInput':
+      return <DateInput {...shared} label="Date" defaultValue="2024-02-29" />;
     case 'DateTimeField':
       return (
         <DateTimeField

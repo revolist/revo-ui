@@ -466,6 +466,8 @@ export const DateTimeField: ReactUiComponent<
   never,
   'DateTimeField'
 > = /* @__PURE__ */ createReactAdapter(ui.DateTimeField, 'DateTimeField');
+export const DateInput: ReactUiComponent<typeof ui.DateInput> =
+  /* @__PURE__ */ createReactAdapter(ui.DateInput, 'DateInput');
 export const AssigneePicker: ReactUiComponent<typeof ui.AssigneePicker> =
   /* @__PURE__ */ createReactAdapter(ui.AssigneePicker, 'AssigneePicker');
 export const AssigneeField: ReactUiComponent<
