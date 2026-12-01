@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
     return {
       root: import.meta.dirname,
       base: './',
+      publicDir: false,
       oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
       build: {
         outDir: 'dist/browser',
@@ -87,6 +88,7 @@ export default defineConfig(({ mode }) => {
     return {
       root,
       base: './',
+      publicDir: false,
       // Shared UI never injects a product watermark, including during trial builds.
       plugins: [
         {

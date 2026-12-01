@@ -46,6 +46,19 @@ test('public package ships one module worker for all PDF entry points', () => {
   );
 });
 
+test('public package keeps gallery assets out of library builds', () => {
+  for (const directory of ['', 'unstyled', 'browser']) {
+    for (const asset of [
+      'logo-mark.svg',
+      'robots.txt',
+      'theme-v1.schema.json',
+    ]) {
+      assert(!existsSync(resolve(root, directory, asset)), asset);
+    }
+  }
+  assert(existsSync(resolve(root, 'presets/theme.schema.json')));
+});
+
 test('unstyled entrypoints omit the duplicate extracted stylesheet', () => {
   assert(!existsSync(resolve(root, 'unstyled/ui.css')));
   const modules = output.filter(

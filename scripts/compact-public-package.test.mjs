@@ -14,6 +14,7 @@ import {
   forwardPublicDeclaration,
   sharePdfWorker,
   compactAngularRuntime,
+  compactAngularDeclarations,
 } from './compact-public-package.mjs';
 
 function fixture(run) {
@@ -101,4 +102,25 @@ test('Angular compaction preserves class names, decorator metadata and pure mark
     assert.match(code, /class NamedButton/);
     assert.match(code, /@__PURE__/);
     assert.match(code, /inputs:\{label:["']label["']\}/);
+  }));
+
+test('Angular declaration compaction preserves comments and multiline type text', () =>
+  fixture((root, write) => {
+    const path = 'angular/angular-components/example.d.ts';
+    const original = [
+      'export declare class Example {',
+      '    /** Describes the public value. */',
+      '    label: `start',
+      '    indented line`;',
+      '    static name: string;',
+      '}',
+    ].join('\n');
+    write(path, original);
+    compactAngularDeclarations(root);
+    assert.equal(
+      readFileSync(resolve(root, path), 'utf8'),
+      original
+        .replace('    label:', 'label:')
+        .replace('    static name:', 'static name:'),
+    );
   }));
