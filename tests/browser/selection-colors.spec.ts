@@ -59,7 +59,15 @@ for (const theme of ['light', 'dark']) {
     await expect(tabs).toHaveCSS('color', accentText);
     await expect(tabs).toHaveCSS('height', '31px');
     await expect(tabs).toHaveCSS('border-top-width', '1px');
-    await expect(tabs).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    if (theme === 'dark') {
+      await expect(tabs).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    } else {
+      await expect(tabs).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    }
+    await expect(tabs).toHaveCSS(
+      'box-shadow',
+      'rgba(0, 0, 0, 0.05) 0px 1px 2px 0px',
+    );
     const tabGroup = page.locator('#tabs-and-lists .rv-segmented-switch');
     await expect(tabGroup).toHaveCSS('height', '37px');
     await expect(tabGroup).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');

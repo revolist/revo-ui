@@ -592,6 +592,11 @@ export const DateTimeField = /* @__PURE__ */ createVueAdapter(
   'DateTimeField',
   { model: { prop: 'value', callback: 'onValueChange' } },
 );
+export const DateInput = /* @__PURE__ */ createVueAdapter(
+  ui.DateInput,
+  'DateInput',
+  { model: { prop: 'value', callback: 'onValueChange' } },
+);
 export const AssigneePicker = /* @__PURE__ */ createVueAdapter(
   ui.AssigneePicker,
   'AssigneePicker',

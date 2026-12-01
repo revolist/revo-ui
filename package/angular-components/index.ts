@@ -196,6 +196,7 @@ export { HtmlEditor } from './html-editor';
 export { TemporalPicker } from './temporal-picker';
 export { TemporalDraft } from './temporal-draft';
 export { DateTimeField } from './date-time-field';
+export { DateInput } from './date-input';
 export { AssigneePicker } from './assignee-picker';
 export { AssigneeField } from './assignee-field';
 export { AssigneePickerLayout } from './assignee-picker-layout';

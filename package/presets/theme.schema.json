@@ -1077,6 +1077,12 @@
             "$ref": "#/$defs/classPreset"
           }
         },
+        "DateInput": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/classPreset"
+          }
+        },
         "DateTimeField": {
           "type": "object",
           "additionalProperties": {

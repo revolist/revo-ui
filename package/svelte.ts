@@ -234,6 +234,7 @@ export { default as HtmlEditor } from './svelte/HtmlEditor.svelte';
 export { default as TemporalPicker } from './svelte/TemporalPicker.svelte';
 export { default as TemporalDraft } from './svelte/TemporalDraft.svelte';
 export { default as DateTimeField } from './svelte/DateTimeField.svelte';
+export { default as DateInput } from './svelte/DateInput.svelte';
 export { default as AssigneePicker } from './svelte/AssigneePicker.svelte';
 export { default as AssigneeField } from './svelte/AssigneeField.svelte';
 export { default as AssigneePickerLayout } from './svelte/AssigneePickerLayout.svelte';

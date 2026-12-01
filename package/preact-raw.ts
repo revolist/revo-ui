@@ -118,6 +118,11 @@ export { HtmlEditor } from './rich-text/index';
 export { TemporalPicker } from './date-time/index';
 export { TemporalDraft } from './date-time/index';
 export { DateTimeField } from './date-time/index';
+export {
+  DateInput,
+  type DateInputProps,
+  type DateInputText,
+} from './date-time/date-input';
 export { AssigneePicker } from './assignee/index';
 export { AssigneeField } from './assignee/index';
 export { AssigneePickerLayout } from './assignee/index';

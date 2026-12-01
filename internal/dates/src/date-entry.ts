@@ -35,6 +35,44 @@ function parts(options: DateEntryOptions, date = '2006-11-22') {
 function normalizeEntry(value: string): string {
   return value.normalize('NFKC').replace(/[\u200e\u200f\u061c]/g, '');
 }
+export type DateEntrySegment = 'day' | 'month' | 'year';
+
+/** Ordered Gregorian fields and literals for a segmented date editor. */
+export function dateEntrySegments(options: DateEntryOptions = {}): Array<{
+  type: DateEntrySegment | 'literal';
+  value: string;
+}> {
+  if (!options.format || options.format === 'iso')
+    return [
+      { type: 'year', value: '' },
+      { type: 'literal', value: '-' },
+      { type: 'month', value: '' },
+      { type: 'literal', value: '-' },
+      { type: 'day', value: '' },
+    ];
+  return parts(options).flatMap(({ type, value }) =>
+    type === 'year' || type === 'month' || type === 'day' || type === 'literal'
+      ? [{ type, value: normalizeEntry(value) }]
+      : [],
+  );
+}
+
+/** Convert the date entry locale's digits to ASCII for numeric editing. */
+export function normalizeDateEntryDigits(
+  value: string,
+  options: DateEntryOptions = {},
+): string {
+  let normalized = normalizeEntry(value);
+  const numbers = new Intl.NumberFormat(localeFor(options), {
+    useGrouping: false,
+  });
+  for (let digit = 0; digit < 10; digit++)
+    normalized = normalized
+      .split(normalizeEntry(numbers.format(digit)))
+      .join(String(digit));
+  return normalized;
+}
+
 export function dateEntryPlaceholder(options: DateEntryOptions = {}): string {
   if (!options.format || options.format === 'iso') return 'YYYY-MM-DD';
   return parts(options)
@@ -78,14 +116,7 @@ export function parseDateEntry(
     return isValidIsoDate(parsed) ? parsed : undefined;
   }
   if (!options.format || options.format === 'iso') return;
-  let normalized = normalizeEntry(value).trim();
-  const numbers = new Intl.NumberFormat(localeFor(options), {
-    useGrouping: false,
-  });
-  for (let digit = 0; digit < 10; digit++)
-    normalized = normalized
-      .split(normalizeEntry(numbers.format(digit)))
-      .join(String(digit));
+  const normalized = normalizeDateEntryDigits(value, options).trim();
   const pattern = parts(options);
   const localizedPattern = pattern
     .map((part) => {

@@ -44,9 +44,12 @@ test('calendar CSS styles the dropdowns in the month and year caption', () => {
     '.revo-calendar__caption',
     '.dropdown-arrow',
     '.revo-dropdown-menu{',
-    '.dropdown-options{list-style:none',
   ])
     assert(css.includes(selector), selector);
+  assert.match(
+    css,
+    /\.revo-dropdown-menu \.dropdown-options\{[^}]*\blist-style:none[;}]/,
+  );
 });
 
 test('timeline CSS includes the shared accordion without the rest of the field configurator', () => {

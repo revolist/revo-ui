@@ -1,0 +1,57 @@
+@use './control';
+
+.rv-date-input {
+  @include control.field;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+
+  &:focus-within {
+    border-color: var(--rv-ui-accent);
+    box-shadow: 0 0 0 3px var(--rv-ui-focus-ring);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--rv-ui-danger);
+  }
+  &[data-disabled] {
+    opacity: var(--rv-control-disabled-opacity, 0.55);
+  }
+  &[data-readonly] {
+    border-style: dashed;
+  }
+}
+
+.rv-date-input__segment {
+  box-sizing: content-box;
+  width: calc(var(--rv-date-segment-width) + 0.6ch);
+  min-width: 0;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  direction: ltr;
+
+  &::placeholder {
+    color: var(--rv-ui-text-muted);
+    opacity: 1;
+  }
+  &:focus {
+    outline: 1px solid var(--rv-ui-accent);
+    outline-offset: -1px;
+    background: var(--rv-ui-selected-bg);
+    color: var(--rv-ui-selected-fg);
+  }
+}
+
+.rv-date-input__separator {
+  color: var(--rv-ui-text-muted);
+  white-space: pre;
+}
