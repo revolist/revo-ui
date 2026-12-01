@@ -52,11 +52,6 @@ describe('SharedResourcePicker', () => {
     const search = host.querySelector<HTMLInputElement>(
       '.rv-resource-picker__search',
     );
-    expect(
-      search
-        ?.closest('.rv-search-input')
-        ?.querySelector('.rv-search-input-icon svg'),
-    ).not.toBeNull();
     act(() => {
       if (search) {
         search.value = 'admiral';

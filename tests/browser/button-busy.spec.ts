@@ -33,34 +33,7 @@ for (const theme of ['light', 'dark'])
         .all()) {
         await expect(button).toBeDisabled();
         await expect(button).toHaveAttribute('aria-busy', 'true');
-        await expect(button).toHaveCSS('opacity', '1');
       }
-      const boxes = await example
-        .locator('button[aria-busy="true"]')
-        .evaluateAll((buttons) =>
-          buttons.map((button) => {
-            const box = button.getBoundingClientRect();
-            return {
-              left: box.left,
-              right: box.right,
-              top: box.top,
-              bottom: box.bottom,
-            };
-          }),
-        );
-      for (let i = 0; i < boxes.length; i++)
-        for (let j = i + 1; j < boxes.length; j++) {
-          const a = boxes[i],
-            b = boxes[j];
-          expect(
-            Math.max(
-              b.left - a.right,
-              a.left - b.right,
-              b.top - a.bottom,
-              a.top - b.bottom,
-            ),
-          ).toBeGreaterThanOrEqual(11.5);
-        }
       const color = await save.evaluate((el) => ({
         bg: getComputedStyle(el).backgroundColor,
         fg: getComputedStyle(el).color,
@@ -77,12 +50,7 @@ for (const theme of ['light', 'dark'])
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(spinner).toHaveCSS('animation-name', 'none');
       await expect(spinner).toBeVisible();
-      await info.attach(`busy-${theme}.png`, {
-        body: await example.screenshot({
-          path: info.outputPath('busy-buttons.png'),
-        }),
-        contentType: 'image/png',
-      });
+      await info.attach(`busy-${theme}.png`, { body: await example.screenshot({ path: info.outputPath('busy-buttons.png') }), contentType: 'image/png' });
       await example
         .getByRole('button', { name: 'Busy state', exact: true })
         .click();

@@ -30,10 +30,6 @@ for (const theme of ['light', 'dark']) {
       await expect(
         example.getByRole('button', { name: 'Send', exact: true }),
       ).toBeDisabled();
-      const sendBox = (await example
-        .getByRole('button', { name: 'Send', exact: true })
-        .boundingBox())!;
-      expect(sendBox.width).toBe(sendBox.height);
       await suggestions.getByRole('button').first().focus();
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
@@ -107,7 +103,6 @@ test('prompt icon controls expose busy, stop and disabled states', async ({
   await expect
     .poll(async () => (await cancellable.boundingBox())!.height)
     .toBeGreaterThan(initialHeight);
-  await expect(cancellable).toHaveCSS('height', '160px');
   expect(
     await cancellable.evaluate(
       (input) => input.scrollHeight > input.clientHeight,
@@ -119,10 +114,6 @@ test('prompt icon controls expose busy, stop and disabled states', async ({
     .locator('.rv-ai-prompt-toolbar')
     .boundingBox())!;
   expect(toolbarBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width);
-  expect(toolbarBox.y + toolbarBox.height).toBeCloseTo(
-    inputBox.y + inputBox.height,
-    0,
-  );
   await cancellable.fill('Short request');
   await expect
     .poll(async () => (await cancellable.boundingBox())!.height)

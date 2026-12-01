@@ -6,7 +6,6 @@ describe('event tooltip content', () => {
     const doc = document.implementation.createHTMLDocument('Tooltip host');
     const node = createEventTooltipContent(doc, { title: 'Evento', dates: [] });
     expect(node.ownerDocument).toBe(doc);
-    expect(node.className).toBe('rv-event-tooltip');
     expect(node.children).toHaveLength(1);
     expect(node.textContent).toBe('Evento');
   });

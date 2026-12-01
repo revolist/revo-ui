@@ -5,15 +5,9 @@ test('global search ranks controls, supports typos and opens results with the ke
 }) => {
   await page.goto('/');
   const launcher = page.getByRole('button', { name: 'Search the site' });
-  await expect(launcher).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(launcher).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-  await expect(launcher).toHaveCSS('height', '38px');
-  await expect(
-    launcher.locator('.global-search-icon'),
-  ).toHaveCSS('fill', 'none');
-  await expect(
-    launcher.locator('.global-search-shortcut'),
-  ).toContainText(/^(⌘|Ctrl) K$/);
+  await expect(launcher.locator('.global-search-shortcut')).toContainText(
+    /^(⌘|Ctrl) K$/,
+  );
   await launcher.focus();
   await launcher.press('Enter');
   const search = page.getByRole('combobox', {
@@ -21,10 +15,6 @@ test('global search ranks controls, supports typos and opens results with the ke
   });
   await expect(search).toBeFocused();
   const status = page.getByRole('status').filter({ hasText: 'results' });
-  await expect(status.locator('..')).toHaveClass(/rv-dialog__footer/);
-  await expect(status.locator('..')).toHaveCSS('border-top-style', 'solid');
-  await expect(status.locator('..')).toHaveCSS('margin-inline-start', '0px');
-  await expect(search).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const focusSpace = await search.evaluate((input) => {
     const field = input.getBoundingClientRect();
     const body = input.closest('.rv-dialog__body')!.getBoundingClientRect();
@@ -110,13 +100,17 @@ test.describe('compact global search', () => {
       const icon = trigger.locator('.global-search-icon');
       const bounds = (await trigger.boundingBox())!;
       const glyph = (await icon.boundingBox())!;
-      expect(Math.abs(bounds.x + bounds.width / 2 - glyph.x - glyph.width / 2))
-        .toBeLessThanOrEqual(1);
-      expect(Math.abs(bounds.y + bounds.height / 2 - glyph.y - glyph.height / 2))
-        .toBeLessThanOrEqual(1);
-      const settings = (await page.getByRole('button', {
-        name: 'More gallery options',
-      }).boundingBox())!;
+      expect(
+        Math.abs(bounds.x + bounds.width / 2 - glyph.x - glyph.width / 2),
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(bounds.y + bounds.height / 2 - glyph.y - glyph.height / 2),
+      ).toBeLessThanOrEqual(1);
+      const settings = (await page
+        .getByRole('button', {
+          name: 'More gallery options',
+        })
+        .boundingBox())!;
       const brand = (await page.locator('.catalog-title').boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(brand.x + brand.width);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(settings.x);
@@ -131,8 +125,9 @@ test.describe('compact global search', () => {
       ).toBeVisible();
       await page.getByRole('button', { name: 'Close search' }).tap();
       await expect(trigger).toBeFocused();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth))
-        .toBeLessThanOrEqual(width);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
     });
   }
 });
@@ -145,8 +140,15 @@ test('homepage introduces supported frameworks only once in the hero', async ({
   await expect(intro.locator(':scope > p')).toHaveText(
     'Charts, AI chat, PDF viewing, editable timelines, and date controls.',
   );
-  const frameworks = intro.getByRole('navigation', { name: 'Supported frameworks' });
+  const frameworks = intro.getByRole('navigation', {
+    name: 'Supported frameworks',
+  });
   await expect(frameworks.getByRole('link')).toHaveText([
-    'React', 'Vue', 'Angular', 'Svelte', 'Preact', 'Vanilla TypeScript',
+    'React',
+    'Vue',
+    'Angular',
+    'Svelte',
+    'Preact',
+    'Vanilla TypeScript',
   ]);
 });

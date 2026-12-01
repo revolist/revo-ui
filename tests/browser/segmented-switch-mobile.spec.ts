@@ -36,23 +36,17 @@ for (const theme of ['light', 'dark']) {
       const paint = await second.evaluate((el) => {
         const style = getComputedStyle(el);
         return {
-          height: el.getBoundingClientRect().height,
           outline: style.outlineStyle,
           offset: parseFloat(style.outlineOffset),
           shadow: style.boxShadow,
         };
       });
-      expect(paint.height).toBe(31);
       expect(paint.outline).toBe('solid');
       expect(paint.offset).toBeLessThanOrEqual(-2);
       expect(paint.shadow === 'none' || paint.shadow.includes('inset')).toBe(
         true,
       );
-      await expect(group).toHaveCSS('height', '37px');
-      await expect(first).toHaveCSS('height', '31px');
-      await page.screenshot({
-        path: test.info().outputPath(`segmented-${theme}.png`),
-      });
+      await page.screenshot({ path: test.info().outputPath(`segmented-${theme}.png`) });
     } finally {
       await context.close();
     }

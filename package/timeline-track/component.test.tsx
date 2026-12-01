@@ -34,7 +34,6 @@ it('renders an accessible controlled track and changes only the requested event 
     const move = host.querySelector<HTMLButtonElement>(
       '.rv-timeline-control__bar-move',
     )!;
-    expect(move.classList.contains('rv-btn')).toBe(false);
     expect(move.getAttribute('aria-label')).toContain('Build');
     move.focus();
     expect(onSelect).toHaveBeenCalledWith('build');

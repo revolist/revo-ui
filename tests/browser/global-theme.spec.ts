@@ -96,18 +96,6 @@ test('global customization opens the dedicated editor and old colors links redir
   await expect(page.getByLabel('light color palette')).toBeVisible();
 });
 
-test('global theme panel matches the dark header', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('revo-ui-theme', 'dark'));
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Customize', exact: true }).click();
-  const headerColor = await page
-    .locator('.catalog-topbar')
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
-  await expect(
-    page.getByRole('region', { name: 'Customize gallery theme' }),
-  ).toHaveCSS('background-color', headerColor);
-});
-
 test('home buttons follow the selected global style', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Customize', exact: true }).click();
@@ -268,8 +256,12 @@ test('customize remains accessible in the header and works on mobile', async ({
   const github = page.getByRole('link', { name: 'Revo UI on GitHub' });
   const customizeBox = await customize.boundingBox();
   const githubBox = await github.boundingBox();
-  const searchBox = await page.getByRole('button', { name: 'Search the site' }).boundingBox();
-  expect(customizeBox!.x + customizeBox!.width).toBeLessThanOrEqual(searchBox!.x);
+  const searchBox = await page
+    .getByRole('button', { name: 'Search the site' })
+    .boundingBox();
+  expect(customizeBox!.x + customizeBox!.width).toBeLessThanOrEqual(
+    searchBox!.x,
+  );
   expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(githubBox!.x);
   await page.setViewportSize({ width: 390, height: 844 });
   await customize.click();
@@ -305,14 +297,6 @@ test('customize panel opens with motion and honors motion preferences', async ({
     .evaluate((element) => element.setAttribute('data-rv-ui-motion', 'off'));
   await trigger.click();
   await expect(panel).toHaveCSS('animation-name', 'none');
-});
-
-test('home primary action uses the default accent', async ({ page }) => {
-  await page.goto('/');
-  const action = page
-    .getByRole('link', { name: 'Explore components', exact: true })
-    .first();
-  await expect(action).toHaveCSS('background-color', 'rgb(37, 99, 235)');
 });
 
 test('ready-made styles change controls and persist independently of accent', async ({

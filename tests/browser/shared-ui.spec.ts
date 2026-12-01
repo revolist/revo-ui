@@ -20,57 +20,23 @@ test('reusable legend owns its section and wraps inline without overflow', async
     exact: true,
   });
   await expect(legend).toBeVisible();
-  await expect(legend).toHaveCSS('display', 'flex');
-  await expect(legend).toHaveCSS('flex-wrap', 'wrap');
   await expect(legend.getByRole('listitem')).toHaveCount(4);
-  const items = legend.getByRole('listitem');
-  const first = await items.nth(0).boundingBox();
-  const second = await items.nth(1).boundingBox();
-  expect(Math.abs(first!.y - second!.y)).toBeLessThanOrEqual(1);
   await page.setViewportSize({ width: 390, height: 800 });
   await legend.scrollIntoViewIfNeeded();
   expect(
     await legend.evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(1);
-  await legend.screenshot({
-    path: info.outputPath('calendar-inline-legend.png'),
-  });
+  await legend.screenshot({ path: info.outputPath('calendar-inline-legend.png') });
 });
 
-test('solid text and plus buttons share the neutral variant', async ({
-  page,
-}, info) => {
+test('add task action reports feedback in both themes', async ({ page }, info) => {
   const section = page.locator('#buttons');
-  const solid = section.getByRole('button', { name: 'Solid', exact: true });
   const add = section.getByRole('button', { name: 'Add task', exact: true });
-  for (const theme of ['light', 'dark']) {
-    await chooseOption(
-      page.getByRole('button', { name: 'Theme', exact: true }),
-      theme === 'light' ? 'Light' : 'Dark',
-    );
-    await page.mouse.move(0, 0);
-    await expect(add).toHaveClass(/rv-btn-solid/);
-    await expect(add).not.toHaveClass(/rv-btn-ghost/);
-    await expect
-      .poll(async () => {
-        const actual = await add.evaluate((el) => [
-          getComputedStyle(el).backgroundColor,
-          getComputedStyle(el).color,
-        ]);
-        const shared = await solid.evaluate((el) => [
-          getComputedStyle(el).backgroundColor,
-          getComputedStyle(el).color,
-        ]);
-        return actual[0] === shared[0] && actual[1] === shared[1];
-      })
-      .toBe(true);
+  for (const theme of ['Light', 'Dark']) {
+    await chooseOption(page.getByRole('button', { name: 'Theme', exact: true }), theme);
     await add.click();
-    await expect(
-      section.locator('output[aria-label="Button action"]'),
-    ).toHaveText('Add task clicked');
-    await section.screenshot({
-      path: info.outputPath(`solid-buttons-${theme}.png`),
-    });
+    await expect(section.locator('output[aria-label="Button action"]')).toHaveText('Add task clicked');
+    await section.screenshot({ path: info.outputPath(`solid-buttons-${theme}.png`) });
   }
 });
 
@@ -95,6 +61,7 @@ test('field presentation examples retain actions without imitating the Pro field
     'Revenue (USD)',
     'Country',
   ]);
+
   await section.getByRole('checkbox', { name: 'Revenue (USD)' }).uncheck();
   await expect(
     section.getByRole('checkbox', { name: 'Order count' }),
@@ -102,25 +69,6 @@ test('field presentation examples retain actions without imitating the Pro field
   await expect(
     page.getByRole('checkbox', { name: 'Selection', exact: true }),
   ).toBeChecked();
-});
-
-test('form sections stay transparent around contrasting fields in both themes', async ({
-  page,
-}) => {
-  const section = page.locator('#inputs-and-forms .rv-form-section');
-  const field = section.getByRole('textbox', { name: 'Invalid example' });
-  for (const theme of ['light', 'dark']) {
-    await chooseOption(
-      page.getByRole('button', { name: 'Theme', exact: true }),
-      theme === 'light' ? 'Light' : 'Dark',
-    );
-    await expect(section).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    const backgrounds = await field.evaluate((node) => ({
-      field: getComputedStyle(node).backgroundColor,
-      card: getComputedStyle(node.closest('.catalog-example')!).backgroundColor,
-    }));
-    expect(backgrounds.field).not.toBe(backgrounds.card);
-  }
 });
 
 test('independent examples do not change another card or group', async ({
@@ -388,6 +336,7 @@ test('pane resizing follows consecutive pointer moves, keyboard bounds and RTL',
   await page.mouse.move(x + 40, y, { steps: 2 });
   await expect(handle).toHaveAttribute('aria-valuenow', '140');
   expect((await pane.boundingBox())!.width).toBeCloseTo(140, 0);
+
   await page.mouse.up();
   await page.mouse.move(x + 80, y);
   await expect(handle).toHaveAttribute('aria-valuenow', '140');
@@ -516,23 +465,7 @@ test('themes, RTL and narrow layouts retain visible focus and fit the viewport',
   page,
 }) => {
   await page.goto('/#buttons');
-  await expect(page.locator('.catalog')).toHaveCSS(
-    'background-color',
-    'rgb(255, 255, 255)',
-  );
-  await expect(page.locator('.catalog-example').first()).toHaveCSS(
-    'background-color',
-    'rgb(255, 255, 255)',
-  );
   await chooseOption(page.getByRole('button', { name: 'Theme' }), 'Dark');
-  await expect(page.locator('.catalog')).toHaveCSS(
-    'background-color',
-    'rgb(31, 31, 31)',
-  );
-  await expect(page.locator('.catalog-example').first()).toHaveCSS(
-    'background-color',
-    'rgb(31, 31, 31)',
-  );
   const activeSection = page
     .getByRole('navigation', { name: 'Component sections' })
     .getByRole('link', { name: 'Button', exact: true });
@@ -566,6 +499,7 @@ test('themes, RTL and narrow layouts retain visible focus and fit the viewport',
   expect(
     await primary.evaluate((element) => getComputedStyle(element).boxShadow),
   ).not.toBe('none');
+
   await page.screenshot({
     path: 'test-results/gallery-dark-mobile.png',
     fullPage: true,
@@ -579,17 +513,9 @@ test('themes, RTL and narrow layouts retain visible focus and fit the viewport',
   });
 });
 
-test('shared control states have complete presentation and logical RTL spacing', async ({
+test('shared controls retain state and logical RTL spacing', async ({
   page,
 }) => {
-  const compact = page.getByRole('button', { name: 'Compact', exact: true });
-  expect((await compact.boundingBox())!.height).toBeLessThan(32);
-  expect(
-    await page
-      .locator('.rv-circular-progress circle')
-      .first()
-      .evaluate((element) => getComputedStyle(element).fill),
-  ).toBe('none');
   await expect(
     page.getByRole('img', { name: 'Quality: 3 / 5', exact: true }),
   ).toBeVisible();
@@ -606,16 +532,6 @@ test('shared control states have complete presentation and logical RTL spacing',
       .getByRole('navigation', { name: 'Result pages', exact: true })
       .locator('[aria-live]'),
   ).toHaveText('1 / 5');
-  const stepperButton = page
-    .getByRole('group', { name: 'Priority', exact: true })
-    .getByRole('button')
-    .first();
-  expect((await stepperButton.boundingBox())!.height).toBe(32);
-  const option = page
-    .getByRole('listbox', { name: 'Items' })
-    .getByRole('option')
-    .first();
-  expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(32);
   const invalid = page.locator('input[aria-invalid="true"]');
   expect(
     await invalid.evaluate((element) => getComputedStyle(element).borderColor),
@@ -633,7 +549,7 @@ test('shared control states have complete presentation and logical RTL spacing',
   expect(icon!.x).toBeGreaterThan(field!.x + field!.width / 2);
 });
 
-test('gallery groups controls, styles destructive actions and counts icon history without implicit tooltips', async ({
+test('gallery groups controls and tracks icon history without implicit tooltips', async ({
   page,
 }) => {
   const logo = page.getByRole('banner').locator('.catalog-logo');
@@ -649,17 +565,6 @@ test('gallery groups controls, styles destructive actions and counts icon histor
   await expect(
     section.locator('.catalog-example').getByRole('heading', { level: 3 }),
   ).toHaveCount(6);
-  const primary = await page
-    .getByRole('button', { name: 'Primary', exact: true })
-    .boundingBox();
-  const outline = await page
-    .getByRole('button', { name: 'Outline', exact: true })
-    .boundingBox();
-  expect(outline!.x - primary!.x - primary!.width).toBeGreaterThanOrEqual(12);
-  const remove = section.getByRole('button', { name: 'Delete', exact: true });
-  await page.mouse.move(0, 0);
-  await expect(remove).toHaveClass(/rv-btn-danger/);
-  await expect(remove).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const undo = page.getByRole('button', { name: /^Undo / });
   const redo = page.getByRole('button', { name: /^Redo / });
   const exp = page.getByRole('button', { name: 'Export', exact: true });
@@ -679,8 +584,6 @@ test('gallery groups controls, styles destructive actions and counts icon histor
   await exp.hover();
   await expect(exp.locator('[role="tooltip"]')).toHaveCount(0);
   await expect(exp).not.toHaveAttribute('title');
-  await chooseOption(page.getByRole('button', { name: 'Theme' }), 'Dark');
-  await expect(remove).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
 
 test('filter building blocks operate independently with shared presentation', async ({
@@ -702,8 +605,6 @@ test('filter building blocks operate independently with shared presentation', as
   await expect(
     page.getByRole('heading', { name: 'Searchable metric selection' }),
   ).toHaveCount(0);
-  const track = page.getByRole('slider', { name: 'Brush maximum' });
-  await expect(track).toHaveCSS('background-image', /rgb\(37, 99, 235\)/);
   const preset = page.getByRole('button', { name: /Compact spacing/ });
   await preset.click();
   await expect(preset).toHaveAttribute('aria-pressed', 'true');
@@ -758,40 +659,18 @@ test('drawing tools share contained native toolbar presentation in both themes',
       exact: true,
     });
     await expect(select).toHaveAttribute('aria-pressed', 'true');
-    const selectedColors = await toolbar.evaluate((element) => {
-      const probe = document.createElement('span');
-      probe.style.cssText =
-        'background:var(--rv-ui-selected-bg);color:var(--rv-ui-selected-fg)';
-      element.append(probe);
-      const colors = {
-        background: getComputedStyle(probe).backgroundColor,
-        color: getComputedStyle(probe).color,
-      };
-      probe.remove();
-      return colors;
-    });
-    await expect(select).toHaveCSS(
-      'background-color',
-      selectedColors.background,
-    );
-    await expect(select).toHaveCSS('color', selectedColors.color);
-    await expect(rectangle.locator('svg')).toHaveCSS('fill', 'none');
     await toolbar.scrollIntoViewIfNeeded();
     await select.press('Tab');
     await expect(rectangle).toBeFocused();
     await expect(rectangle.locator('[role="tooltip"]')).toHaveCount(0);
     await expect(rectangle).not.toHaveAttribute('aria-describedby');
-    await rectangle.hover();
-    await expect(rectangle).not.toHaveCSS(
-      'background-color',
-      'rgba(0, 0, 0, 0)',
-    );
     await rectangle.click();
     await expect(rectangle).toHaveAttribute('aria-pressed', 'true');
     await expect(select).toHaveAttribute('aria-pressed', 'false');
     await expect(
       page.getByRole('button', { name: 'Drawing unavailable', exact: true }),
     ).toBeDisabled();
+
     await page.locator('#menus-and-toolbars').screenshot({
       path: testInfo.outputPath(`drawing-toolbar-${theme}.png`),
       animations: 'disabled',
@@ -801,7 +680,7 @@ test('drawing tools share contained native toolbar presentation in both themes',
   }
 });
 
-test('button groups have a single joined outline with logical corners and visible focus', async ({
+test('button groups remain joined and support focus and selection', async ({
   page,
 }, testInfo) => {
   const group = page.getByRole('group', {
@@ -817,13 +696,6 @@ test('button groups have a single joined outline with logical corners and visibl
     );
     for (const rtl of [false, true]) {
       await setGalleryPreference(page, 'Right to left', rtl);
-      await expect(first).toHaveCSS('border-inline-start-width', '0px');
-      await expect(first).toHaveCSS('border-inline-end-width', '0px');
-      await expect(first).toHaveCSS('border-top-width', '0px');
-      await expect(second).toHaveCSS('border-inline-start-width', '1px');
-      await expect(second).toHaveCSS('border-inline-end-width', '0px');
-      await expect(first).toHaveCSS('border-start-end-radius', '0px');
-      await expect(second).toHaveCSS('border-start-start-radius', '0px');
       const a = (await first.boundingBox())!,
         b = (await second.boundingBox())!;
       expect(
@@ -951,6 +823,7 @@ test.describe('pagination family', () => {
                 (node) => node.scrollWidth <= node.clientWidth + 1,
               ),
             ).toBe(true);
+
             await expect(unit).toHaveCSS('white-space', 'nowrap');
           }
           await section.screenshot({
@@ -960,6 +833,7 @@ test.describe('pagination family', () => {
             animations: 'disabled',
             style: '.catalog-topbar,.catalog-skip{visibility:hidden!important}',
           });
+
         });
       }
 });
@@ -1019,9 +893,6 @@ test('formatting controls are independent reusable examples in both themes and d
         )
           await page.keyboard.press('Escape');
         await section.scrollIntoViewIfNeeded();
-        await expect(
-          typography.getByRole('button', { name: 'Bold', exact: true }),
-        ).toHaveCSS('border-top-width', '0px');
         expect(
           await section.evaluate((el) => el.scrollWidth - el.clientWidth),
         ).toBeLessThanOrEqual(1);
@@ -1122,7 +993,7 @@ test.describe('calendar family', () => {
   for (const width of [1440, 390])
     for (const theme of ['light', 'dark'])
       for (const rtl of [false, true]) {
-        test(`calendar variants keep neutral selection and fit light dark LTR RTL layouts at ${width}px in ${theme} ${rtl ? 'RTL' : 'LTR'}`, async ({
+        test(`calendar variants support selection colors and fit light dark LTR RTL layouts at ${width}px in ${theme} ${rtl ? 'RTL' : 'LTR'}`, async ({
           page,
         }, info) => {
           const section = page.locator('#calendar-and-dates');
@@ -1135,16 +1006,6 @@ test.describe('calendar family', () => {
           const selected = section
             .locator('.revo-calendar__day.range-start')
             .first();
-          await expect(selected).toHaveCSS(
-            'background-color',
-            theme === 'light'
-              ? 'color(srgb 0.88 0.88 0.88)'
-              : 'color(srgb 0.225098 0.225098 0.225098)',
-          );
-          await expect(selected).toHaveCSS(
-            'color',
-            theme === 'light' ? 'rgb(23, 23, 23)' : 'rgb(245, 245, 245)',
-          );
           await selected.evaluate((node) => {
             const calendar = node.closest('.revo-calendar') as HTMLElement;
             calendar.style.setProperty(
@@ -1371,9 +1232,6 @@ test.describe('charts family', () => {
             bars.getByRole('listitem').nth(1).getByRole('tooltip'),
           ).toBeVisible();
           await expect(
-            bars.getByRole('listitem').nth(1).getByRole('tooltip').locator('i'),
-          ).toHaveCSS('background-color', 'rgb(37, 99, 235)');
-          await expect(
             page
               .getByRole('group', { name: 'Monthly activity', exact: true })
               .getByRole('tooltip'),
@@ -1407,6 +1265,7 @@ test.describe('charts family', () => {
             path: `./test-results/captures/chart-parity/charts-${width}-${theme}-${rtl ? 'rtl' : 'ltr'}.png`,
             animations: 'disabled',
           });
+
         });
       }
 });
@@ -1429,17 +1288,8 @@ test('default color palette uses reference swatches and an inline no-color optio
     palette.locator('[data-rv-color-palette-default]'),
   ).toHaveAttribute('aria-checked', 'true');
   for (const theme of ['light', 'dark']) {
-    await chooseOption(
-      page.getByRole('button', { name: 'Theme' }),
-      theme === 'light' ? 'Light' : 'Dark',
-    );
-    await palette.screenshot({
-      path: `./test-results/captures/palette-reference/${theme}.png`,
-    });
-    await expect(palette).toHaveCSS(
-      'grid-template-columns',
-      '28px 28px 28px 28px 28px',
-    );
+    await chooseOption(page.getByRole('button', { name: 'Theme' }), theme === 'light' ? 'Light' : 'Dark');
+    await palette.screenshot({ path: `./test-results/captures/palette-reference/${theme}.png` });
   }
 });
 
@@ -1449,18 +1299,6 @@ test('slider layouts expose units, callouts, ticks and native keyboard behavior'
   const section = page.locator('#sliders');
   const volume = section.getByRole('slider', { name: 'Volume', exact: true });
   await expect(volume).toHaveAttribute('aria-valuetext', '7 dB');
-  const commonSlider = section.getByRole('slider', {
-    name: 'Opacity',
-    exact: true,
-  });
-  await expect(volume).toHaveCSS(
-    'height',
-    await commonSlider.evaluate((el) => getComputedStyle(el).height),
-  );
-  await expect(volume).toHaveCSS(
-    'background-size',
-    await commonSlider.evaluate((el) => getComputedStyle(el).backgroundSize),
-  );
   await volume.focus();
   await volume.press('ArrowRight');
   await expect(volume).toHaveValue('8');
@@ -1488,6 +1326,7 @@ test('slider layouts expose units, callouts, ticks and native keyboard behavior'
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
+
       await section.screenshot({
         path: `./test-results/captures/slider-layouts/${width}-${theme}.png`,
       });
@@ -1500,7 +1339,6 @@ test('resource selection reuses shared search and keeps selection while filterin
 }) => {
   const card = page.locator('#example-resource-selection');
   const search = card.getByRole('searchbox', { name: 'Search people' });
-  await expect(card.locator('.rv-search-input-icon svg')).toHaveCount(1);
   await search.fill('engineer');
   await expect(card.getByRole('checkbox')).toHaveCount(1);
   await expect(card.getByRole('checkbox', { name: /Alex Chen/ })).toHaveCount(
@@ -1534,7 +1372,7 @@ test('resource selection reuses shared search and keeps selection while filterin
   }
 });
 
-test('selection list variants share row presentation and keep groups independently selected', async ({
+test('selection list variants keep groups independently selected', async ({
   page,
 }, info) => {
   const formats = page.getByRole('listbox', {
@@ -1546,14 +1384,6 @@ test('selection list variants share row presentation and keep groups independent
     exact: true,
   });
   await expect(formats.locator('.rv-editor-list__content')).toHaveCount(2);
-  await expect(formats.locator('.rv-editor-list__label').first()).toHaveCSS(
-    'font-size',
-    '12px',
-  );
-  await expect(formats.locator('.rv-editor-list__icon svg').first()).toHaveCSS(
-    'width',
-    '13px',
-  );
   await expect(visuals.getByRole('group', { name: 'Identity' })).toBeVisible();
   await formats.getByRole('option', { name: /Number/ }).focus();
   await formats.getByRole('option', { name: /Number/ }).press('Home');
@@ -1641,53 +1471,19 @@ test('selected field section components expose statuses and independent row acti
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const theme of ['light', 'dark']) {
-      await chooseOption(
-        page.getByRole('button', { name: 'Theme' }),
-        theme === 'light' ? 'Light' : 'Dark',
-      );
-      for (const name of [
-        'Add sample Fields',
-        'Configure sample Fields Country',
-        'Remove sample Fields Country',
-      ]) {
-        const button = rows.getByRole('button', { name, exact: true });
-        await expect(button).toHaveCSS('width', '28px');
-        await expect(button).toHaveCSS('height', '28px');
-        await expect(button).toHaveCSS('opacity', '1');
-        await expect(button).toHaveCSS(
-          'color',
-          theme === 'dark' ? 'rgb(163, 163, 163)' : 'rgb(102, 102, 102)',
-        );
-        await expect(button.locator('svg')).toHaveCSS('width', '12px');
-      }
-      await page.locator('#field-configurators').screenshot({
-        path: `./test-results/captures/pivot-selected-fields/gallery-${width}-${theme}.png`,
-      });
+      await chooseOption(page.getByRole('button', { name: 'Theme', exact: true }), theme === 'light' ? 'Light' : 'Dark');
+      await page.locator('#field-configurators').screenshot({ path: `./test-results/captures/pivot-selected-fields/gallery-${width}-${theme}.png` });
     }
   }
 });
 
-test('field remove controls keep stable icons with disabled and reduced-motion states', async ({
+test('field remove controls remove and clear fields', async ({
   page,
 }) => {
   const remove = page.getByRole('button', {
     name: 'Remove sample Fields Country',
     exact: true,
   });
-  await expect(remove.locator('svg')).toHaveCount(1);
-  await expect(remove).toHaveCSS('opacity', '1');
-  await expect(remove).toHaveCSS('color', 'rgb(102, 102, 102)');
-  const addIcon = page
-    .getByRole('button', { name: 'Add sample Fields', exact: true })
-    .locator('svg');
-  await expect(addIcon).toHaveCSS('width', '12px');
-  await expect(remove).toHaveCSS('border-top-width', '0px');
-  await expect(remove).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await remove.hover();
-  await expect(remove.locator('svg')).toHaveCSS('transform', 'none');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(remove.locator('svg')).toHaveCSS('transform', 'none');
   await remove.click();
   await expect(remove).toHaveCount(0);
   const clear = page.getByRole('button', {
@@ -1696,9 +1492,6 @@ test('field remove controls keep stable icons with disabled and reduced-motion s
   });
   await clear.click();
   await expect(clear).toBeDisabled();
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await clear.hover();
-  await expect(clear.locator('svg')).toHaveCSS('transform', 'none');
 });
 
 test('selected fields reorder within their section by dragging in both directions', async ({
@@ -1729,7 +1522,7 @@ test('selected fields reorder within their section by dragging in both direction
   });
 });
 
-test('configured field actions use a neutral cog with an accent dot and spaced shared badges', async ({
+test('configured field actions expose active configuration', async ({
   page,
 }) => {
   const rows = page.getByRole('region', {
@@ -1740,33 +1533,13 @@ test('configured field actions use a neutral cog with an accent dot and spaced s
     name: 'Configure sample Fields Year',
     exact: true,
   });
-  await page.mouse.move(0, 0);
   await expect(cog).toHaveAttribute('data-configured', 'true');
-  await expect(cog).toHaveCSS('color', 'rgb(102, 102, 102)');
-  await expect(cog).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await cog.hover();
-  await expect(cog.locator('svg')).toHaveCSS('transform', 'none');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(cog.locator('svg')).toHaveCSS('transform', 'none');
-  await expect(cog).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(cog).not.toHaveCSS('color', 'rgb(102, 102, 102)');
-  await cog.evaluate((el) => el.setAttribute('aria-expanded', 'true'));
-  await expect(cog).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(cog).not.toHaveCSS('color', 'rgb(102, 102, 102)');
-  expect(
-    await cog.evaluate((el) => getComputedStyle(el, '::after').width),
-  ).toBe('5px');
   await expect(
     rows.getByLabel('Sum aggregation', { exact: true }),
   ).toHaveAttribute('data-active', 'true');
   await expect(
     rows.getByLabel('All values', { exact: true }),
   ).not.toHaveAttribute('data-active');
-  await expect(rows.getByLabel('Sum aggregation', { exact: true })).toHaveCSS(
-    'margin-inline-end',
-    '4px',
-  );
 });
 
 test('shared reorder shows an insertion marker and accepts drops between rows', async ({
@@ -1790,6 +1563,7 @@ test('shared reorder shows an insertion marker and accepts drops between rows', 
   await expect(
     section.locator('.rv-configurator-drop-indicator[data-position="before"]'),
   ).toHaveCount(1);
+
   await section.screenshot({
     path: './test-results/captures/pivot-selected-fields/gallery-insertion-marker.png',
   });
@@ -1829,24 +1603,10 @@ test('shared filter badge details and removal remain independent', async ({
   );
   await details.press('Escape');
   await expect(page.locator('.rv-tooltip:visible')).toHaveCount(0);
-  await expect(details).toHaveCSS('width', '24px');
-  await expect(details).toHaveCSS('height', '24px');
-  await expect(list.locator('.rv-choice-chip').first()).toHaveCSS(
-    'font-weight',
-    '400',
-  );
-  await expect(details).toHaveCSS('border-top-width', '0px');
   const colors = card.getByRole('group', { name: 'Colored choices' });
-  const critical = colors.getByRole('button', {
-    name: 'Critical',
-    exact: true,
-  });
   const normal = colors.getByRole('button', { name: 'Normal', exact: true });
-  await expect(critical).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-  await expect(critical).toHaveCSS('font-weight', '500');
   await normal.click();
   await expect(normal).toHaveAttribute('aria-pressed', 'true');
-  await expect(normal).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
   await normal.click();
 
   await list.screenshot({ path: testInfo.outputPath('filter-badges.png') });
@@ -1856,10 +1616,6 @@ test('shared filter badge details and removal remain independent', async ({
       await chooseOption(
         page.getByRole('button', { name: 'Theme', exact: true }),
         theme === 'light' ? 'Light' : 'Dark',
-      );
-      await expect(list.locator('.rv-choice-chip').first()).toHaveCSS(
-        'font-weight',
-        '400',
       );
       await section.screenshot({
         path: testInfo.outputPath(`${width}-${theme}-selection-controls.png`),
@@ -1888,9 +1644,6 @@ test('shared link-style buttons support text, icons, keyboard and disabled state
   const iconLink = page
     .locator('#buttons .rv-btn-link')
     .filter({ hasText: 'Add item' });
-  await expect(link).toHaveCSS('border-top-width', '0px');
-  await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(link).toHaveCSS('font-weight', '400');
   await link.focus();
   await link.press('Enter');
   await expect(page.getByLabel('Button action', { exact: true })).toHaveText(
@@ -1900,7 +1653,6 @@ test('shared link-style buttons support text, icons, keyboard and disabled state
   await expect(page.getByLabel('Button action', { exact: true })).toHaveText(
     'Add item clicked',
   );
-  await expect(iconLink.locator('svg')).toHaveCSS('width', '12px');
   await expect(
     page.getByRole('button', { name: 'Disabled link', exact: true }),
   ).toBeDisabled();

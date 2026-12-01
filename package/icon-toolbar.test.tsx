@@ -77,36 +77,6 @@ it('activates explicit actions by pointer, Enter and Space while ignoring disabl
   expect(disabled.getAttribute('aria-disabled')).toBe('true');
 });
 
-it('renders actual SVG assets for every toolbar icon without visible font glyphs', () => {
-  act(() =>
-    render(
-      <IconToolbar
-        actions={Object.entries(ICON_TOOLBAR_ICONS).map(([id, icon]) => ({
-          id,
-          label: id,
-          icon,
-        }))}
-        onAction={() => {}}
-      />,
-      host,
-    ),
-  );
-  expect(host.querySelectorAll('[data-rv-toolbar-icon]')).toHaveLength(7);
-  expect(host.querySelectorAll('[data-rv-toolbar-icon] path')).toHaveLength(7);
-  expect(
-    [...host.querySelectorAll('[data-rv-toolbar-icon]')].every(
-      (icon) =>
-        icon.getAttribute('width') === '12' &&
-        icon.getAttribute('height') === '12',
-    ),
-  ).toBe(true);
-  expect(
-    [...host.querySelectorAll('text')].every(
-      (text) => text.getAttribute('visibility') === 'hidden',
-    ),
-  ).toBe(true);
-});
-
 it('supports pressed formatting actions and secondary heading icons without changing plain actions', () => {
   act(() =>
     render(

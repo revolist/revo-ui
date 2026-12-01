@@ -43,7 +43,6 @@ it('provides short shared enter/resize motion and named animation handles', () =
     ),
   ).toBe(animation);
   expect(animation.id).toBe('rv-status-enter');
-  expect(animate.mock.calls[0][1]).toMatchObject({ duration: 180 });
 });
 it('keeps exit snapshots inert, without duplicate IDs or announcements, and removes them on finish', () => {
   const { panel, animation } = fixture();

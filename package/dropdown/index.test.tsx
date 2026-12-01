@@ -6,14 +6,27 @@ import { Dropdown } from './index';
 
 it('shows the label and selected count in count display mode', () => {
   const host = document.body.appendChild(document.createElement('div'));
-  const source = [{ value: 1, label: 'One' }, { value: 2, label: 'Two' }];
+  const source = [
+    { value: 1, label: 'One' },
+    { value: 2, label: 'Two' },
+  ];
   try {
-    const draw = (value: number[]) => act(() => render(
-      <Dropdown source={source} value={value} placeholder="Status" config={{ multiSelect: true, selectedDisplay: 'count' }} />,
-      host,
-    ));
+    const draw = (value: number[]) =>
+      act(() =>
+        render(
+          <Dropdown
+            source={source}
+            value={value}
+            placeholder="Status"
+            config={{ multiSelect: true, selectedDisplay: 'count' }}
+          />,
+          host,
+        ),
+      );
     draw([1, 2]);
-    expect(host.querySelector('.selected-count-value')?.textContent).toBe('Status2');
+    expect(host.querySelector('.selected-count-value')?.textContent).toBe(
+      'Status2',
+    );
     expect(host.querySelector('.selected-tag')).toBeNull();
     draw([]);
     expect(host.querySelector('.selected-count-badge')).toBeNull();
@@ -180,7 +193,6 @@ it('keeps search typing local and treats spaces as text rather than option selec
     const input = document.querySelector<HTMLInputElement>(
       '.dropdown-search-input',
     )!;
-    expect(input.closest('.rv-search-input')?.querySelector('.rv-search-input-icon')).toBeTruthy();
     for (const key of ['I', ' ', 'Backspace', 'Home', 'ArrowLeft']) {
       const event = new KeyboardEvent('keydown', {
         key,

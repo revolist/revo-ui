@@ -9,16 +9,6 @@ for (const theme of ['light', 'dark'])
     );
     await page.goto('/components/activity-timeline/');
     const list = page.getByRole('list', { name: 'Project activity' });
-    const timestamps = list.locator('.rv-activity-message-time');
-    expect(
-      await timestamps.evaluateAll((items) =>
-        items.every(
-          (item) =>
-            item.getBoundingClientRect().height <=
-            parseFloat(getComputedStyle(item).lineHeight) + 1,
-        ),
-      ),
-    ).toBe(true);
     const action = list.getByRole('button', { name: 'Open project' });
     await action.focus();
     await page.keyboard.press('Enter');

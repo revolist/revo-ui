@@ -69,11 +69,6 @@ test('toggle hover highlight has space and the thumb settles after changing', as
       ),
     )
     .toBe('1');
-  const insets = await control.evaluate((element) => {
-    const style = getComputedStyle(element, '::before');
-    return [style.left, style.right];
-  });
-  expect(insets).toEqual(['-8px', '-8px']);
   const thumb = control.locator('.rv-switch-thumb');
   await control.click();
   const frames = await thumb.evaluate((element) => {

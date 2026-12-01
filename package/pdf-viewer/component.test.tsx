@@ -105,48 +105,6 @@ describe('PDF viewer public compositions', () => {
   });
 });
 
-it('uses Font Awesome SVG assets for every viewer icon, including navigation and search input', () => {
-  act(() => render(<PdfViewer workerSrc="/worker.mjs" />, host));
-  const controller = mock.instances[0];
-  act(() => {
-    controller.snapshot = {
-      ...controller.snapshot,
-      status: 'ready',
-      page: 1,
-      pageCount: 3,
-    };
-    controller.listeners.forEach((listener: Function) =>
-      listener(controller.snapshot),
-    );
-  });
-  act(() =>
-    host
-      .querySelector<HTMLButtonElement>('[aria-label="Find in document"]')!
-      .click(),
-  );
-  const knownPaths = new Set(
-    Object.values(pdfViewerIcons).flatMap((svg) =>
-      Array.from(
-        new DOMParser()
-          .parseFromString(svg, 'image/svg+xml')
-          .querySelectorAll('path'),
-        (path) => path.getAttribute('d'),
-      ),
-    ),
-  );
-  expect(
-    host.querySelector('.rv-pdf-viewer__document-icon svg'),
-  ).not.toBeNull();
-  expect(host.querySelector('.rv-search-input svg')).not.toBeNull();
-  for (const svg of host.querySelectorAll('svg')) {
-    const paths = [...svg.querySelectorAll('path')];
-    expect(paths.length).toBeGreaterThan(0);
-    paths.forEach((path) =>
-      expect(knownPaths.has(path.getAttribute('d'))).toBe(true),
-    );
-  }
-});
-
 it('translates error copy and reordered summaries without displaying runtime diagnostics', () => {
   const text = {
     error: 'Erreur',

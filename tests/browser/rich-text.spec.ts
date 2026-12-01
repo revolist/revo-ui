@@ -134,9 +134,7 @@ for (const theme of ['light', 'dark'])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await page
-        .locator('.rv-rich-text-editor')
-        .screenshot({ path: info.outputPath('rich-text.png') });
+      await page.locator('.rv-rich-text-editor').screenshot({ path: info.outputPath('rich-text.png') });
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(page.getByLabel('Saved HTML')).toContainText(
         '<p>Continue outside code.</p>',

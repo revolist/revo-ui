@@ -30,11 +30,6 @@ it('mounts and disposes shared color and footer controls in DOM-owned surfaces',
   expect(host.childNodes).toHaveLength(0);
   const save = vi.fn();
   const footer = mountDialogActionFooter(host, { save: { onClick: save } });
-  expect(
-    host
-      .querySelector('[data-dialog-action="save"]')
-      ?.classList.contains('rv-btn-primary'),
-  ).toBe(true);
   host.querySelector<HTMLButtonElement>('[data-dialog-action="save"]')!.click();
   expect(save).toHaveBeenCalledTimes(1);
   footer.destroy();

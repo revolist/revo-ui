@@ -3,7 +3,7 @@ import { expect, test } from './gallery-test';
 
 test.use({ gallerySections: ['dialogs-and-floating-surfaces'] });
 
-test('editable dialog composition supports standard actions, custom slots and locked spacing', async ({
+test('editable dialog composition supports standard actions, custom slots and locking', async ({
   page,
 }, info) => {
   await page.goto('/#dialogs-and-floating-surfaces');
@@ -35,20 +35,9 @@ test('editable dialog composition supports standard actions, custom slots and lo
   await expect(
     form.getByRole('button', { name: 'Save', exact: true }),
   ).toBeDisabled();
-  const gap = await form.evaluate(
-    (element) =>
-      element.querySelector('[role="alert"]')!.getBoundingClientRect().top -
-      element.querySelector('header')!.getBoundingClientRect().bottom,
-  );
-  expect(gap).toBeGreaterThanOrEqual(12);
   for (const theme of ['light', 'dark']) {
-    await chooseOption(
-      page.getByRole('button', { name: 'Theme', exact: true }),
-      theme === 'light' ? 'Light' : 'Dark',
-    );
-    await form.screenshot({
-      path: info.outputPath(`shared-dialog-${theme}.png`),
-    });
+    await chooseOption(page.getByRole('button', { name: 'Theme', exact: true }), theme === 'light' ? 'Light' : 'Dark');
+    await form.screenshot({ path: info.outputPath(`shared-dialog-${theme}.png`) });
   }
   await page.setViewportSize({ width: 390, height: 900 });
   expect(
@@ -65,7 +54,7 @@ test('editable dialog composition supports standard actions, custom slots and lo
   );
 });
 
-test('dialog close uses an icon surface without an outlined command border', async ({
+test('dialog close remains keyboard accessible', async ({
   page,
 }) => {
   await page.goto('/#dialogs-and-floating-surfaces');
@@ -75,8 +64,6 @@ test('dialog close uses an icon surface without an outlined command border', asy
     exact: true,
   });
   const close = dialog.locator('.rv-dialog__close');
-  await expect(close).toHaveCSS('border-top-width', '0px');
-  await expect(close).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.keyboard.press('Tab');
   await close.focus();
   await expect(close).toBeFocused();

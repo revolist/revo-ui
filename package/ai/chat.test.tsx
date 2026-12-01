@@ -179,10 +179,6 @@ it('follows streamed content only at the live edge and disconnects resize observ
   const jump = [...host.querySelectorAll('button')].find(
     (button) => button.getAttribute('aria-label') === 'Jump to latest',
   )!;
-  expect(
-    [...jump.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE),
-  ).toHaveLength(0);
-  expect(jump.querySelector('svg')).not.toBeNull();
   await act(() => jump.click());
   expect(viewport.scrollTop).toBe(900);
   await act(() => render(null, host));

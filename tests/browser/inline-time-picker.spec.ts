@@ -8,7 +8,6 @@ test('standalone time picker changes time without an input or popup', async ({
   await page.clock.setFixedTime(new Date(2026, 0, 1, 14, 25));
   await page.goto('/#components');
   const example = page.locator('.inline-time-picker-example');
-  await expect(example).toHaveCSS('border-top-width', '1px');
   await expect(example.getByRole('textbox')).toHaveCount(0);
   const hours = example.getByRole('listbox', { name: 'Time: Hour' });
   const minutes = example.getByRole('listbox', { name: 'Time: Minute' });

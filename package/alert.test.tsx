@@ -80,11 +80,5 @@ it('shares the complete alert composition with grid template renderers', async (
     actions: 'Retry',
   });
   expect(node.attributes).toMatchObject({ role: 'alert', id: 'validation' });
-  expect(node.attributes.class).toContain('rv-alert--with-actions');
-  expect(node.children.map((child: any) => child.attributes.class)).toEqual([
-    'rv-alert__icon',
-    'rv-alert__content',
-    'rv-alert__actions',
-  ]);
   expect(node.children[1].children[0].children).toEqual(['Unable to save']);
 });

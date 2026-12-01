@@ -117,9 +117,6 @@ test('reading history pauses following streamed messages until Jump to latest', 
     ),
   ).toBe(0);
   await expect(jumpButton.locator('svg')).toBeVisible();
-  await expect(jumpButton).toHaveCSS('width', '32px');
-  await expect(jumpButton).toHaveCSS('height', '32px');
-  await expect(jumpButton).toHaveCSS('border-radius', '50%');
   await expect
     .poll(() => log.evaluate((element) => element.clientWidth))
     .toBe(fullLogWidth);

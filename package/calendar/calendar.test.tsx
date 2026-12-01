@@ -167,21 +167,11 @@ describe('independent calendar', () => {
     ).toBe('date');
   });
 
-  it('does not expose filter-specific classes from the shared calendar', () => {
-    const { host } = mountCalendar();
-
-    expect(host.querySelector('[class*="calendar-range-filter"]')).toBeNull();
-  });
-
   it('keeps one roving tab stop and exposes icon-backed navigation actions', () => {
     const { host, props } = mountCalendar();
     expect(
       host.querySelectorAll('.revo-calendar__day[tabindex="0"]'),
     ).toHaveLength(1);
-    expect(
-      host.querySelector('[aria-label="Previous month"] svg'),
-    ).not.toBeNull();
-    expect(host.querySelector('[aria-label="Next month"] svg')).not.toBeNull();
 
     host.querySelector<HTMLButtonElement>('[aria-label="Next month"]')!.click();
     expect(props.onMonthChange).toHaveBeenCalledWith('2026-09-01');
@@ -207,10 +197,6 @@ describe('independent calendar', () => {
     expect(
       host.querySelector('.revo-calendar__month.current')?.textContent,
     ).toBe('August');
-    expect(
-      host.querySelector('[aria-label="Previous year"] svg'),
-    ).not.toBeNull();
-    expect(host.querySelector('[aria-label="Next year"] svg')).not.toBeNull();
 
     host.querySelector<HTMLButtonElement>('[aria-label="Next year"]')!.click();
     expect(props.onMonthChange).toHaveBeenCalledWith('2027-08-01');

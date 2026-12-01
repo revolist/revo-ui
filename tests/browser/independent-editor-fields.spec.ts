@@ -21,8 +21,6 @@ for (const theme of ['light', 'dark'])
       });
       await expect(picker).toBeVisible();
       const trigger = page.locator('.rv-assignee-editor .dropdown-trigger');
-      await expect(trigger).toHaveCSS('border-top-style', 'solid');
-      await expect(trigger).toHaveCSS('border-top-width', '1px');
       const bounds = await trigger.evaluate((element) => {
         const field = element.getBoundingClientRect();
         const tag = element

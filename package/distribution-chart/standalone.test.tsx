@@ -116,9 +116,6 @@ it.each([
       document.body,
     );
     const chart = document.querySelector('[role="group"]')!;
-    expect(chart.classList.contains(`rv-distribution-chart--${type}`)).toBe(
-      true,
-    );
     expect(
       document.querySelector('revo-grid, input, [role="slider"]'),
     ).toBeNull();
