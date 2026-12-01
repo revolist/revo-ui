@@ -11,15 +11,18 @@ test.describe('focused gallery fixtures', () => {
     await expect(
       page.locator('#ai-assistant, #pdf-viewer, #calendar-and-dates'),
     ).toHaveCount(0);
+    const navigation = page.getByRole('navigation', {
+      name: 'Component sections',
+    });
+    await expect(navigation.getByRole('button')).toHaveCount(1);
     await expect(
-      page
-        .getByRole('navigation', { name: 'Component sections' })
-        .getByRole('link'),
-    ).toHaveCount(2);
+      navigation.getByRole('link', { name: 'All components', exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
+    await navigation
+      .getByRole('button', { name: 'Buttons & actions', exact: true })
+      .click();
     await expect(
-      page
-        .getByRole('navigation', { name: 'Component sections' })
-        .getByRole('link', { name: 'Overview', exact: true }),
+      navigation.getByRole('link', { name: 'Buttons', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Add task', exact: true }).click();
     await expect(page.locator('output[aria-label="Button action"]')).toHaveText(
@@ -29,6 +32,9 @@ test.describe('focused gallery fixtures', () => {
       .getByRole('searchbox', { name: 'Find a component' })
       .fill('button');
     await expect(page.locator('#buttons')).toBeVisible();
+    await expect(
+      page.locator('#ai-assistant, #pdf-viewer, #calendar-and-dates'),
+    ).toHaveCount(0);
   });
 });
 
@@ -38,9 +44,11 @@ test('ordinary gallery fixtures exclude PDF mounting while retaining navigation'
   await page.goto('/#components');
   await expect(page.locator('#buttons')).toBeVisible();
   await expect(page.locator('#pdf-viewer')).toHaveCount(0);
+  const navigation = page.getByRole('navigation', {
+    name: 'Component sections',
+  });
+  await navigation.getByRole('button', { name: 'AI', exact: true }).click();
   await expect(
-    page
-      .getByRole('navigation', { name: 'Component sections' })
-      .getByRole('link', { name: 'AI assistant', exact: true }),
+    navigation.getByRole('link', { name: 'AI assistant', exact: true }),
   ).toBeVisible();
 });

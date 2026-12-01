@@ -948,6 +948,56 @@ test('resource selection has a dedicated picker page', async ({ page }) => {
   ).toHaveCount(0);
 });
 
+test('sidebar groups component families and restores browsing state after filtering', async ({
+  page,
+}) => {
+  await page.goto('/components/buttons/');
+  const nav = page.getByRole('navigation', { name: 'Component sections' });
+  const buttons = nav.getByRole('button', {
+    name: 'Buttons & actions',
+    exact: true,
+  });
+  const dates = nav.getByRole('button', { name: 'Dates & time', exact: true });
+  const inputs = nav.getByRole('button', { name: 'Inputs', exact: true });
+  const calendar = nav.getByRole('link', {
+    name: 'Calendar and dates',
+    exact: true,
+  });
+  const search = page.getByRole('searchbox', { name: 'Find a component' });
+
+  await expect(buttons).toHaveAttribute('aria-expanded', 'true');
+  await expect(dates).toHaveAttribute('aria-expanded', 'false');
+  await expect(calendar).toBeHidden();
+  await dates.focus();
+  await dates.press('Enter');
+  await expect(dates).toHaveAttribute('aria-expanded', 'true');
+  await expect(calendar.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  await expect(calendar).toBeVisible();
+  await expect(dates.locator('.catalog-group-count')).toHaveText('6');
+
+  await search.fill('sliders');
+  await expect(inputs).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    nav.getByRole('link', { name: 'Sliders', exact: true }),
+  ).toBeVisible();
+  await expect(calendar).toBeHidden();
+  await search.clear();
+  await expect(dates).toHaveAttribute('aria-expanded', 'true');
+  await expect(inputs).toHaveAttribute('aria-expanded', 'false');
+
+  const directory = nav.getByRole('link', {
+    name: 'All components',
+    exact: true,
+  });
+  await directory.click();
+  await expect(page).toHaveURL(/\/components\/$/);
+  await expect(directory).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('navigation', { name: 'All components' }),
+  ).toBeVisible();
+  await expect(dates).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('sidebar finds individual controls and links to their examples', async ({
   page,
 }) => {
@@ -1025,6 +1075,7 @@ test('sidebar component links open live gallery examples', async ({ page }) => {
 test('sidebar restores the active component position on reload', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 480 });
   await page.goto(
     '/components/status-and-feedback/#example-toast-notifications',
   );
@@ -1035,7 +1086,7 @@ test('sidebar restores the active component position on reload', async ({
   await page.reload();
   await expect(active).toHaveAttribute('aria-current', 'location');
   await expect
-    .poll(async () => navigation.evaluate((element) => element.scrollTop))
+    .poll(() => navigation.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(0);
   const positions = await navigation.evaluate((element) => {
     const item = [...element.querySelectorAll('a')].find(
@@ -1060,6 +1111,9 @@ test('sidebar navigation updates content without reloading and supports history'
     (window as Window & { galleryMarker?: number }).galleryMarker = 123;
   });
   const sidebar = page.getByRole('navigation', { name: 'Component sections' });
+  await sidebar
+    .getByRole('button', { name: 'Dates & time', exact: true })
+    .click();
   await sidebar
     .getByRole('link', { name: 'Calendar and dates', exact: true })
     .click();
@@ -1121,12 +1175,14 @@ test('sidebar indents controls beneath their family with a vertical guide', asyn
       '.catalog-nav-family-link',
     )!;
     const parentStyle = getComputedStyle(parent);
+    const icon = parent.querySelector('svg')!.getBoundingClientRect();
     return {
-      parentText:
-        parent.getBoundingClientRect().left +
-        parseFloat(parentStyle.paddingLeft),
+      iconCenter: icon.left + icon.width / 2,
+      parentText: icon.right + parseFloat(parentStyle.columnGap),
       guide: list.getBoundingClientRect().left,
-      child: element.getBoundingClientRect().left,
+      childText:
+        element.getBoundingClientRect().left +
+        parseFloat(getComputedStyle(element).paddingLeft),
       border: getComputedStyle(list).borderInlineStartStyle,
       parentFont: parentStyle.fontSize,
       childFont: getComputedStyle(element).fontSize,
@@ -1134,8 +1190,8 @@ test('sidebar indents controls beneath their family with a vertical guide', asyn
   });
   await expect(family).toBeVisible();
   expect(geometry.border).toBe('solid');
-  expect(Math.abs(geometry.guide - geometry.parentText)).toBeLessThan(1);
-  expect(geometry.child).toBeGreaterThan(geometry.guide);
+  expect(Math.abs(geometry.guide - geometry.iconCenter)).toBeLessThanOrEqual(1);
+  expect(geometry.childText).toBeGreaterThan(geometry.parentText);
   expect(geometry.parentFont).toBe(geometry.childFont);
 });
 
@@ -1401,6 +1457,9 @@ test('sidebar omits composition parts and redundant date field links', async ({
   await expect(
     nav.getByRole('link', { name: 'Listbox', exact: true }),
   ).toBeVisible();
+  for (const name of ['Overlays', 'Data & charts', 'Dates & time']) {
+    await nav.getByRole('button', { name, exact: true }).click();
+  }
   const dialogs = nav.locator('.catalog-nav-family').filter({
     has: nav.getByRole('link', {
       name: 'Dialogs and floating surfaces',
@@ -1421,7 +1480,9 @@ test('sidebar omits composition parts and redundant date field links', async ({
     nav.getByRole('link', { name: 'Field Group', exact: true }),
   ).toBeVisible();
   await expect(
-    nav.getByRole('link', { name: 'Temporal Picker', exact: true }),
+    nav
+      .getByRole('list', { name: 'Time pickers controls' })
+      .getByRole('link', { name: 'Temporal Picker', exact: true }),
   ).toBeVisible();
 });
 
@@ -1434,6 +1495,10 @@ test('sidebar example destinations exist and are not duplicated within a section
   await expect(
     nav.getByRole('link', { name: 'Button Group', exact: true }),
   ).toBeVisible();
+  for (const toggle of await nav.getByRole('button').all()) {
+    if ((await toggle.getAttribute('aria-expanded')) === 'false')
+      await toggle.click();
+  }
   const links = await nav.locator('a[data-component]').evaluateAll((nodes) =>
     nodes.map((node) => ({
       label: node.textContent?.trim() ?? '',
