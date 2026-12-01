@@ -224,11 +224,12 @@ test('Vue controls preserve keyboard selection, dialog slots and overlay cleanup
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Choose date', exact: true }).click();
+  const datePopup = page.getByRole('dialog', { name: 'Date', exact: true });
   await expect(
-    page.getByRole('grid', { name: 'October 2026 Calendar' }),
+    datePopup.getByRole('grid', { name: 'October 2026 Calendar' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Toggle components' }).click();
-  await expect(page.getByRole('grid')).toHaveCount(0);
+  await expect(datePopup).toHaveCount(0);
   await expect(page.getByRole('listbox')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
