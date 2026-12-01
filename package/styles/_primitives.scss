@@ -966,12 +966,17 @@ label.rv-switch-label {
   transition: none;
   border-color: var(
     --rv-search-input-focus-border,
-    var(--rv-ah-border-strong, var(--rv-ui-border-strong))
+    var(--rv-ui-accent)
   );
+  box-shadow: none;
   background: var(
     --rv-search-input-focus-bg,
     var(--rv-ah-bg, var(--rv-ui-surface))
   );
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
 }
 
 .rv-search-input--no-icon > input:is([type='search'], [type='text']) {

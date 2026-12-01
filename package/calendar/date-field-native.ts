@@ -48,7 +48,7 @@ export function createCalendarField(
       ) {
         if (name === 'name') this.input.name = value ?? '';
       }
-      private input = createPreactElement<HTMLInputElement>(this.ownerDocument, h('input', {}));
+      private input = createPreactElement<HTMLInputElement>(this.ownerDocument, h('input', { class: 'rv-control' }));
       private trigger = createPreactElement<HTMLButtonElement>(this.ownerDocument, h('button', {}));
       private picker?: PopoverController;
       private mounted = false;

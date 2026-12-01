@@ -72,6 +72,22 @@ test('global search opens from documentation with the keyboard and restores focu
   await expect(origin).toBeFocused();
 });
 
+for (const shortcut of ['Meta+k', 'Control+k']) {
+  test(`global search opens and closes with ${shortcut}`, async ({ page }) => {
+    await page.goto('/');
+    const launcher = page.getByRole('button', { name: 'Search the site' });
+    const search = page.getByRole('combobox', {
+      name: 'Search controls, examples, and guides',
+    });
+    await launcher.focus();
+    await page.keyboard.press(shortcut);
+    await expect(search).toBeFocused();
+    await page.keyboard.press(shortcut);
+    await expect(search).toBeHidden();
+    await expect(launcher).toBeFocused();
+  });
+}
+
 test.describe('compact global search', () => {
   test.use({ hasTouch: true, isMobile: true });
 

@@ -322,3 +322,21 @@ test('editable popup matches a wide field while respecting explicit CSS and view
   expect(box.width).toBeLessThanOrEqual(310);
   expect(box.x + box.width).toBeLessThanOrEqual(315);
 });
+
+
+test('listbox focus uses the active option without a popup outline', async ({ page }) => {
+  await mount(page, { selectedValue: 3 });
+  const list = page.getByRole('listbox');
+  await page.keyboard.press('Tab');
+  await list.focus();
+  await expect(list).toBeFocused();
+  await expect(list).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('ArrowDown');
+  const focused = list.locator('.dropdown-option.focused');
+  await expect(focused).toHaveCount(1);
+  await expect(focused).toBeVisible();
+  const activeId = await list.getAttribute('aria-activedescendant');
+  expect(activeId).toBe(await focused.getAttribute('id'));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('output')).not.toBeEmpty();
+});
