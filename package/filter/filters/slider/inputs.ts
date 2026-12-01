@@ -58,6 +58,7 @@ export function renderRangeInputs(
             value,
             Number(runtime.refs.toSlider.value),
             runtime.state,
+            runtime.scaleFactor,
           ),
         );
         runtime.syncVisuals();
@@ -94,6 +95,7 @@ export function renderRangeInputs(
             value,
             Number(runtime.refs.fromSlider.value),
             runtime.state,
+            runtime.scaleFactor,
           ),
         );
         runtime.syncVisuals();
