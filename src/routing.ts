@@ -12,13 +12,16 @@ export const frameworkHref = (id: string) => siteHref(`frameworks/${id}/`);
 const pathParts = () =>
   location.pathname.slice(base.length).split('/').filter(Boolean);
 export function pageKind() {
-  if (pathParts()[0] === 'accessibility') return 'accessibility';
-  if (pathParts()[0] === 'api') return 'api';
-  return pathParts()[0] === 'frameworks'
-    ? 'frameworks'
-    : pathParts()[0] === 'customize'
-      ? 'customize'
-      : 'components';
+  const [kind] = pathParts();
+  switch (kind) {
+    case 'accessibility':
+    case 'api':
+    case 'frameworks':
+    case 'customize':
+      return kind;
+    default:
+      return 'components';
+  }
 }
 export function currentRoute() {
   const [kind, id] = pathParts();
@@ -62,7 +65,7 @@ export function redirectLegacyRoute() {
       target = `${componentHref(slug(movedExample.family))}#${hash}`;
     }
     const overview =
-      (pathParts()[0] === 'frameworks' && !pathParts()[1]) ||
+      (kind === 'frameworks' && !component) ||
       query.get('page') === 'frameworks';
     if (!target) {
       if (overview && (hash === 'browser-cdn' || hash === 'server-rendering'))
@@ -70,7 +73,7 @@ export function redirectLegacyRoute() {
           hash === 'browser-cdn' ? 'javascript-cdn' : 'ssr',
         );
       else if (
-        (pathParts()[0] === 'components' && pathParts()[1] === 'editors') ||
+        (kind === 'components' && component === 'editors') ||
         hash === 'editors'
       )
         target = componentHref('html-editor');

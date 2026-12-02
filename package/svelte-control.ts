@@ -10,13 +10,16 @@ export function rvControl(element: HTMLElement): { destroy(): void } {
       ...(tag === 'input' ? { type: (element as HTMLInputElement).type } : {}),
     });
     const classes: string[] = attributes.class.split(/\s+/).filter(Boolean);
-    for (const name of applied)
+    for (const name of applied) {
       if (!classes.includes(name)) element.classList.remove(name);
-    for (const name of classes)
+    }
+    for (const name of classes) {
       if (!element.classList.contains(name)) element.classList.add(name);
+    }
     applied = classes;
-    if (tag === 'button' && !element.hasAttribute('type'))
+    if (tag === 'button' && !element.hasAttribute('type')) {
       element.setAttribute('type', attributes.type);
+    }
   };
   apply();
   const observer = new element.ownerDocument.defaultView!.MutationObserver(

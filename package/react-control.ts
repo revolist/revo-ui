@@ -5,7 +5,7 @@ import {
 } from 'react';
 import { controlAttributes, type ControlTag } from './control-attributes';
 
-/** React adapters keep native refs and event contracts while sharing control presentation. */
+// Wrap native controls without changing React refs or events.
 function control<K extends ControlTag>(tag: K) {
   const Component = forwardRef<
     HTMLElementTagNameMap[K],

@@ -29,11 +29,13 @@ export class UiControlDirective implements DoCheck {
     const type = element.getAttribute('type');
     const presentation = controlAttributes(tag, type === null ? {} : { type });
     const classes = (presentation.class as string).split(/\s+/).filter(Boolean);
-    for (const name of this.classes)
+    for (const name of this.classes) {
       if (!classes.includes(name)) element.classList.remove(name);
+    }
     element.classList.add(...classes);
     this.classes = classes;
-    if (tag === 'button' && !element.hasAttribute('type'))
+    if (tag === 'button' && !element.hasAttribute('type')) {
       element.setAttribute('type', presentation.type);
+    }
   }
 }
