@@ -94,7 +94,8 @@ attributes, semicolons, trailing commas, and LF line endings. Short expressions
 can stay on one line. Keep Markdown prose wrapping as authored; write short
 paragraphs and sentence-case headings.
 
-The print width is a target, not a hard limit. Avoid fighting the formatter
+Both repositories pin Prettier and its Astro/Svelte plugins to the same
+versions. The print width is a target, not a hard limit. Avoid fighting the formatter
 with manual layout, unnecessary parentheses or formatter-ignore comments.
 Do not introduce a second formatting engine through ESLint.
 
