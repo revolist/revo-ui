@@ -9,28 +9,29 @@ export function ownsPopupTarget(
     if (visited.has(surface)) return false;
     visited.add(surface);
     if (surface.contains(target)) return true;
-    return [
-      ...(surface.matches('[aria-controls], [data-rv-popup-controls]') ? [surface] : []),
-      ...surface.querySelectorAll<HTMLElement>(
-        '[aria-controls], [data-rv-popup-controls]',
-      ),
-    ].some((trigger) =>
-      [
+    const selector = '[aria-controls], [data-rv-popup-controls]';
+    const triggers = [
+      ...(surface.matches(selector) ? [surface] : []),
+      ...surface.querySelectorAll<HTMLElement>(selector),
+    ];
+    for (const trigger of triggers) {
+      const ids = [
         trigger.getAttribute('aria-controls'),
         trigger.getAttribute('data-rv-popup-controls'),
       ]
         .filter(Boolean)
         .join(' ')
-        .split(/\s+/)
-        .some((id) => {
-          const root = trigger.getRootNode();
-          const popup =
-            ('getElementById' in root
-              ? (root as Document | ShadowRoot).getElementById(id)
-              : null) ?? surface.ownerDocument.getElementById(id);
-          return !!popup && owns(popup);
-        }),
-    );
+        .split(/\s+/);
+      for (const id of ids) {
+        const tree = trigger.getRootNode();
+        const popup =
+          ('getElementById' in tree
+            ? (tree as Document | ShadowRoot).getElementById(id)
+            : null) ?? surface.ownerDocument.getElementById(id);
+        if (popup && owns(popup)) return true;
+      }
+    }
+    return false;
   };
   return owns(root);
 }

@@ -1,6 +1,9 @@
 # Compact charts
 
-`BarChart`, `LineChart`, `AreaChart`, and `DonutChart` are standalone Preact presentation components. `DistributionChart` selects the same implementations by `type`, including `donut`; its framework adapters support the same option. Pro imports that owner for distribution filters. Existing compact defaults and selected interval masks remain unchanged.
+`BarChart`, `LineChart`, `AreaChart` and `DonutChart` render standalone charts.
+`DistributionChart` selects one of them by `type`, including `donut`, through
+the same framework adapters. Pro uses it for distribution filters. Compact
+defaults and selected interval masks are preserved.
 
 ## Presentation options
 

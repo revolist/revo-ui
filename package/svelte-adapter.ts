@@ -64,24 +64,23 @@ export function withSvelteContent(
   }
   for (const [alias, mapping] of Object.entries(mappings)) {
     const snippet = result[mapping.prop];
-    if (typeof snippet === 'function' && !contents[alias]) {
-      // Newly mapped render props previously received the original argument
-      // array. Keep that contract; explicit named snippets get scoped fields.
-      if (
-        [
-          'Dropdown',
-          'Combobox',
-          'MultiSelect',
-          'DropdownPopupContent',
-          'PdfViewer',
-          'Tooltip',
-          'ReorderList',
-        ].includes(name)
-      )
-        contents[alias] = snippet as Content;
-      else
-        result[mapping.prop] = (...args: unknown[]) =>
-          content(snippet as Content, { args });
+    if (typeof snippet !== 'function' || contents[alias]) continue;
+    // Preserve legacy argument arrays; explicit named snippets get scoped fields.
+    if (
+      [
+        'Dropdown',
+        'Combobox',
+        'MultiSelect',
+        'DropdownPopupContent',
+        'PdfViewer',
+        'Tooltip',
+        'ReorderList',
+      ].includes(name)
+    ) {
+      contents[alias] = snippet as Content;
+    } else {
+      result[mapping.prop] = (...args: unknown[]) =>
+        content(snippet as Content, { args });
     }
   }
   for (const [key, value] of Object.entries(result)) {

@@ -17,9 +17,9 @@ const words = (value: string) =>
 
 function oneEditApart(a: string, b: string) {
   if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0,
-    j = 0,
-    edits = 0;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
   while (i < a.length && j < b.length) {
     if (a[i] === b[j]) {
       i++;
@@ -54,8 +54,9 @@ export function searchEntries(
       const labelWords = words(entry.label);
       const label = labelWords.join(' ');
       const otherWords = words(`${entry.description} ${entry.keywords ?? ''}`);
-      let score =
-        label === queryText ? 120 : label.startsWith(queryText) ? 80 : 0;
+      let score = 0;
+      if (label === queryText) score = 120;
+      else if (label.startsWith(queryText)) score = 80;
       for (const term of terms) {
         let best = 0;
         for (const token of labelWords) {

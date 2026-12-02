@@ -38,8 +38,9 @@ export function PageContents({
     update();
     const frame = requestAnimationFrame(() => {
       const target = items.find((item) => `#${item.id}` === location.hash);
-      if (target)
+      if (target) {
         document.getElementById(target.id)?.scrollIntoView({ block: 'start' });
+      }
     });
     window.addEventListener('scroll', update, { passive: true });
     return () => {

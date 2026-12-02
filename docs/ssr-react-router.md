@@ -1,6 +1,7 @@
 # React Router and Revo UI
 
-Use React Router framework mode with SSR enabled. A server loader supplies the title; the React adapter mounts its control after hydration.
+In React Router framework mode, enable SSR and supply the title from a server
+loader. The React adapter mounts the control after hydration.
 
 ## Run the example
 

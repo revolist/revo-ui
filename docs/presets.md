@@ -1,6 +1,8 @@
 # Themes and presets
 
-Give a Revo UI component a different look and behavior, then use the same design in another project. A **theme** is a JSON file containing named **presets**. A preset belongs to a component, such as `Switch` or `ProgressBar`.
+A theme is a JSON file containing named presets for components such as
+`Switch` and `ProgressBar`. Use it to share appearance and behavior defaults
+across projects.
 
 ![Diagram showing a JSON theme, CSS generation and reuse across projects](../public/assets/presets-flow.svg)
 

@@ -1,6 +1,7 @@
 # Server rendering and hydration
 
-Keep your page content on the server and use Revo UI for small interactive controls. Start with the guide for your framework; each includes a runnable example with a heading and a Save button.
+Render page content on the server and mount interactive Revo UI controls in
+the browser. Each framework guide includes a runnable Save-button example.
 
 ## Choose your guide
 

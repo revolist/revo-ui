@@ -57,11 +57,12 @@ export function renderPreactInto(host: Element, view: ComponentChildren): void {
 function withOwnerDocument(document: Document, callback: () => void): void {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
   const replaceDocument = typeof globalThis.document === 'undefined';
-  if (replaceDocument)
+  if (replaceDocument) {
     Object.defineProperty(globalThis, 'document', {
       configurable: true,
       value: document,
     });
+  }
   try {
     callback();
   } finally {

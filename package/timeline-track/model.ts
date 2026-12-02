@@ -47,9 +47,10 @@ export function niceTimelineStep(range: TimelineTrackRange): number {
   if (!Number.isFinite(raw) || raw <= 0) return 1;
   const power = 10 ** Math.floor(Math.log10(raw));
   const normalized = raw / power;
-  const factor =
-    normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
-  return factor * power;
+  if (normalized <= 1) return power;
+  if (normalized <= 2) return 2 * power;
+  if (normalized <= 5) return 5 * power;
+  return 10 * power;
 }
 
 export function moveTimelineEvent<T extends TimelineTrackEvent>(
@@ -59,8 +60,10 @@ export function moveTimelineEvent<T extends TimelineTrackEvent>(
 ): T {
   const duration = event.end - event.start;
   if (duration > range.end - range.start) return { ...event };
-  let start = event.start + delta;
-  start = Math.max(range.start, Math.min(range.end - duration, start));
+  const start = Math.max(
+    range.start,
+    Math.min(range.end - duration, event.start + delta),
+  );
   return { ...event, start, end: start + duration };
 }
 

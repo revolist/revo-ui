@@ -1,6 +1,7 @@
 # TanStack Start and Revo UI
 
-TanStack Start renders the route on the server and hydrates it in the browser. Keep the normal SSR route and render the Revo UI React adapter directly.
+Keep the TanStack Start SSR route and use the Revo UI React adapter directly.
+TanStack Start renders the route on the server and hydrates it in the browser.
 
 ## Run the example
 

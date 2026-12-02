@@ -12,7 +12,8 @@ For bugs, include the Revo UI version, framework and version, browser, operating
 
 ## Local setup
 
-Use Node.js 24 and the pnpm version declared in `package.json` (currently 11.25.0), matching the repository's workflows. Fork the repository, then:
+Use Node.js 24 and the pnpm version in `package.json`, matching CI. Fork the
+repository, then:
 
 ```sh
 git clone https://github.com/YOUR-USERNAME/revo-ui.git
@@ -33,7 +34,10 @@ Choose a descriptive branch name appropriate to your change. No private reposito
 - `docs/` contains public guides; [MAINTAINERS.md](MAINTAINERS.md) documents implementation details and [OWNERSHIP.md](OWNERSHIP.md) describes component boundaries.
 - Unit tests are configured in `vitest.config.ts`; browser tests live in `tests/browser/`.
 
-Keep reusable components independent of RevoGrid and commercial product logic. Follow nearby code conventions, reuse shared controls and utilities, and preserve framework-specific adapter behavior. When changing public behavior, update the relevant docs, examples, and regression coverage. Consider keyboard interaction, focus handling, accessibility, styling, and component cleanup.
+Keep shared components independent of RevoGrid and commercial product logic.
+Follow [AGENTS.md](AGENTS.md) for coding and documentation conventions. Reuse
+existing controls and keep framework adapter behavior intact. For public changes,
+update the relevant docs, examples and regression tests.
 
 Generated distribution and gallery output should be produced by the build scripts rather than edited by hand. See [release documentation](docs/releases.md) for maintainer publication procedures.
 
@@ -43,6 +47,7 @@ Run checks relevant to your changes and include commands and results in the pull
 
 | Check                                                 | Command                |
 | ----------------------------------------------------- | ---------------------- |
+| Formatting                                            | `pnpm format:check`     |
 | TypeScript                                            | `pnpm lint`            |
 | Svelte adapters                                       | `pnpm lint:svelte`     |
 | Unit tests                                            | `pnpm test`            |

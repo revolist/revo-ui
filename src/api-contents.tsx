@@ -10,7 +10,8 @@ export function ApiContents({ component }: { component: ComponentApi }) {
   ];
   if (
     [...component.props, ...component.events].some((member) => member.inherited)
-  )
+  ) {
     items.push({ id: 'api-inherited', title: 'Inherited HTML attributes' });
+  }
   return <PageContents label="API page contents" items={items} />;
 }

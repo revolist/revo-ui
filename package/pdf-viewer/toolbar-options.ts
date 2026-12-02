@@ -41,9 +41,8 @@ export function pdfToolbarOptions(
   config?: PdfViewerToolbarConfig,
 ): PdfViewerToolbarOptions {
   if (config === false) return { tools: [] };
-  return Array.isArray(config)
-    ? { tools: config }
-    : ((config as PdfViewerToolbarOptions | undefined) ?? {});
+  if (Array.isArray(config)) return { tools: config };
+  return (config as PdfViewerToolbarOptions | undefined) ?? {};
 }
 export function hasPdfTool(
   config: PdfViewerToolbarConfig | undefined,

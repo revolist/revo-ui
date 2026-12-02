@@ -53,11 +53,16 @@ export function ActionFooterView({
       variant: buttonVariant,
       ...attributes
     } = config;
+    const variantClass = buttonVariant
+      ? buttonVariant === 'default'
+        ? ''
+        : `rv-btn-${buttonVariant}`
+      : variant;
     return (
       <ButtonControl
         type={type as 'button'}
         {...attributes}
-        class={`rv-btn ${buttonVariant ? (buttonVariant === 'default' ? '' : `rv-btn-${buttonVariant}`) : variant} ${buttonClass}`}
+        class={`rv-btn ${variantClass} ${buttonClass}`}
         data-icon={icon}
         data-dialog-action={name}
       >
@@ -79,7 +84,13 @@ export function ActionFooterView({
           {action('reset', reset, 'Reset')}
         </div>
         <div class={`rv-dialog__actions ${actionsClass}`}>
-          {endRef ? <span ref={endRef} style={{ display: 'contents' }}>{end}</span> : end}
+          {endRef ? (
+            <span ref={endRef} style={{ display: 'contents' }}>
+              {end}
+            </span>
+          ) : (
+            end
+          )}
           {action('cancel', cancel, 'Cancel')}
           {action('save', save, 'Save', 'rv-btn-primary', 'submit')}
         </div>
@@ -99,9 +110,17 @@ export function mountDialogActionFooter(
   let start!: HTMLElement;
   let end!: HTMLElement;
   let destroyed = false;
-  const startRef = (element: HTMLElement | null) => { if (element) start = element; };
-  const endRef = (element: HTMLElement | null) => { if (element) end = element; };
-  const render = () => renderPreactInto(container, <ActionFooterView {...current} startRef={startRef} endRef={endRef} />);
+  const startRef = (element: HTMLElement | null) => {
+    if (element) start = element;
+  };
+  const endRef = (element: HTMLElement | null) => {
+    if (element) end = element;
+  };
+  const render = () =>
+    renderPreactInto(
+      container,
+      <ActionFooterView {...current} startRef={startRef} endRef={endRef} />,
+    );
   render();
   const element = container.firstElementChild as HTMLElement;
   return {

@@ -1,6 +1,7 @@
 # Refine and Revo UI
 
-Use Refine for resource mutations and Revo UI for presentation. This small Next.js example has one report form, one data provider, and one local API route.
+Refine handles resource mutations and Revo UI renders the controls. The
+Next.js starter contains a report form, data provider and local API route.
 
 ## Run the example
 
@@ -16,7 +17,8 @@ pnpm start
 
 Open `http://localhost:3000`. The heading is present in the initial server HTML. Click **Save 0** and it becomes **Save 1**. Reloading resets local state. For development, use `pnpm dev`.
 
-The starter explicitly uses Next.js's supported Webpack build (`next build --webpack`). This avoids resolving the component barrel's unused optional PDF dependency. Webpack builds this small form example without installing PDF.js. The `force-dynamic` setting in the server layout makes this a request-time SSR example.
+The starter uses `next build --webpack` to avoid resolving the unused optional
+PDF.js dependency. The layout uses `force-dynamic` for request-time rendering.
 
 ## Files to read
 

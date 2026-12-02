@@ -1,6 +1,7 @@
 # Lovable and Revo UI
 
-First identify the generated project. Newer Lovable projects use TanStack Start; older projects use React and Vite. The UI import is the same, but their rendering and stylesheet setup differ.
+Check whether the generated Lovable project uses TanStack Start or React/Vite.
+Both use the same UI imports, but rendering and CSS setup differ.
 
 ## Run the example
 

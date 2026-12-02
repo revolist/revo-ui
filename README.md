@@ -11,12 +11,13 @@
 [![MIT license](https://img.shields.io/github/license/revolist/revo-ui?style=flat&color=16a34a)](LICENSE)
 [![Build status](https://img.shields.io/github/actions/workflow/status/revolist/revo-ui/pages.yml?branch=main&style=flat&label=build)](https://github.com/revolist/revo-ui/actions/workflows/pages.yml)
 [![0 runtime dependencies](https://img.shields.io/badge/dependencies-0-16a34a?style=flat)](https://www.npmjs.com/package/@revolist/ui?activeTab=dependencies)
-[![Tree-shakeable ESM](https://img.shields.io/badge/tree%20shaking-supported-16a34a?style=flat)](https://github.com/revolist/revo-ui/blob/main/package.json)
+[![Tree-shakeable ESM](https://img.shields.io/badge/tree%20shaking-supported-16a34a?style=flat)](docs/bundle-size.md)
 [![Component + styles: 15.4 KiB gzip](https://img.shields.io/badge/Component%20%2B%20styles-15.4%20KiB%20gzip-16a34a?style=flat)](docs/bundle-size.md)
 
-**Build data-rich applications with charts, AI chat, a PDF viewer, editable timelines, date controls, and more.**
-
-Revo UI brings these components to React, Vue, Angular, Svelte, Preact, and vanilla TypeScript, alongside the controls and layouts needed to compose complete workflows. Components are highly customizable, with shared theme tokens, reusable presets, and CSS for individual parts.
+Revo UI (`@revolist/ui`) provides date and time pickers, dropdowns, charts, editable
+timelines, AI chat, a PDF viewer and form controls for data-rich applications.
+Use React, Vue, Angular, Svelte, Preact or vanilla TypeScript. Customize the
+components with theme tokens, presets and CSS parts.
 
 [Live components](https://ui.rv-grid.com/components/buttons/) · [Interactive overview](https://ui.rv-grid.com/) · [Framework guides](https://ui.rv-grid.com/frameworks/) · [RevoGrid](https://rv-grid.com/) · [Pro documentation](https://pro.rv-grid.com/)
 
@@ -46,13 +47,12 @@ mount.render(uiComponents.Button, {
 // Call mount.destroy() when removing the view.
 ```
 
-## Customize your components
+## Customize components
 
-Adapt colors, corner radii, component options, and individual parts to your design system. Create named presets with JSON and CSS, share them across projects and frameworks, and configure animation timing and keyframes where supported. Your application keeps control of state and event handlers.
-
-Use the [customization workspace](https://ui.rv-grid.com/customize/) to preview components and export a preset, or follow the [themes and presets guide](docs/presets.md) to configure them in code.
-
-[Try the live gallery](https://ui.rv-grid.com/components/buttons/) or choose a framework guide: [React](https://ui.rv-grid.com/frameworks/react/) · [Vue](https://ui.rv-grid.com/frameworks/vue/) · [Angular](https://ui.rv-grid.com/frameworks/angular/) · [Svelte](https://ui.rv-grid.com/frameworks/svelte/) · [Preact](https://ui.rv-grid.com/frameworks/preact/) · [Vanilla TypeScript](https://ui.rv-grid.com/frameworks/vanilla-typescript/).
+Use JSON presets and CSS to set colors, radii, component options and motion.
+Your application owns state and event handlers. Preview and export presets in
+the [customization workspace](https://ui.rv-grid.com/customize/), or follow the
+[themes and presets guide](docs/presets.md).
 
 React, Vue, Angular and Svelte adapters automatically load their component styles. For extracted CSS, use the matching `/unstyled` entry and import shared styles once:
 
@@ -68,7 +68,12 @@ For browser use without a build step, see the [JavaScript / CDN guide](https://u
 
 ## Framework support
 
-Use the same component library and shared styles across frameworks, while keeping application state in your chosen stack. The new named Angular/Svelte exports are a source preview for the next release; the [Angular](docs/ssr-angular.md) and [SvelteKit](docs/ssr-sveltekit.md) guides show how to build and run the local public package.
+The adapters share the same component implementations. For named Angular and
+Svelte exports in the source build, see the [Angular](docs/ssr-angular.md) and
+[SvelteKit](docs/ssr-sveltekit.md) guides. Check the installed version for
+availability.
+
+Guides: [React](https://ui.rv-grid.com/frameworks/react/) · [Vue](https://ui.rv-grid.com/frameworks/vue/) · [Angular](https://ui.rv-grid.com/frameworks/angular/) · [Svelte](https://ui.rv-grid.com/frameworks/svelte/) · [Preact](https://ui.rv-grid.com/frameworks/preact/) · [Vanilla TypeScript](https://ui.rv-grid.com/frameworks/vanilla-typescript/).
 
 | Framework                                                                                         | Integration                                                                                                     |
 | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -84,8 +89,6 @@ For a narrow dependency graph, import the matching component entry, for example 
 Use [DateInput](docs/api/DateInput.md) for segmented date entry with arrow keys. For calendar and time selection, use the shared picker controls. See the [native input migration guide](docs/temporal-input-migration.md) when replacing `DateInput`, `TimeInput`, or `DateTimeInput`.
 
 ## Components
-
-Explore live previews, variants, and expandable code examples on the website.
 
 - [Buttons](https://ui.rv-grid.com/components/buttons/) — Actions, icon buttons, toggles, and button groups.
 - [Inputs and forms](https://ui.rv-grid.com/components/inputs-and-forms/) — Text, search, numbers, validation, and field layouts.
@@ -127,13 +130,14 @@ Revo UI is [MIT licensed](LICENSE). Anyone can use, modify, and distribute it, i
 
 ## Contributing
 
-Bug reports, documentation, tests, accessibility improvements, and code contributions are welcome. See the [contributing guide](CONTRIBUTING.md) for setup, validation, and pull request guidance.
-
-Please follow our [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately using the [security policy](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and pull requests.
+Follow the [Code of Conduct](CODE_OF_CONDUCT.md) and report vulnerabilities
+privately using [SECURITY.md](SECURITY.md).
 
 ## Develop from source
 
-This repository contains the MIT-licensed Revo UI library and its gallery demo. No private repository access is needed.
+The library and gallery are in this repository. No private repository access is
+needed.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -176,8 +180,9 @@ for invalid values. The entry point also exports ISO types, parsing and
 serialization helpers, `subtractDays`, `endOfMonth`, and `compareIsoDates`.
 These utilities do not require a framework, DOM, or stylesheet.
 
-Library source lives directly in `package/`; the root manifest owns its public exports. The internal workspace packages in `internal/` provide date and chart utilities that are bundled into the public distribution. Gallery source lives in `src/`.
-
-Gallery and package builds share `vite.config.ts`; library builds select `--mode library`. The npm archive uses this README. The `package/` folder contains source only. All manifests, scripts, configuration and project documentation live at the repository root. The gallery in `src/` is the demo.
+Library source is in `package/`; the root manifest defines public exports.
+`internal/` contains date and chart utilities bundled into the distribution.
+The gallery lives in `src/`. Both builds use `vite.config.ts`; library builds
+select `--mode library`. The npm archive includes this README.
 
 Package maintainers: [UI publication and synchronized Pro releases](docs/releases.md).

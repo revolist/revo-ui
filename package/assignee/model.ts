@@ -9,7 +9,7 @@ export interface AssigneeAssignment {
 /** Copy and deduplicate stored assignments without modifying the source row. */
 export function copyAssigneeAssignments(value: unknown): AssigneeAssignment[] {
   const assignments = new Map<AssigneeId, AssigneeAssignment>();
-  if (Array.isArray(value))
+  if (Array.isArray(value)) {
     for (const item of value) {
       if (
         item &&
@@ -18,6 +18,7 @@ export function copyAssigneeAssignments(value: unknown): AssigneeAssignment[] {
         assignments.set(item.value, { value: item.value, units: item.units });
       }
     }
+  }
   return [...assignments.values()];
 }
 
@@ -33,7 +34,7 @@ export function reconcileAssigneeSelection(
   defaultUnits: number,
 ): AssigneeAssignment[] {
   const known = new Map(options.map((option) => [option.value, option]));
-  const existing = new Set(previous.map((item) => item.value));
+  const assigned = new Set(previous.map((item) => item.value));
   const next = previous.filter(
     (item) =>
       !known.has(item.value) ||
@@ -43,7 +44,7 @@ export function reconcileAssigneeSelection(
   for (const option of options) {
     if (
       selected.has(option.value) &&
-      !existing.has(option.value) &&
+      !assigned.has(option.value) &&
       !option.disabled
     )
       next.push({ value: option.value, units: defaultUnits });

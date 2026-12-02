@@ -109,11 +109,13 @@ export function withFrameworkContent<T>(
         return content(
           value,
           Object.fromEntries(
-            mapping.args.map((key, index) => [key, args[index]]),
+            mapping.args.map((field, index) => [field, args[index]]),
           ),
         );
       };
-    } else result[key === 'default' ? 'children' : key] = content(value);
+      continue;
+    }
+    result[key === 'default' ? 'children' : key] = content(value);
   }
   return result;
 }

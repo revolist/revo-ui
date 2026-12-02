@@ -17,11 +17,11 @@ export function pdfFileName(source?: PdfSource | null, name?: string): string {
       ? source.split(/[?#]/)[0].split('/').pop()
       : '') ||
     'document.pdf';
-  let decoded: string;
+  let decoded = candidate;
   try {
     decoded = decodeURIComponent(candidate);
   } catch {
-    decoded = candidate;
+    // Keep malformed URL escapes as literal filename text.
   }
   const safe = decoded.replace(/[\\/\x00-\x1f]/g, '_');
   return /\.pdf$/i.test(safe) ? safe : `${safe}.pdf`;

@@ -1,8 +1,8 @@
 # Shared UI ownership
 
-`@revolist/ui` is the implementation owner for reusable product controls. Pro's
-canonical exports and leaf modules contain the current implementations. Product code owns
-values, validation, commands, persistence and domain layout.
+`@revolist/ui` owns reusable controls and styles. Product code owns values,
+validation, commands, persistence and domain layout. Pro integrates the shared
+implementations through its exports and adapters.
 
 AI prompt, suggestions, applied-request trail, action status, result and assistant compositions live in
 `package/ai/`; `package/ai/_style.scss` owns their token-based presentation. Pro's AI

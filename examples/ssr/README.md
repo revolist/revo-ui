@@ -1,6 +1,10 @@
 # Revo UI integration starters
 
-Each folder is a small application. Most consume the published `@revolist/ui` package. Angular and SvelteKit preview the new named adapters from the locally built public `dist` package; build it first with `pnpm install --frozen-lockfile` and `pnpm build:public` at the repository root. Use Node.js 24.22.1 or newer and pnpm 11.25.0. Copy a published-package starter to start independently. The Angular and SvelteKit previews require this repository’s public build first.
+Each folder is a runnable starter. Most use the published `@revolist/ui`
+package and can be copied into a new project. Angular and SvelteKit use the
+locally built named adapters: run `pnpm install --frozen-lockfile` and
+`pnpm build:public` from the repository root first. Use Node.js 24.22.1 or newer
+and pnpm 11.25.0.
 
 | Folder                           | Rendering                             | Guide                                              |
 | -------------------------------- | ------------------------------------- | -------------------------------------------------- |

@@ -14,14 +14,12 @@ export function normalizeProgressRange(
   const second = finiteNumber(configuredMax, 100);
   const min = Math.min(first, second);
   const max = Math.max(first, second);
-  const numericValue = finiteNumber(value, min);
-  const percent =
-    min === max
-      ? numericValue >= max
-        ? 100
-        : 0
-      : ((Math.min(max, Math.max(min, numericValue)) - min) / (max - min)) *
-        100;
+  const number = finiteNumber(value, min);
+  if (min === max) {
+    return { min, max, percent: number >= max ? 100 : 0 };
+  }
+  const clamped = Math.min(max, Math.max(min, number));
+  const percent = ((clamped - min) / (max - min)) * 100;
   return { min, max, percent };
 }
 

@@ -81,12 +81,12 @@ export function normalizeSliderState({
     scaleSliderValue(min, scaleFactor),
     scaleSliderValue(max, scaleFactor),
   );
-  const initialFromValueInt = clampScaledValue(
+  const fromInt = clampScaledValue(
     scaleSliderValue(fromValue, scaleFactor),
     minInt,
     maxInt,
   );
-  const initialToValueInt = clampScaledValue(
+  const toInt = clampScaledValue(
     scaleSliderValue(toValue, scaleFactor),
     minInt,
     maxInt,
@@ -95,8 +95,8 @@ export function normalizeSliderState({
   return {
     minInt,
     maxInt,
-    fromValueInt: Math.min(initialFromValueInt, initialToValueInt),
-    toValueInt: Math.max(initialFromValueInt, initialToValueInt),
+    fromValueInt: Math.min(fromInt, toInt),
+    toValueInt: Math.max(fromInt, toInt),
   };
 }
 

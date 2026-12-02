@@ -32,15 +32,16 @@ export function handleColorPaletteKeyDown(event: KeyboardEvent) {
     0,
     buttons.indexOf(current as HTMLButtonElement),
   );
-  const next =
-    event.key === 'Home'
-      ? 0
-      : event.key === 'End'
-        ? buttons.length - 1
-        : (currentIndex +
-            (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1) +
-            buttons.length) %
-          buttons.length;
+  let next: number;
+  if (event.key === 'Home') {
+    next = 0;
+  } else if (event.key === 'End') {
+    next = buttons.length - 1;
+  } else {
+    const direction =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+    next = (currentIndex + direction + buttons.length) % buttons.length;
+  }
   event.preventDefault();
   buttons[next]?.focus();
 }

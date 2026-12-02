@@ -1,6 +1,7 @@
 # Formatting presentation
 
-`@revolist/ui/formatting` contains optional Preact components with no grid, Pro or format-engine dependency:
+Import Preact formatting controls from `@revolist/ui/formatting`. No grid,
+Pro or format engine is required:
 
 | Component                              | Responsibility                                                         | Pro adapter                                                                          |
 | -------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -15,7 +16,9 @@ Inspector `open` supplies its initial state; native details toggling owns subseq
 
 Import `@revolist/ui/styles.scss` once. The shared stylesheet preserves existing `rv-format-*` hooks and honors Pro's `--rv-format-divider` / `--rv-format-muted` aliases, with standalone UI token fallbacks. The comparison's optional `formattedClassName` preserves consumer-specific selectors without embedding grid class names into UI.
 
-Already shared and reused: split panes, preset lists, native inputs/selects/checkboxes/buttons, color picker and cell visuals. The advanced presentation list now uses the shared `EditorList` keyboard owner, including grouped entries and the None choice. Its format definitions and controls schema remain in Pro.
+Reuse split panes, preset lists, native controls, color pickers and cell visuals.
+The advanced presentation list uses `EditorList` for keyboard navigation,
+grouped entries and the None choice. Pro supplies format definitions and schema.
 
 Keep these in Pro: selected cell/column discovery, readonly compatibility, format catalog/grouping, advanced option defaults, number/date/currency/Excel code evaluation, preview alignment policy, formatting persistence, apply/clear/history and grid-specific locale resolution. These are product policy rather than standalone controls.
 

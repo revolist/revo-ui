@@ -1,9 +1,9 @@
 # PDF viewer
 
-`PdfViewer` provides continuous PDF pages, selectable text, internal/external links,
-find highlights and match navigation, page navigation, zoom/fit, rotation, local
-file opening, original-file download, and all-page printing. PDF.js renders the
-pages; controls and colors come from the shared UI library.
+`PdfViewer` displays continuous PDF pages with selectable text and links.
+It supports search, page navigation, zoom, rotation, local files, original-file
+download and printing all pages. PDF.js renders the pages; Revo UI supplies
+the controls and colors.
 
 Install the optional `pdfjs-dist` peer (`^6.4.299`). Serve the worker from the
 **same installed version** as the library. For Vite:
@@ -45,11 +45,10 @@ shown inline and emitted through `onError`. Retry starts a fresh worker for the
 last source. Replacing/clearing a source or destroying the viewer settles any
 pending `load()` call without waiting for the old PDF.js task.
 
-The default toolbar is the separate `PdfViewerToolbar` component. It is exported
-from the PDF, Preact, React and Vue entrypoints, and registered for Angular/Svelte
-generic hosts. It has no separate library preview.
-The viewer composes smaller toolbar, search, header and status views around the
-shared document controller.
+The default toolbar is `PdfViewerToolbar`, exported from the PDF, Preact,
+React and Vue entry points and registered with Angular/Svelte generic hosts.
+It has no separate gallery preview. The toolbar, search, header and status
+views share one document controller.
 
 Use `toolbar={false}` to hide the toolbar, or keep the existing group array,
 for example `toolbar={['navigation', 'zoom', 'search', 'download']}`. For individual

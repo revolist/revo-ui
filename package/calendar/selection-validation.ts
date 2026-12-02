@@ -29,5 +29,5 @@ export function getCalendarSelectionError(
   if (disabled) return invalid;
   const result = props.validateSelection?.(date, context);
   if (result === false) return invalid;
-  if (typeof result === 'string') return result;
+  return typeof result === 'string' ? result : undefined;
 }

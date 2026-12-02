@@ -72,11 +72,12 @@ export function NumberDraft({
   const step = (direction: 1 | -1) => {
     if (composing.current) return;
     const next = stepNumberInput(draft, direction, options);
-    if (next.error !== undefined) setStepError(next.error || labels.invalid);
-    else {
-      setStepError('');
-      setDraft(formatNumberDraft(next.value, options));
+    if (next.error !== undefined) {
+      setStepError(next.error || labels.invalid);
+      return;
     }
+    setStepError('');
+    setDraft(formatNumberDraft(next.value, options));
   };
   useEffect(() => {
     input.current?.focus();
