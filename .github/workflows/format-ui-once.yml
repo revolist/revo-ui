@@ -1,0 +1,58 @@
+name: Format Revo UI once
+
+on:
+  push:
+    branches: [chore/format-ui]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.ref == 'refs/heads/chore/format-ui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format and check
+        run: |
+          pnpm format
+          pnpm format:check
+          git diff --check
+          git diff --stat
+          git diff --binary > "${RUNNER_TEMP}/revo-ui-format.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revo-ui-format-patch
+          path: ${{ runner.temp }}/revo-ui-format.patch
+      - name: Verify generated output and style configuration
+        run: |
+          pnpm test:style
+          pnpm check:framework-components
+          pnpm check:palettes
+      - name: Commit formatting to the dedicated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git restore --staged --worktree .github/workflows/format-ui-once.yml
+          if git diff --cached --quiet; then
+            echo "No formatting changes needed"
+            exit 0
+          fi
+          git commit -m "style: format Revo UI with pinned Prettier"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:refs/heads/chore/format-ui
