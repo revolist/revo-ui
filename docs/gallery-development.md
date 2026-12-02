@@ -1,8 +1,7 @@
 # Revo UI
 
-UI components for financial apps, reporting dashboards, and project management. Build with React, Vue, Angular, Svelte, Preact, or vanilla TypeScript.
-
-This repository owns the `@revolist/ui` library and its gallery demo: interactive examples, component variants with formatted usage code, and framework integration guides.
+This repository contains `@revolist/ui` and its gallery: live examples,
+component variants, usage code and framework integration guides.
 
 ## Development
 

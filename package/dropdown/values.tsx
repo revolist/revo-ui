@@ -10,13 +10,7 @@ export const MultiselectCount = ({ label, count }: { label?: string; count: numb
   </span>
 );
 
-/**
- * Multiselect value component
- * @param options - The options to display
- * @param removeOption - The function to remove an option
- * @param className - The class name to apply to the component
- * @returns The multiselect value component
- */
+/** Selected tags keep disabled options visible but not removable. */
 export const MultiselectValue = ({
   options,
   removeOption,

@@ -24,8 +24,8 @@ export function validateTemporalSelection(
       ? value
       : undefined;
   const single = typeof value === 'string' ? value : '';
-  const from = range?.from ?? '',
-    to = range?.to ?? '';
+  const from = range?.from ?? '';
+  const to = range?.to ?? '';
   const required = props.required ?? calendar.required ?? false;
   const values = range
     ? [from, to]
@@ -118,29 +118,34 @@ export function validateTemporalSelection(
   const message = (key: keyof typeof text) =>
     props.text?.[key] ?? props.text?.invalid ?? text[key] ?? text.invalid;
   const dateValues = kind === 'time' ? [] : values.map(temporalDatePart);
-  const errorMessage =
-    selectionError ||
-    customError ||
-    (!values.length && required
-      ? message('requiredValue')
-      : range && (!from || !to)
-        ? message('invalidRange')
-        : dateValues.some((date) => !isValidIsoDate(date))
-          ? message('invalidDate')
-          : dateValues.some(
-                (date) =>
-                  (calendar.minDate && date < calendar.minDate) ||
-                  (calendar.maxDate && date > calendar.maxDate),
-              )
-            ? message('outOfRange')
-            : dateValues.some((date) => !validDate(date)) || !interiorValid
-              ? message('disabledDate')
-              : range && (!to || from > to)
-                ? message('invalidRange')
-                : !minMaxValid ||
-                    (selection === 'multiple' &&
-                      new Set(values).size !== values.length)
-                  ? message('selectionCount')
-                  : text.invalid);
-  return { valid, errorMessage, validDate };
+  function validationMessage() {
+    if (selectionError) return selectionError;
+    if (customError) return customError;
+    if (!values.length && required) return message('requiredValue');
+    if (range && (!from || !to)) return message('invalidRange');
+    if (dateValues.some((date) => !isValidIsoDate(date))) {
+      return message('invalidDate');
+    }
+    if (
+      dateValues.some(
+        (date) =>
+          (calendar.minDate && date < calendar.minDate) ||
+          (calendar.maxDate && date > calendar.maxDate),
+      )
+    ) {
+      return message('outOfRange');
+    }
+    if (dateValues.some((date) => !validDate(date)) || !interiorValid) {
+      return message('disabledDate');
+    }
+    if (range && (!to || from > to)) return message('invalidRange');
+    if (
+      !minMaxValid ||
+      (selection === 'multiple' && new Set(values).size !== values.length)
+    ) {
+      return message('selectionCount');
+    }
+    return text.invalid;
+  }
+  return { valid, errorMessage: validationMessage(), validDate };
 }

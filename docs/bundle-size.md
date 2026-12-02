@@ -1,6 +1,9 @@
 # Bundle size and selective styles
 
-The library provides tree-shakeable ESM exports and optional framework adapters. Preact is included in the UI implementation; React, Vue, Angular, Svelte and PDF.js remain optional peer dependencies. Import the components you use. The browser/CDN entrypoints are complete standalone builds and are not the small-import benchmark.
+Use selective ESM imports for the components you need. Revo UI bundles its
+Preact renderer; React, Vue, Angular, Svelte and PDF.js are optional peers.
+CDN entry points contain a complete browser build and are not included in
+the small-import benchmark.
 
 For server-rendered applications, read [Server rendering and hydration](ssr.md) for the actual server output, extracted CSS setup, framework-specific client boundaries and CSP nonce delivery.
 

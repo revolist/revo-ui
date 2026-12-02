@@ -11,7 +11,9 @@ export function getCalendarViews(
 ): readonly CalendarView[] {
   if (!props.views)
     return props.enableYearView === false ? ['month'] : ['month', 'year'];
-  const views = props.views.filter((view) => view === 'month' || view === 'year');
+  const views = props.views.filter(
+    (view) => view === 'month' || view === 'year',
+  );
   return views.length ? [...new Set(views)] : ['month'];
 }
 

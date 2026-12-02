@@ -73,6 +73,8 @@ Svelte exports in the source build, see the [Angular](docs/ssr-angular.md) and
 [SvelteKit](docs/ssr-sveltekit.md) guides. Check the installed version for
 availability.
 
+Guides: [React](https://ui.rv-grid.com/frameworks/react/) · [Vue](https://ui.rv-grid.com/frameworks/vue/) · [Angular](https://ui.rv-grid.com/frameworks/angular/) · [Svelte](https://ui.rv-grid.com/frameworks/svelte/) · [Preact](https://ui.rv-grid.com/frameworks/preact/) · [Vanilla TypeScript](https://ui.rv-grid.com/frameworks/vanilla-typescript/).
+
 | Framework                                                                                         | Integration                                                                                                     |
 | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | <img src="src/assets/frameworks/react.svg" width="24" height="24" alt=""> React                   | Named components from `@revolist/ui/react`, with React state, children, and callbacks.                          |
