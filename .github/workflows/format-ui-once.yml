@@ -28,6 +28,7 @@ jobs:
       - name: Format and check
         run: |
           pnpm format
+          pnpm exec prettier --write tests/browser/shared-remove-action.spec.ts tests/browser/shared-ui.spec.ts
           pnpm format:check
           git diff --check
           git diff --stat
