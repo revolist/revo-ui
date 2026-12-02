@@ -1,6 +1,7 @@
 pnpm-lock.yaml
 
 # Generated adapters, API references and palette output.
+**/next-env.d.ts
 docs/api/
 package/component-controls/
 package/angular-components/

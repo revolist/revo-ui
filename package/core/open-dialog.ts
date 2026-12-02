@@ -6,7 +6,9 @@ export function findOpenDialog(anchor: Element): HTMLDialogElement | undefined {
       return node as HTMLDialogElement;
     const root = node.getRootNode();
     node =
-      node.assignedSlot ?? node.parentElement ?? ('host' in root ? (root as ShadowRoot).host : null);
+      node.assignedSlot ??
+      node.parentElement ??
+      ('host' in root ? (root as ShadowRoot).host : null);
   }
   return undefined;
 }

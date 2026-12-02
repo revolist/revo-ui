@@ -48,8 +48,13 @@ export async function chooseOption(
     .locator(`[id="${listId}"]`)
     .getByRole('option', { name: label, exact: true });
   const selected = await option.getAttribute('aria-selected');
-  if ((await control.getAttribute('aria-label')) === 'Component' && selected === 'true') {
-    const values = JSON.parse((await control.getAttribute('data-value')) ?? '[]');
+  if (
+    (await control.getAttribute('aria-label')) === 'Component' &&
+    selected === 'true'
+  ) {
+    const values = JSON.parse(
+      (await control.getAttribute('data-value')) ?? '[]',
+    );
     if (Array.isArray(values) && values.length > 1) {
       await option.click();
       await expect(option).toHaveAttribute('aria-selected', 'false');

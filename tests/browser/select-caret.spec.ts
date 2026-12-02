@@ -18,7 +18,9 @@ test('shared selects reserve caret space in both directions', async ({
       'Inline field group',
       'Last page',
     ]) {
-      const card = page.locator(`#example-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
+      const card = page.locator(
+        `#example-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      );
       const selects = card.getByRole('combobox');
       expect(await selects.count()).toBeGreaterThan(0);
       for (const select of await selects.all()) {

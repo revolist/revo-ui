@@ -15,7 +15,10 @@ import { attachDialogDrag } from './dialog/dialog.drag';
 import type { DialogHandle, DialogOpenOptions } from './dialog/dialog.types';
 
 const dialogStacks = new WeakMap<Document, HTMLElement[]>();
-const inertCounts = new WeakMap<Element, { count: number; originallyInert: boolean }>();
+const inertCounts = new WeakMap<
+  Element,
+  { count: number; originallyInert: boolean }
+>();
 
 function inertBackground(document: Document): () => void {
   const elements = Array.from(document.body.children);

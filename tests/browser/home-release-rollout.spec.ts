@@ -74,7 +74,9 @@ for (const width of [320, 390]) {
     });
 
     expect(geometry.map(({ lines }) => lines)).toEqual([1, 1, 1]);
-    expect(geometry.map(({ markerWidth }) => markerWidth)).toEqual([22, 22, 22]);
+    expect(geometry.map(({ markerWidth }) => markerWidth)).toEqual([
+      22, 22, 22,
+    ]);
     expect(geometry.every(({ contained }) => contained)).toBe(true);
     if (width === 390) {
       expect(new Set(geometry.map(({ top }) => top)).size).toBe(1);

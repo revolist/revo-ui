@@ -152,4 +152,7 @@ export * from './circular-slider';
 
 export * from './metric-panel';
 
-export { SearchActionBar, type SearchActionBarProps } from './search-action-bar';
+export {
+  SearchActionBar,
+  type SearchActionBarProps,
+} from './search-action-bar';

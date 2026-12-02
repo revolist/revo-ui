@@ -46,7 +46,9 @@ for (const theme of ['light', 'dark']) {
       expect(paint.shadow === 'none' || paint.shadow.includes('inset')).toBe(
         true,
       );
-      await page.screenshot({ path: test.info().outputPath(`segmented-${theme}.png`) });
+      await page.screenshot({
+        path: test.info().outputPath(`segmented-${theme}.png`),
+      });
     } finally {
       await context.close();
     }

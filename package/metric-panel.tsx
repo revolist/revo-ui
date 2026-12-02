@@ -83,7 +83,11 @@ export function renderMetricTile<H extends ElementFactory>(
   h: H,
   props: MetricTileProps,
 ): ReturnType<H> {
-  if (props.compact && props.visual && (props.visual.icon || props.visual.iconSvg)) {
+  if (
+    props.compact &&
+    props.visual &&
+    (props.visual.icon || props.visual.iconSvg)
+  ) {
     const icon = props.visual.icon;
     const id = createControlId('rv-metric-popover');
     const controller = new PopoverController();
@@ -99,9 +103,12 @@ export function renderMetricTile<H extends ElementFactory>(
       openMetricPopovers.set(document, controller);
       anchor.setAttribute('aria-describedby', id);
       controller.open({
-        anchor, content: popup, restoreFocus: false,
+        anchor,
+        content: popup,
+        restoreFocus: false,
         onClose: () => {
-          if (openMetricPopovers.get(document) === controller) openMetricPopovers.delete(document);
+          if (openMetricPopovers.get(document) === controller)
+            openMetricPopovers.delete(document);
           anchor?.removeAttribute('aria-describedby');
         },
       });
@@ -113,41 +120,73 @@ export function renderMetricTile<H extends ElementFactory>(
         controller.close(false);
       }, 120);
     };
-    return h('div', {
-      class: 'rv-metric-tile-compact',
-      style: { '--rv-metric-visual-accent': props.visual.accent },
-    }, [
-      h('button', {
-        type: 'button',
-        class: 'rv-metric-tile-compact__trigger',
-        'aria-label': `${props.label}: ${props.compact.badge}`,
-        ref: (element: HTMLButtonElement | null) => {
-          if (!element) { cancelClose(); controller.destroy(); }
-          anchor = element;
-        },
-        onMouseEnter: open,
-        onMouseLeave: scheduleClose,
-        onFocus: open,
-        onBlur: scheduleClose,
-      }, [
-        h('span', {
-          class: 'rv-metric-tile-compact__icon',
-          'aria-hidden': 'true',
-          ...(props.visual.iconSvg && !icon
-            ? h === preactH
-              ? { dangerouslySetInnerHTML: { __html: props.visual.iconSvg } }
-              : { innerHTML: props.visual.iconSvg }
-            : {}),
-        }, icon),
-        h('span', { class: 'rv-metric-tile-compact__badge', 'aria-hidden': 'true' }, props.compact.badge),
-      ]),
-      h('div', {
-        ref: (element: HTMLElement | null) => { popup = element; },
-        id, class: 'rv-popover rv-metric-tile-compact__popover', role: 'tooltip', hidden: true,
-        onMouseEnter: cancelClose, onMouseLeave: scheduleClose,
+    return h(
+      'div',
+      {
+        class: 'rv-metric-tile-compact',
+        style: { '--rv-metric-visual-accent': props.visual.accent },
       },
-        renderMetricTile(h, { ...props, compact: undefined })),
-    ]);
+      [
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'rv-metric-tile-compact__trigger',
+            'aria-label': `${props.label}: ${props.compact.badge}`,
+            ref: (element: HTMLButtonElement | null) => {
+              if (!element) {
+                cancelClose();
+                controller.destroy();
+              }
+              anchor = element;
+            },
+            onMouseEnter: open,
+            onMouseLeave: scheduleClose,
+            onFocus: open,
+            onBlur: scheduleClose,
+          },
+          [
+            h(
+              'span',
+              {
+                class: 'rv-metric-tile-compact__icon',
+                'aria-hidden': 'true',
+                ...(props.visual.iconSvg && !icon
+                  ? h === preactH
+                    ? {
+                        dangerouslySetInnerHTML: {
+                          __html: props.visual.iconSvg,
+                        },
+                      }
+                    : { innerHTML: props.visual.iconSvg }
+                  : {}),
+              },
+              icon,
+            ),
+            h(
+              'span',
+              { class: 'rv-metric-tile-compact__badge', 'aria-hidden': 'true' },
+              props.compact.badge,
+            ),
+          ],
+        ),
+        h(
+          'div',
+          {
+            ref: (element: HTMLElement | null) => {
+              popup = element;
+            },
+            id,
+            class: 'rv-popover rv-metric-tile-compact__popover',
+            role: 'tooltip',
+            hidden: true,
+            onMouseEnter: cancelClose,
+            onMouseLeave: scheduleClose,
+          },
+          renderMetricTile(h, { ...props, compact: undefined }),
+        ),
+      ],
+    );
   }
   if (props.summary) {
     return h(
@@ -163,7 +202,8 @@ export function renderMetricTile<H extends ElementFactory>(
           .join(' '),
         style: {
           '--rv-metric-summary-marker': props.summary.markerColor,
-          '--rv-metric-summary-detail': props.summary.detailColor ?? 'var(--rv-ui-success)',
+          '--rv-metric-summary-detail':
+            props.summary.detailColor ?? 'var(--rv-ui-success)',
         },
         'data-part': 'root',
       },

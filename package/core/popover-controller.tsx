@@ -109,7 +109,8 @@ export class PopoverController {
       if (disposed) return;
       disposed = true;
       document.removeEventListener('pointerdown', outside, true);
-      for (const root of closedRoots) root.removeEventListener('pointerdown', insideShadow, true);
+      for (const root of closedRoots)
+        root.removeEventListener('pointerdown', insideShadow, true);
       content.removeEventListener('keydown', keyboard);
       content.removeEventListener('wheel', containWheel);
       document.removeEventListener('keydown', keyboard);
@@ -165,7 +166,8 @@ export class PopoverController {
           path.includes(anchor)
             ? !options.closeOnAnchorPress
             : ownsPopupTarget(content, event.target as Node | null)
-        ) ownedEvents.add(event);
+        )
+          ownedEvents.add(event);
         view?.setTimeout(() => {
           if (!disposed && stack.at(-1) === content && !ownedEvents.has(event))
             dismiss(false);
@@ -192,12 +194,24 @@ export class PopoverController {
         if (!(node instanceof document.defaultView!.HTMLElement)) continue;
         const style = view?.getComputedStyle(node);
         const overflow = vertical ? style?.overflowY : style?.overflowX;
-        const extent = vertical ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth;
+        const extent = vertical
+          ? node.scrollHeight - node.clientHeight
+          : node.scrollWidth - node.clientWidth;
         const offset = vertical ? node.scrollTop : node.scrollLeft;
-        const canScroll = !vertical && style?.direction === 'rtl'
-          ? delta < 0 ? offset > -extent + 0.5 : offset < 0
-          : delta < 0 ? offset > 0 : offset < extent - 0.5;
-        if ((overflow === 'auto' || overflow === 'scroll') && extent > 0 && canScroll) return;
+        const canScroll =
+          !vertical && style?.direction === 'rtl'
+            ? delta < 0
+              ? offset > -extent + 0.5
+              : offset < 0
+            : delta < 0
+              ? offset > 0
+              : offset < extent - 0.5;
+        if (
+          (overflow === 'auto' || overflow === 'scroll') &&
+          extent > 0 &&
+          canScroll
+        )
+          return;
         if (node === content) break;
       }
       event.preventDefault();
@@ -224,7 +238,8 @@ export class PopoverController {
         node = root.host;
       }
     }
-    for (const root of closedRoots) root.addEventListener('pointerdown', insideShadow, true);
+    for (const root of closedRoots)
+      root.addEventListener('pointerdown', insideShadow, true);
     content.hidden = false;
     Object.assign(content.style, {
       position: 'fixed',

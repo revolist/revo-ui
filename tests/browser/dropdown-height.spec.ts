@@ -323,7 +323,6 @@ test('editable popup matches a wide field while respecting explicit CSS and view
   expect(box.x + box.width).toBeLessThanOrEqual(315);
 });
 
-
 test('listbox focus uses the active option', async ({ page }) => {
   await mount(page, { selectedValue: 3 });
   const list = page.getByRole('listbox');

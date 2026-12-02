@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('slider retains keyboard and pointer interaction', async ({
-  page,
-}) => {
+test('slider retains keyboard and pointer interaction', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/components/sliders/');
   const slider = page.getByRole('slider', { name: 'Volume', exact: true });

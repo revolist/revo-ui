@@ -980,7 +980,9 @@ test('sidebar merges controls with the same destination and searches their alias
 }) => {
   await page.goto('/components/menus-and-toolbars/');
   const nav = page.getByRole('navigation', { name: 'Component sections' });
-  await expect(nav.getByRole('link', { name: 'Icon Toolbar', exact: true })).toBeVisible();
+  await expect(
+    nav.getByRole('link', { name: 'Icon Toolbar', exact: true }),
+  ).toBeVisible();
   const hrefs = await nav
     .locator('#catalog-nav-menus-toolbars a[data-component]')
     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
@@ -1017,9 +1019,9 @@ test('sidebar places button types in one flat list with distinct outline icons',
   await expect(list.locator('ul')).toHaveCount(0);
   await expect(links.first()).toHaveAttribute('aria-current', 'location');
   await expect(links.locator('svg[aria-hidden="true"]')).toHaveCount(4);
-  const icons = await links.locator('svg path').evaluateAll((paths) =>
-    paths.map((path) => path.getAttribute('d')),
-  );
+  const icons = await links
+    .locator('svg path')
+    .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')));
   expect(new Set(icons).size).toBe(4);
 
   const search = page.getByRole('searchbox', { name: 'Find a component' });
@@ -1128,9 +1130,7 @@ test('highlighted input demonstrates live expression highlighting', async ({
   );
 });
 
-test('record navigation updates the current position', async ({
-  page,
-}) => {
+test('record navigation updates the current position', async ({ page }) => {
   await page.goto('/components/layout/');
   const nav = page.locator('#example-record-navigation .rv-record-navigation');
   const previous = nav.getByRole('button', { name: 'Previous record' });
@@ -1265,7 +1265,9 @@ test('sidebar omits composition parts and redundant date field links', async ({
     await nav.getByRole('button', { name, exact: true }).click();
   }
   await expect(
-    nav.locator('a[data-component][href^="/components/dialogs-and-floating-surfaces/"]'),
+    nav.locator(
+      'a[data-component][href^="/components/dialogs-and-floating-surfaces/"]',
+    ),
   ).toHaveCount(0);
   await expect(
     nav.getByRole('link', { name: 'Tab Panel', exact: true }),
@@ -1289,7 +1291,9 @@ test('sidebar omits composition parts and redundant date field links', async ({
     'href',
     '/components/date-and-time-fields/#example-shared-date-time-editor-options',
   );
-  await page.getByRole('searchbox', { name: 'Find a component' }).fill('date & time picker');
+  await page
+    .getByRole('searchbox', { name: 'Find a component' })
+    .fill('date & time picker');
   await expect(
     dates.getByRole('link', { name: 'Date & Time Picker', exact: true }),
   ).toBeVisible();
@@ -1308,20 +1312,32 @@ test('sidebar example destinations exist and are not duplicated within a section
     if ((await toggle.getAttribute('aria-expanded')) === 'false')
       await toggle.click();
   }
-  const groups = await nav.locator('.catalog-component-group').evaluateAll((groups) =>
-    groups.map((group) => {
-      const links = [...group.querySelectorAll('a')];
-      return {
-        label: group.querySelector('.catalog-group-label')?.textContent,
-        count: Number(group.querySelector('.catalog-group-count')?.textContent),
-        directLinks: group.querySelectorAll('.catalog-group-entries > li > a').length,
-        totalLinks: links.length,
-        labels: links.map((link) => link.textContent?.trim().toLowerCase()),
-        icons: group.querySelectorAll('a svg[aria-hidden="true"]').length,
-      };
-    }),
-  );
-  for (const { label, count, directLinks, totalLinks, labels, icons } of groups) {
+  const groups = await nav
+    .locator('.catalog-component-group')
+    .evaluateAll((groups) =>
+      groups.map((group) => {
+        const links = [...group.querySelectorAll('a')];
+        return {
+          label: group.querySelector('.catalog-group-label')?.textContent,
+          count: Number(
+            group.querySelector('.catalog-group-count')?.textContent,
+          ),
+          directLinks: group.querySelectorAll('.catalog-group-entries > li > a')
+            .length,
+          totalLinks: links.length,
+          labels: links.map((link) => link.textContent?.trim().toLowerCase()),
+          icons: group.querySelectorAll('a svg[aria-hidden="true"]').length,
+        };
+      }),
+    );
+  for (const {
+    label,
+    count,
+    directLinks,
+    totalLinks,
+    labels,
+    icons,
+  } of groups) {
     expect(directLinks, label).toBe(totalLinks);
     expect(count, label).toBe(totalLinks);
     expect(icons, label).toBe(totalLinks);

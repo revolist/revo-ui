@@ -13,14 +13,24 @@ it('selects localized periods and updates controlled state', () => {
   ];
   const props = { value: 13, options, onChange, ariaLabel: 'Período' };
   let selector: ReturnType<typeof mountCalendarPeriodSelector<number>>;
-  act(() => { selector = mountCalendarPeriodSelector(host, props); });
-  expect(host.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Período');
+  act(() => {
+    selector = mountCalendarPeriodSelector(host, props);
+  });
+  expect(host.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
+    'Período',
+  );
   const buttons = host.querySelectorAll('button');
   expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
   act(() => buttons[0].click());
-  expect(onChange).toHaveBeenCalledWith(4, expect.anything(), expect.anything());
+  expect(onChange).toHaveBeenCalledWith(
+    4,
+    expect.anything(),
+    expect.anything(),
+  );
   act(() => selector.update({ ...props, value: 4 }));
-  expect(host.querySelectorAll('button')[0].getAttribute('aria-pressed')).toBe('true');
+  expect(host.querySelectorAll('button')[0].getAttribute('aria-pressed')).toBe(
+    'true',
+  );
   act(() => selector.destroy());
   expect(host.childElementCount).toBe(0);
   host.remove();

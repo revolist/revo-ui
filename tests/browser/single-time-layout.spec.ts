@@ -20,7 +20,10 @@ for (const theme of ['light', 'dark'])
       await example
         .getByRole('button', { name: 'Choose date', exact: true })
         .click();
-      await popup.screenshot({ path: info.outputPath('single-time-popup.png'), animations: 'disabled' });
+      await popup.screenshot({
+        path: info.outputPath('single-time-popup.png'),
+        animations: 'disabled',
+      });
       const popup = page.locator('.rv-editor-popup');
       const time = popup.getByLabel('Time', { exact: true });
       await expect(time).toBeVisible();

@@ -1,17 +1,34 @@
 import { chooseOption } from './choose-option';
 import { test, expect } from './gallery-test';
 
-test.use({ gallerySections: ['field-configurators', 'multi-selects-autocomplete'] });
+test.use({
+  gallerySections: ['field-configurators', 'multi-selects-autocomplete'],
+});
 
-test('remove actions remove their items without opening the dropdown', async ({ page }, testInfo) => {
+test('remove actions remove their items without opening the dropdown', async ({
+  page,
+}, testInfo) => {
   await page.goto(process.env.UI_REMOVE_GALLERY_URL ?? '/');
-  const field = page.getByRole('button', { name: 'Remove sample Fields Country', exact: true });
+  const field = page.getByRole('button', {
+    name: 'Remove sample Fields Country',
+    exact: true,
+  });
   const tag = page.getByRole('button', { name: 'Remove Table', exact: true });
-  const multi = page.getByRole('combobox', { name: 'Multiple views', exact: true });
+  const multi = page.getByRole('combobox', {
+    name: 'Multiple views',
+    exact: true,
+  });
   for (const theme of ['light', 'dark']) {
-    await chooseOption(page.getByRole('button', { name: 'Theme', exact: true }), theme === 'light' ? 'Light' : 'Dark');
-    await page.getByRole('heading', { name: 'Multiple selection', exact: true }).hover();
-    await tag.locator('..').screenshot({ path: testInfo.outputPath(`multiple-selection-remove-${theme}.png`) });
+    await chooseOption(
+      page.getByRole('button', { name: 'Theme', exact: true }),
+      theme === 'light' ? 'Light' : 'Dark',
+    );
+    await page
+      .getByRole('heading', { name: 'Multiple selection', exact: true })
+      .hover();
+    await tag.locator('..').screenshot({
+      path: testInfo.outputPath(`multiple-selection-remove-${theme}.png`),
+    });
   }
   await tag.click();
   await expect(tag).toHaveCount(0);

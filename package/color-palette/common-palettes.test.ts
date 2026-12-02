@@ -12,9 +12,12 @@ const colorLiteral =
 
 describe('shared color primitives', () => {
   it('preserves the legacy hex color names and values', () => {
-    const legacy = Object.entries(commonColors).filter(([key]) => key.startsWith('legacy_hex_'));
+    const legacy = Object.entries(commonColors).filter(([key]) =>
+      key.startsWith('legacy_hex_'),
+    );
     expect(legacy).toHaveLength(148);
-    for (const [key, value] of legacy) expect(value).toBe(`#${key.slice('legacy_hex_'.length)}`);
+    for (const [key, value] of legacy)
+      expect(value).toBe(`#${key.slice('legacy_hex_'.length)}`);
   });
 
   it('defines each exact primitive string once', () => {

@@ -4,7 +4,10 @@ test.use({ gallerySections: ['pagination'] });
 
 test('pagination supports keyboard navigation', async ({ page }) => {
   await page.goto('/#components');
-  const simple = page.getByRole('navigation', { name: 'Simple page numbers', exact: true });
+  const simple = page.getByRole('navigation', {
+    name: 'Simple page numbers',
+    exact: true,
+  });
   const pageFour = simple.getByRole('button', { name: '4', exact: true });
   await expect(simple.locator('[aria-current="page"]')).toHaveText('1');
   await pageFour.focus();

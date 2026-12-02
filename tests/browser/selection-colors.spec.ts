@@ -38,7 +38,9 @@ for (const theme of ['light', 'dark']) {
     });
     await expect(bubble).toHaveCSS('background-color', expectedBubble);
     await expect(bubble).toHaveCSS('color', 'rgb(255, 255, 255)');
-    await page.locator('#tabs-and-lists').screenshot({ path: info.outputPath(`selection-${theme}.png`) });
+    await page
+      .locator('#tabs-and-lists')
+      .screenshot({ path: info.outputPath(`selection-${theme}.png`) });
     // A shared token override must also reach components that used local mixes.
     await page
       .locator('.catalog')

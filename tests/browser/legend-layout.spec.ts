@@ -14,7 +14,9 @@ test('legend uses the full specimen width and wraps only when items no longer fi
       parent.style.boxSizing = 'content-box';
       parent.style.padding = '0';
       const bounds = root.getBoundingClientRect();
-      const items = Array.from(root.querySelectorAll<HTMLElement>('[role="listitem"]'));
+      const items = Array.from(
+        root.querySelectorAll<HTMLElement>('[role="listitem"]'),
+      );
       const boxes = items.map((item) => item.getBoundingClientRect());
       const labels = items.map((item) => {
         const label = item.querySelector<HTMLElement>('.rv-legend__label')!;
@@ -25,7 +27,9 @@ test('legend uses the full specimen width and wraps only when items no longer fi
       return {
         width: bounds.width,
         rows: new Set(boxes.map((box) => Math.round(box.y))).size,
-        contained: boxes.every((box) => box.left >= bounds.left - 1 && box.right <= bounds.right + 1),
+        contained: boxes.every(
+          (box) => box.left >= bounds.left - 1 && box.right <= bounds.right + 1,
+        ),
         labels,
       };
     }, width);
@@ -43,9 +47,12 @@ test('legend uses the full specimen width and wraps only when items no longer fi
   expect(narrow.labels).toEqual([1, 1, 1, 1]);
 
   // Long labels may wrap inside an item, but must not overflow the host.
-  await legend.locator('.rv-legend__label').first().evaluate((label) => {
-    label.textContent = 'A very long legend label with extra detail';
-  });
+  await legend
+    .locator('.rv-legend__label')
+    .first()
+    .evaluate((label) => {
+      label.textContent = 'A very long legend label with extra detail';
+    });
   const long = await geometry(100);
   expect(long.contained).toBe(true);
   expect(long.labels[0]).toBeGreaterThan(1);

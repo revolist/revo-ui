@@ -13,8 +13,5 @@
   "endOfLine": "lf",
   "proseWrap": "preserve",
   "singleAttributePerLine": false,
-  "plugins": [
-    "prettier-plugin-astro",
-    "prettier-plugin-svelte"
-  ]
+  "plugins": ["prettier-plugin-astro", "prettier-plugin-svelte"]
 }

@@ -10,7 +10,11 @@ describe('native number stepper', () => {
     input.value = '1';
     const onInput = vi.fn();
     input.addEventListener('input', onInput);
-    const stepper = createNumberStepperElement({ input, decreaseLabel: 'Diminuer', increaseLabel: 'Augmenter' });
+    const stepper = createNumberStepperElement({
+      input,
+      decreaseLabel: 'Diminuer',
+      increaseLabel: 'Augmenter',
+    });
     expect(stepper.element.querySelector('input')).toBe(input);
     expect(stepper.increase.getAttribute('aria-label')).toBe('Augmenter');
     stepper.increase.click();
@@ -26,7 +30,11 @@ describe('native number stepper', () => {
     input.type = 'number';
     input.step = '0.1';
     input.value = '0.2';
-    const stepper = createNumberStepperElement({ input, decreaseLabel: 'Decrease', increaseLabel: 'Increase' });
+    const stepper = createNumberStepperElement({
+      input,
+      decreaseLabel: 'Decrease',
+      increaseLabel: 'Increase',
+    });
     stepper.increase.click();
     expect(input.value).toBe('0.3');
   });
@@ -36,7 +44,11 @@ describe('native number stepper', () => {
     input.min = '0.5';
     input.step = '1';
     input.value = '0.5';
-    const stepper = createNumberStepperElement({ input, decreaseLabel: 'Decrease', increaseLabel: 'Increase' });
+    const stepper = createNumberStepperElement({
+      input,
+      decreaseLabel: 'Decrease',
+      increaseLabel: 'Increase',
+    });
     stepper.increase.click();
     expect(input.value).toBe('1.5');
   });
@@ -48,7 +60,11 @@ it('preserves fractional bounds when stepping with any precision', () => {
   input.step = 'any';
   input.max = '0.5';
   input.value = '0';
-  const stepper = createNumberStepperElement({ input, decreaseLabel: 'Decrease', increaseLabel: 'Increase' });
+  const stepper = createNumberStepperElement({
+    input,
+    decreaseLabel: 'Decrease',
+    increaseLabel: 'Increase',
+  });
   stepper.increase.click();
   expect(input.valueAsNumber).toBe(0.5);
   expect(input.validity.rangeOverflow).toBe(false);

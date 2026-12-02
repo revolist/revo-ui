@@ -6,9 +6,14 @@ describe('framework content lifecycle', () => {
   it('does not republish unchanged content without a scope', () => {
     const host = document.createElement('div');
     const published: UiContentTarget<string>[][] = [];
-    const mount = createFrameworkMount<string>(host, (next) => published.push(next));
+    const mount = createFrameworkMount<string>(host, (next) =>
+      published.push(next),
+    );
     const Component = ({ children }: any) => h('div', null, children);
-    const update = () => mount.render(Component, {}, (_props, content) => ({ children: content('unchanged') }));
+    const update = () =>
+      mount.render(Component, {}, (_props, content) => ({
+        children: content('unchanged'),
+      }));
     update();
     update();
     expect(published).toHaveLength(1);

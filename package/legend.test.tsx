@@ -8,11 +8,22 @@ afterEach(() => {
 });
 
 it('renders line markers with the host renderer', () => {
-  const h = (tag: string, props: Record<string, any>, children?: any) => ({ tag, props, children });
-  const node = renderLegend(h, { label: 'Series', items: [{ id: 'current', label: 'Current', color: '#00a18c', marker: 'line' }] });
+  const h = (tag: string, props: Record<string, any>, children?: any) => ({
+    tag,
+    props,
+    children,
+  });
+  const node = renderLegend(h, {
+    label: 'Series',
+    items: [
+      { id: 'current', label: 'Current', color: '#00a18c', marker: 'line' },
+    ],
+  });
   expect(node.props['aria-label']).toBe('Series');
   expect(node.children[0].children[0].props['data-marker']).toBe('line');
-  expect(node.children[0].props.style['--rv-legend-marker-color']).toBe('#00a18c');
+  expect(node.children[0].props.style['--rv-legend-marker-color']).toBe(
+    '#00a18c',
+  );
 });
 
 it('renders labelled keys with decorative markers', () => {

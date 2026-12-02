@@ -58,7 +58,10 @@ for (const width of [1280, 390])
       ).toHaveValue('10:00');
       await expect(trigger).toBeFocused();
       await trigger.click();
-      await popup.screenshot({ path: info.outputPath('compact-time.png'), animations: 'disabled' });
+      await popup.screenshot({
+        path: info.outputPath('compact-time.png'),
+        animations: 'disabled',
+      });
       await popup.getByRole('button', { name: 'Clear', exact: true }).click();
       await expect(
         page.getByRole('textbox', { name: 'Time field', exact: true }),

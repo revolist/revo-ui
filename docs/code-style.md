@@ -60,15 +60,15 @@ The example is illustrative, not a public Revo UI API.
 
 ESLint reports these as warnings for hand-written JS/TS and JSX/TSX:
 
-| Rule | Review threshold |
-| --- | ---: |
-| Lines per file | 350 |
-| Lines per function | 60 |
-| Statements per function | 25 |
-| Function parameters | 5 |
-| Cyclomatic complexity (modified, one branch per switch) | 12 |
-| Nested blocks | 3 |
-| Nested callbacks | 3 |
+| Rule                                                    | Review threshold |
+| ------------------------------------------------------- | ---------------: |
+| Lines per file                                          |              350 |
+| Lines per function                                      |               60 |
+| Statements per function                                 |               25 |
+| Function parameters                                     |                5 |
+| Cyclomatic complexity (modified, one branch per switch) |               12 |
+| Nested blocks                                           |                3 |
+| Nested callbacks                                        |                3 |
 
 Line counts exclude blank lines and comment-only lines. Other warnings cover
 braces, nested and redundant ternaries, avoidable else blocks, multiple

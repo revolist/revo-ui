@@ -36,8 +36,13 @@ test('editable dialog composition supports standard actions, custom slots and lo
     form.getByRole('button', { name: 'Save', exact: true }),
   ).toBeDisabled();
   for (const theme of ['light', 'dark']) {
-    await chooseOption(page.getByRole('button', { name: 'Theme', exact: true }), theme === 'light' ? 'Light' : 'Dark');
-    await form.screenshot({ path: info.outputPath(`shared-dialog-${theme}.png`) });
+    await chooseOption(
+      page.getByRole('button', { name: 'Theme', exact: true }),
+      theme === 'light' ? 'Light' : 'Dark',
+    );
+    await form.screenshot({
+      path: info.outputPath(`shared-dialog-${theme}.png`),
+    });
   }
   await page.setViewportSize({ width: 390, height: 900 });
   expect(
@@ -54,9 +59,7 @@ test('editable dialog composition supports standard actions, custom slots and lo
   );
 });
 
-test('dialog close remains keyboard accessible', async ({
-  page,
-}) => {
+test('dialog close remains keyboard accessible', async ({ page }) => {
   await page.goto('/#dialogs-and-floating-surfaces');
   await page.getByRole('button', { name: 'Open dialog', exact: true }).click();
   const dialog = page.getByRole('dialog', {

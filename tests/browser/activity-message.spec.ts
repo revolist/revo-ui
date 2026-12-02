@@ -24,7 +24,9 @@ test('activity messages remain readable across themes and viewports', async ({
           (element) => element.scrollWidth - element.clientWidth,
         ),
       ).toBeLessThanOrEqual(1);
-      await message.screenshot({ path: info.outputPath(`activity-message-${width}-${theme}.png`) });
+      await message.screenshot({
+        path: info.outputPath(`activity-message-${width}-${theme}.png`),
+      });
     }
   }
 });

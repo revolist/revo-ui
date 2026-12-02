@@ -7,5 +7,8 @@ export function createCheckboxElement(
   document: Document,
   attributes: SharedCheckboxAttributes = {},
 ): HTMLInputElement {
-  return createPreactElement<HTMLInputElement>(document, renderCheckbox(h, attributes));
+  return createPreactElement<HTMLInputElement>(
+    document,
+    renderCheckbox(h, attributes),
+  );
 }
