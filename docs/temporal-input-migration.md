@@ -1,6 +1,12 @@
 # Migrate native date and time inputs
 
-For keyboard-first date entry, use [DateInput](api/DateInput.md). It edits a date in month, day, and year segments and submits an ISO date. The new segmented control takes `value` or `defaultValue` and emits `onValueChange`. The legacy native `DateInput`, `TimeInput`, and `DateTimeInput` wrappers have been removed. Use `DateTimeField` with `kind="date"`, `kind="time"`, or `kind="datetime"` for editable fields with the shared picker. The field uses text entry and emits the updated value through `onValueChange`.
+Use [DateInput](api/DateInput.md) for segmented keyboard entry of month, day
+and year. It takes `value` or `defaultValue` and emits an ISO date through
+`onValueChange`.
+
+The legacy native `DateInput`, `TimeInput` and `DateTimeInput` wrappers were
+removed. For text entry with a picker, use `DateTimeField` with `kind="date"`,
+`kind="time"` or `kind="datetime"` and listen to `onValueChange`.
 
 ```tsx
 import { useState } from 'react';

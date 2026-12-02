@@ -1,12 +1,14 @@
 # SvelteKit and Revo UI
 
-Load page data on the server and render the interactive control directly in the page. SvelteKit SSR stays enabled; Revo UI's adapter handles browser mounting.
+Load page data on the server and use the Revo UI control in the page.
+SvelteKit SSR stays enabled; the adapter mounts the control in the browser.
 
 [Open the complete starter](https://github.com/revolist/revo-ui/tree/main/examples/ssr/sveltekit).
 
 ## Run the starter
 
-Use Node.js 24.15 or newer and pnpm 11. This starter previews the named Svelte components from this checkout. Build the public package from the cloned `revo-ui` repository before running this starter:
+Use Node.js 24.15 or newer and pnpm 11. The starter previews named Svelte components. Build the public package from
+the repository root first:
 
 ```sh
 pnpm install --frozen-lockfile

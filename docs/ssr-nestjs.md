@@ -1,6 +1,7 @@
 # NestJS and Revo UI
 
-Use NestJS to render the page with Handlebars, then mount one Revo UI button in the browser. This example has no frontend framework and no API to configure.
+Render the page with NestJS and Handlebars, then mount a Revo UI button in
+the browser. No frontend framework or API setup is needed.
 
 [Open the complete starter](https://github.com/revolist/revo-ui/tree/main/examples/ssr/nestjs/). It uses NestJS 11, TypeScript 6 and `@revolist/ui`.
 
@@ -15,7 +16,8 @@ pnpm build
 pnpm start
 ```
 
-Open `http://127.0.0.1:3000`. Click **Save 0** to see **Save 1**. Reloading starts a new counter. Nothing is persisted or sent to the server.
+Open `http://127.0.0.1:3000`. Click Save 0 to see Save 1. Reloading resets the
+counter; nothing is persisted or sent to the server.
 
 ## Understand the files
 

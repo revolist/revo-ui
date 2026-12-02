@@ -1,6 +1,7 @@
 # Nuxt and Revo UI
 
-Keep Nuxt server rendering enabled. Render page text with Vue and let Revo UI mount its interactive control in the browser. No `ClientOnly` wrapper or application mounted flag is needed.
+Keep Nuxt SSR enabled. Vue renders the page and Revo UI mounts its interactive
+control in the browser. No `ClientOnly` wrapper or mounted flag is needed.
 
 [Open the complete starter](https://github.com/revolist/revo-ui/tree/main/examples/ssr/nuxt).
 

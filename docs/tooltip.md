@@ -1,6 +1,8 @@
 # Tooltips
 
-Tooltips add short, non-interactive descriptions to a focusable trigger. Revo UI shares one tooltip engine across Preact, React, Vue, Angular, Svelte, vanilla JavaScript, and the browser/CDN build. It handles ownership, timing, keyboard dismissal, placement, and cleanup consistently.
+Tooltips provide non-interactive descriptions for focusable triggers. Preact,
+React, Vue, Angular, Svelte, vanilla JavaScript and CDN builds share the same
+engine for timing, ownership, keyboard dismissal, placement and cleanup.
 
 [Try the live examples](https://ui.rv-grid.com/components/tooltip/) · [Tooltip props](api/Tooltip.md) · [Controlled surface props](api/ControlTooltip.md)
 

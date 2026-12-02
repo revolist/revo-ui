@@ -1,6 +1,7 @@
 # Next.js App Router and Revo UI
 
-Import `SvgButton` directly in the page and keep its count state there. The server layout loads CSS and enables request-time rendering.
+Import `SvgButton` in the page and keep the counter state there. The server
+layout loads CSS and enables request-time rendering.
 
 ## Run the example
 
@@ -16,7 +17,8 @@ pnpm start
 
 Open `http://localhost:3000`. The heading is present in the initial server HTML. Click **Save 0** and it becomes **Save 1**. Reloading resets local state. For development, use `pnpm dev`.
 
-The starter explicitly uses Next.js's supported Webpack build (`next build --webpack`). This avoids resolving the component barrel's unused optional PDF dependency. Webpack builds this button-only example without installing PDF.js. The server layout's `force-dynamic` setting makes this a request-time SSR example.
+The starter uses `next build --webpack` to avoid resolving the unused optional
+PDF.js dependency. The layout uses `force-dynamic` for request-time rendering.
 
 ## Files to read
 
