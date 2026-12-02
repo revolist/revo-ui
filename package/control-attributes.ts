@@ -10,15 +10,13 @@ export function controlClassName(...values: unknown[]): string {
       ? value.value
       : value,
   );
-  const classes = values.flatMap((value) =>
-    typeof value === 'string'
-      ? value.split(/\s+/)
-      : value && typeof value === 'object'
-        ? Object.entries(value)
-            .filter(([, enabled]) => enabled)
-            .map(([name]) => name)
-        : [],
-  );
+  const classes = values.flatMap((value) => {
+    if (typeof value === 'string') return value.split(/\s+/);
+    if (!value || typeof value !== 'object') return [];
+    return Object.entries(value)
+      .filter(([, enabled]) => enabled)
+      .map(([name]) => name);
+  });
   return [...new Set(classes.filter(Boolean))].join(' ');
 }
 export function controlAttributes(
@@ -46,22 +44,13 @@ export function controlAttributes(
     };
   }
   const inputType = tag === 'input' ? (attributes.type ?? 'text') : undefined;
-  const base =
-    tag === 'button'
-      ? unstyled
-        ? ''
-        : 'rv-btn'
-      : tag === 'summary'
-        ? 'rv-disclosure-summary'
-        : inputType === 'checkbox'
-          ? 'rv-checkbox'
-          : inputType === 'radio'
-            ? 'rv-radio'
-            : inputType === 'range'
-              ? 'rv-native-slider'
-              : inputType === 'hidden'
-                ? ''
-                : 'rv-control';
+  let base = 'rv-control';
+  if (tag === 'button') base = unstyled ? '' : 'rv-btn';
+  else if (tag === 'summary') base = 'rv-disclosure-summary';
+  else if (inputType === 'checkbox') base = 'rv-checkbox';
+  else if (inputType === 'radio') base = 'rv-radio';
+  else if (inputType === 'range') base = 'rv-native-slider';
+  else if (inputType === 'hidden') base = '';
   return {
     ...(tag === 'button' ? { type: 'button' } : {}),
     ...rest,

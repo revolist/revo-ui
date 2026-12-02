@@ -24,24 +24,22 @@ function getEffectivePopupZoom(popup: HTMLElement, view: Window) {
 }
 
 /**
- * Converts viewport coordinates into the coordinate space used by the popup's
- * actual CSS containing block. A custom portal is only a DOM mount point: when
- * it is statically positioned, an ancestor (or the initial containing block)
- * still owns `top` and `left` for the absolutely positioned popup.
+ * Convert viewport coordinates to the popup's CSS containing block. A static
+ * portal only mounts the element; an ancestor may own its top/left offsets.
  */
 export function getPopupCoordinates(
   popup: HTMLElement,
   viewportTop: number,
   viewportLeft: number,
 ) {
-  const ownerWindow = popup.ownerDocument.defaultView;
-  if (!ownerWindow) {
+  const view = popup.ownerDocument.defaultView;
+  if (!view) {
     return { top: viewportTop, left: viewportLeft, scaleX: 1, scaleY: 1 };
   }
-  if (ownerWindow.getComputedStyle(popup).position === 'fixed') {
+  if (view.getComputedStyle(popup).position === 'fixed') {
     // Painted viewport rectangles include inherited CSS zoom. Fixed-position
     // offsets and dimensions still use the popup's unzoomed CSS coordinates.
-    const scale = getEffectivePopupZoom(popup, ownerWindow);
+    const scale = getEffectivePopupZoom(popup, view);
     return {
       top: viewportTop / scale,
       left: viewportLeft / scale,
@@ -57,10 +55,10 @@ export function getPopupCoordinates(
     offsetParent === document.body ||
     offsetParent === document.documentElement
   ) {
-    const scale = getEffectivePopupZoom(popup, ownerWindow);
+    const scale = getEffectivePopupZoom(popup, view);
     return {
-      top: (viewportTop + ownerWindow.scrollY) / scale,
-      left: (viewportLeft + ownerWindow.scrollX) / scale,
+      top: (viewportTop + view.scrollY) / scale,
+      left: (viewportLeft + view.scrollX) / scale,
       scaleX: scale,
       scaleY: scale,
     };

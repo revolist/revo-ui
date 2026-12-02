@@ -1,7 +1,6 @@
 /** @jsxImportSource preact */
 import type { ClassPreset } from '../presets/types';
 import { Summary as UiSummary } from '../native-control';
-
 import { h, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { useControlTooltip } from '../core/tooltip';

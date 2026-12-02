@@ -10,19 +10,17 @@ const cache = new Map<string, readonly HtmlRenderNode[]>();
 export function htmlRenderNodes(html: string): readonly HtmlRenderNode[] {
   const cached = cache.get(html);
   if (cached) return cached;
-  const convert = (node: Node): HtmlRenderNode =>
-    node.nodeType === 3
-      ? { text: node.textContent ?? '' }
-      : {
-          tag: (node as Element).localName,
-          attrs: Object.fromEntries(
-            [...(node as Element).attributes].map((attr) => [
-              attr.name,
-              attr.value,
-            ]),
-          ),
-          children: [...node.childNodes].map(convert),
-        };
+  const convert = (node: Node): HtmlRenderNode => {
+    if (node.nodeType === 3) return { text: node.textContent ?? '' };
+    const element = node as Element;
+    return {
+      tag: element.localName,
+      attrs: Object.fromEntries(
+        [...element.attributes].map((attr) => [attr.name, attr.value]),
+      ),
+      children: [...node.childNodes].map(convert),
+    };
+  };
   const result = [...richTextFragment(html).childNodes].map(convert);
   if (html.length <= 50000) {
     if (cache.size >= 100) cache.delete(cache.keys().next().value!);

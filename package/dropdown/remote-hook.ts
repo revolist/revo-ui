@@ -4,14 +4,14 @@ import {
   defaultDropdownRemoteText,
   type RemoteDropdownState,
 } from './remote';
-import type { DropdownProps } from './dropdown.types';
+import type { DropdownOption, DropdownProps } from './dropdown.types';
 
 export function useRemoteDropdown<T>(
   props: Pick<
     DropdownProps<T>,
     'dataSource' | 'dataContext' | 'remoteText' | 'value' | 'disabled'
   > & {
-    source: import('./dropdown.types').DropdownOption<T>[];
+    source: DropdownOption<T>[];
     open: boolean;
     initialQuery: string;
   },

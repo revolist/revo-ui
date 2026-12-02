@@ -30,9 +30,11 @@ export function useAutoDismiss(
       ) {
         clearTimeout(entry.timer);
         timers.current.delete(id);
-        setExiting(
-          (current) => new Set([...current].filter((value) => value !== id)),
-        );
+        setExiting((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        });
       }
     }
     if (!onDismiss || duration <= 0) return;

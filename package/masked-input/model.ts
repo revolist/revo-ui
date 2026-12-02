@@ -50,11 +50,9 @@ export function acceptsMaskToken(
   token: '0' | 'A' | '*',
   character: string,
 ): boolean {
-  return token === '0'
-    ? /^[0-9]$/.test(character)
-    : token === 'A'
-      ? /^[A-Za-z]$/.test(character)
-      : /^[A-Za-z0-9]$/.test(character);
+  if (token === '0') return /^[0-9]$/.test(character);
+  if (token === 'A') return /^[A-Za-z]$/.test(character);
+  return /^[A-Za-z0-9]$/.test(character);
 }
 
 function match(input: string[], parts: MaskPart[]) {
@@ -137,9 +135,6 @@ export function formatMaskedValue(
   options: MaskedInputOptions,
 ): string {
   const parsed = parseMaskedInput(value, options);
-  return parsed.valid
-    ? (parsed.formatted ?? '')
-    : value == null
-      ? ''
-      : String(value);
+  if (parsed.valid) return parsed.formatted ?? '';
+  return value == null ? '' : String(value);
 }
