@@ -1,6 +1,7 @@
 # Assistant result components
 
-Import from `@revolist/ui/ai` or `@revolist/ui/preact`. React and Vue export the same component names through their adapters; Angular/Svelte can use the shared component catalog.
+Import from `@revolist/ui/ai` or `@revolist/ui/preact`. React and Vue have
+matching exports; Angular and Svelte can use the component catalog.
 
 - `AiResultTable` (`table.tsx`): labeled scalar rows with semantic column headers, a caption, empty state and horizontal scrolling.
 - `AiResultMetrics` (`metrics.tsx`): labeled metric cards for totals.
@@ -17,7 +18,11 @@ const presentation: AiResultContent = {
 };
 ```
 
-An action supplies `AiActionResult.presentation`; the adapter forwards it as `AiAssistantMountState.result`. This explicitly disclosed presentation takes priority over legacy `details`. Raw action `data` is never automatically rendered or sent to a model. The local transcript clones bounded results (16 KiB each) and retains the existing whole-turn budget. Standalone components receive their result directly.
+The adapter forwards `AiActionResult.presentation` to
+`AiAssistantMountState.result`. It takes precedence over legacy `details`.
+Raw action `data` is never automatically rendered or sent to a model. The local
+transcript clones results up to 16 KiB each, subject to the whole-turn budget.
+Standalone components receive results directly.
 
 Hosts may supply `renderTable` on `mountAiAssistant` or `AiResultView` to use a
 specialized table component. This is trusted application configuration, separate
@@ -25,4 +30,7 @@ from result data. The Pro assistant uses a read-only compact RevoGrid with cappe
 column widths and a bounded scroll viewport; standalone UI uses the semantic
 table without a grid dependency.
 
-To add a renderer, create its component and discriminated data type here, add the case to `AiResultView`, export it through the AI/Preact entrypoints and framework catalog/adapters, then add renderer and affected-consumer coverage. Domain actions supply labels and scalar values; UI components never import product packages or infer domain types from JSON.
+For a new renderer, define the component and its discriminated data type here.
+Register it in `AiResultView` and the AI/Preact exports and framework catalog;
+regenerate adapters and test affected consumers. Domain actions supply labels
+and scalar values. UI does not import products or infer domain types from JSON.

@@ -1,6 +1,7 @@
 # @revolist/ui-dates
 
-Private, framework-independent generic date, time, and duration input utilities shared across RevoGrid products. This package is workspace-only; it is not published or separately installable. Products bundle the code and declarations they need.
+Private workspace utilities for dates, times and duration inputs. Products
+bundle their code and declarations; this package is not published separately.
 
 ```ts
 import { parseIsoDate, formatIsoDate } from '@revolist/ui-dates';

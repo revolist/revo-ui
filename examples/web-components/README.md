@@ -1,7 +1,7 @@
 # Revo UI Web Component example
 
-Run Revo UI controls through the example `<revo-ui>` custom element using the
-published MIT-licensed npm package.
+Use the example `<revo-ui>` custom element with the published MIT-licensed
+Revo UI package.
 
 ## Run
 
@@ -52,8 +52,7 @@ when disconnected and mounts it again when reconnected. Properties assigned
 before custom-element registration are preserved during upgrade.
 Unknown component names emit a bubbling `ui-error` event.
 
-This is an integration example maintained in this repository. It uses the
-published `@revolist/ui/framework` API and shares the root MIT license.
+This example uses the public `@revolist/ui/framework` API and the root MIT license.
 
 [Component documentation](https://ui.rv-grid.com/) ·
 [Adapter source](src/revo-ui-element.ts)

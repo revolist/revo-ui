@@ -1,6 +1,7 @@
 # Shared calendar
 
-Shared calendar controls use the product's standard blue selection, ISO civil-date values and Preact/native controls. This is an additive shared API, not a React DayPicker compatibility layer.
+Calendar controls use ISO civil dates, shared selection styles and native/Preact
+rendering. The API is independent of React DayPicker.
 
 ## Supported compositions
 
@@ -20,7 +21,12 @@ Shared calendar controls use the product's standard blue selection, ISO civil-da
 | Hijri                     | `calendarSystem="islamic-umalqura"`, e.g. `locale="ar-SA"`; distinct from Persian                                    |
 | Today in a timezone       | `timeZone` with an optional `referenceInstant`, or explicit `referenceDate`                                          |
 
-Range `min` / `max` measure nights (difference between endpoints), not inclusive date count. `excludeDisabled` rejects an interval through unavailable dates and restarts its pending anchor at the clicked endpoint. Controlled range state may contain `{ from }` while awaiting the end date. Required single selection cannot be cleared by clicking itself; multiple selection can be built up to its minimum but cannot be removed below it. Presets commit complete supplied selections atomically. Selection callbacks can provide additional error presentation via `onInvalidSelection`.
+Range `min` and `max` count nights, not inclusive dates. `excludeDisabled`
+rejects a range through unavailable dates and starts a new anchor at the clicked
+end. A pending range may contain only `{ from }`. Required single selections
+cannot be cleared by clicking them. Multiple selections can grow to their
+minimum count, but cannot shrink below it. Presets commit complete selections
+at once. Use `onInvalidSelection` for additional error feedback.
 
 While choosing a range end, candidates blocked by `min`, `max`, or `excludeDisabled` receive a red preview and the translated `invalidSelection` explanation. Keyboard focus uses the same preview. A rejected click keeps the existing selection policy, and moving to a valid date or leaving the preview clears the feedback. Custom `validateSelection` callbacks retain their commit-time behavior; their returned messages appear when a click is rejected. The low-level `Calendar` exposes optional `previewInvalid` and `previewDescription` properties for controlled consumers.
 
