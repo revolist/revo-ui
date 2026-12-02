@@ -141,6 +141,10 @@
       padding-inline: 0;
     }
   }
+  .rv-configurator-available-fields > .rv-configurator-summary .rv-disclosure-summary__label {
+    display: inline-flex;
+    align-items: center;
+  }
   .rv-configurator-field-count {
     margin-inline-start: 8px;
     color: var(--rv-configurator-muted, var(--rv-ui-field-muted));
