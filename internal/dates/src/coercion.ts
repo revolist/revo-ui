@@ -11,12 +11,12 @@ export function coerceValidDate(
     return;
   }
   try {
-    const date =
-      value instanceof Date
-        ? cloneDate
-          ? new Date(value.getTime())
-          : value
-        : new Date(value as string | number);
+    let date: Date;
+    if (value instanceof Date) {
+      date = cloneDate ? new Date(value.getTime()) : value;
+    } else {
+      date = new Date(value);
+    }
     return Number.isNaN(date.getTime()) ? undefined : date;
   } catch {
     return;

@@ -17,12 +17,11 @@ export function boundAiPromptHistory(items: readonly string[]): string[] {
     .map((item) => item.trim())
     .filter((item, index, values) => !index || item !== values[index - 1]);
   const result: string[] = [];
-  for (let index = valid.length - 1; index >= 0; index--)
-    if (
-      new TextEncoder().encode(JSON.stringify([valid[index], ...result]))
-        .byteLength <= 8192
-    )
-      result.unshift(valid[index]);
+  for (let index = valid.length - 1; index >= 0; index--) {
+    const item = valid[index];
+    const bytes = new TextEncoder().encode(JSON.stringify([item, ...result]));
+    if (bytes.byteLength <= 8192) result.unshift(item);
+  }
   return result;
 }
 

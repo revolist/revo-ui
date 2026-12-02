@@ -10,7 +10,7 @@ export function encodeDelimitedCell(
   beforeEncode?: (serialized: string, quoted: boolean) => void,
 ) {
   const serialized = stringifyCellValue(value);
-  if (typeof serialized === 'undefined') {
+  if (serialized === undefined) {
     return '';
   }
 
@@ -23,15 +23,11 @@ export function encodeDelimitedCell(
     serialized.includes(DOUBLE_QUOTE);
 
   beforeEncode?.(serialized, mustQuote);
-  if (!mustQuote) {
-    return serialized;
-  }
-
-  return `"${serialized.replace(/"/g, '""')}"`;
+  return mustQuote ? `"${serialized.replace(/"/g, '""')}"` : serialized;
 }
 
 function stringifyCellValue(value: unknown): string | undefined {
-  if (typeof value === 'undefined') {
+  if (value === undefined) {
     return undefined;
   }
   if (typeof value === 'string') {

@@ -15,15 +15,21 @@ export function formatUtcCalendarTickLabel(
     unit === 'month' ||
     unit === 'quarter' ||
     unit === 'year';
-  const text =
-    unit === 'year'
-      ? String(date.getUTCFullYear())
-      : unit === 'quarter'
-        ? `${date.getUTCFullYear()} Q${Math.floor(date.getUTCMonth() / 3) + 1}`
-        : unit === 'month'
-          ? formatIsoDate(date).slice(0, 7)
-          : dateOnly
-            ? formatIsoDate(date)
-            : formatIsoDateTime(date).replace('T', ' ').replace('.000Z', 'Z');
+  let text: string;
+  switch (unit) {
+    case 'year':
+      text = String(date.getUTCFullYear());
+      break;
+    case 'quarter':
+      text = `${date.getUTCFullYear()} Q${Math.floor(date.getUTCMonth() / 3) + 1}`;
+      break;
+    case 'month':
+      text = formatIsoDate(date).slice(0, 7);
+      break;
+    default:
+      text = dateOnly
+        ? formatIsoDate(date)
+        : formatIsoDateTime(date).replace('T', ' ').replace('.000Z', 'Z');
+  }
   return { text, dateOnly };
 }

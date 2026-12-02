@@ -14,7 +14,11 @@ export function chartGeometry(data: readonly DistributionChartDatum[]) {
 
 type ChartPoint = { readonly x: number; readonly y: number };
 
-function nextPoint(point: ChartPoint, interpolation: 'linear' | 'step' | 'smooth', from?: ChartPoint) {
+function nextPoint(
+  point: ChartPoint,
+  interpolation: 'linear' | 'step' | 'smooth',
+  from?: ChartPoint,
+) {
   if (interpolation === 'smooth' && from) {
     const midpoint = (from.x + point.x) / 2;
     return `C ${midpoint} ${from.y}, ${midpoint} ${point.y}, ${point.x} ${point.y}`;

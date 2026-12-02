@@ -11,9 +11,7 @@ export function getCalendarViews(
 ): readonly CalendarView[] {
   if (!props.views)
     return props.enableYearView === false ? ['month'] : ['month', 'year'];
-  const views = props.views.filter(
-    (view) => view === 'month' || view === 'year',
-  );
+  const views = props.views.filter((view) => view === 'month' || view === 'year');
   return views.length ? [...new Set(views)] : ['month'];
 }
 
@@ -29,5 +27,5 @@ export function getCalendarSelectionError(
   if (disabled) return invalid;
   const result = props.validateSelection?.(date, context);
   if (result === false) return invalid;
-  if (typeof result === 'string') return result;
+  return typeof result === 'string' ? result : undefined;
 }

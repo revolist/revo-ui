@@ -13,10 +13,9 @@ export function fieldExpansionIds(
   searching: boolean,
 ): Set<string> {
   for (const id of ids) {
-    if (!state.known.has(id)) {
-      state.known.add(id);
-      state.expanded.add(id);
-    }
+    if (state.known.has(id)) continue;
+    state.known.add(id);
+    state.expanded.add(id);
   }
   return new Set(searching ? ids : state.expanded);
 }

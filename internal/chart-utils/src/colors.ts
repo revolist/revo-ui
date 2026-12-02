@@ -4,10 +4,11 @@ export type RgbColor = readonly [number, number, number];
 export function parseHexColor(value: string): RgbColor | undefined {
   const match = /^#([\da-f]{6}|[\da-f]{3})$/i.exec(value.trim());
   if (!match) return undefined;
+  const digits = match[1];
   const hex =
-    match[1].length === 3
-      ? [...match[1]].map((character) => character.repeat(2)).join('')
-      : match[1];
+    digits.length === 3
+      ? [...digits].map((digit) => digit.repeat(2)).join('')
+      : digits;
   return [
     Number.parseInt(hex.slice(0, 2), 16),
     Number.parseInt(hex.slice(2, 4), 16),
@@ -22,8 +23,10 @@ export function normalizeColorValue(
   end: number,
   singletonRatio = 0.5,
 ): number {
-  if (start === end)
-    return value === start ? singletonRatio : value > end ? 1 : 0;
+  if (start === end) {
+    if (value === start) return singletonRatio;
+    return value > end ? 1 : 0;
+  }
   if (value <= start) return 0;
   if (value >= end) return 1;
   const span = end - start;
