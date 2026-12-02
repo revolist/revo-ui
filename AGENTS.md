@@ -18,6 +18,19 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks and
 
 ## Code style
 
+Read [docs/code-style.md](docs/code-style.md) before changing implementation
+or documentation. Decompose by responsibility: keep orchestration small,
+isolate meaningful operations and prefer readable named intermediate values
+over dense chains or nested conditionals. Aim for 150–300 lines per file and
+15–40 lines per function; the root ESLint audit flags larger and more complex
+code for review. Avoid new warnings, but never split a cohesive algorithm or
+weaken a public contract just to satisfy a limit.
+
+Use the root Prettier configuration for touched files and run the focused
+readability audit (`pnpm exec eslint --config eslint.config.mjs <paths>`).
+Do not run repository-wide write/fix commands unless requested. Keep generated
+artifacts under their own owners.
+
 - Match nearby code and the existing Prettier configuration.
 - Use short local names that describe the domain. Do not repeat the enclosing
   component or module name in each variable.
