@@ -1,8 +1,12 @@
 # Revo UI
 
-UI components for financial apps, reporting dashboards, and project management. Published package name: `@revolist/ui`.
+Maintainer reference for `@revolist/ui`, shared by Grid Pro, Pivot, Charts,
+Gantt, Scheduler, Kanban and standalone applications. See [AGENTS.md](AGENTS.md)
+for code and documentation conventions.
 
-Shared controls for Grid Pro, Pivot, Charts, Gantt, Scheduler, Kanban and standalone examples. The workspace uses source exports; `pnpm pack:public` prepares an independently installable, ESM distribution with JavaScript, declarations, CSS and Angular partial-compilation metadata. Preparing the archive does not publish it to a registry. Revo UI is MIT licensed.
+The workspace uses source exports. `pnpm pack:public` builds an installable ESM
+archive with JavaScript, declarations, CSS and Angular partial-compilation
+metadata. It does not publish the package.
 
 ## Entry points
 
