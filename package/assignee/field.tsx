@@ -89,11 +89,19 @@ export function AssigneeField({
       renderValue={(h, option) => {
         const units =
           draft.find((item) => item.value === option.value)?.units ?? 0;
-        return compactAvatars
-          ? <ResourcePickerAvatar resource={{ ...option, id: option.value, name: option.name ?? option.label }} />
-          : renderValue
-          ? renderValue(h, option, units)
-          : formatAssigneeLabel(option.name ?? option.label, units);
+        return compactAvatars ? (
+          <ResourcePickerAvatar
+            resource={{
+              ...option,
+              id: option.value,
+              name: option.name ?? option.label,
+            }}
+          />
+        ) : renderValue ? (
+          renderValue(h, option, units)
+        ) : (
+          formatAssigneeLabel(option.name ?? option.label, units)
+        );
       }}
       onChange={(values) => {
         const selected = new Set(Array.isArray(values) ? values : [values]);

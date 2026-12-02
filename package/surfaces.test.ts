@@ -28,12 +28,19 @@ describe('standalone surface lifecycle', () => {
     const content = document.createElement('div');
     const list = document.createElement('div');
     list.style.overflowY = 'auto';
-    Object.defineProperties(list, { scrollHeight: { value: 300 }, clientHeight: { value: 100 } });
+    Object.defineProperties(list, {
+      scrollHeight: { value: 300 },
+      clientHeight: { value: 100 },
+    });
     content.append(list);
     const controller = new PopoverController();
     controller.open({ anchor, content });
     const wheel = (target: Element, deltaY: number) => {
-      const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY });
+      const event = new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        deltaY,
+      });
       target.dispatchEvent(event);
       return event.defaultPrevented;
     };
@@ -161,7 +168,10 @@ describe('standalone surface lifecycle', () => {
     document.body.append(background, alreadyInert);
     const first = new DialogController(document);
     const second = new DialogController(document);
-    disposers.push(() => first.destroy(), () => second.destroy());
+    disposers.push(
+      () => first.destroy(),
+      () => second.destroy(),
+    );
     const outer = first.open({ title: 'Outer', closeLabel: 'Close' });
     expect(background.hasAttribute('inert')).toBe(true);
     const inner = second.open({ title: 'Inner', closeLabel: 'Close' });

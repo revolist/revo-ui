@@ -100,14 +100,18 @@
   outline: 2px solid var(--rv-ui-focus-ring);
   outline-offset: 2px;
 }
-.rv-search-action-bar > .rv-search-input > input:is([type='search'], [type='text']) {
+.rv-search-action-bar
+  > .rv-search-input
+  > input:is([type='search'], [type='text']) {
   padding-inline-start: 32px !important;
 }
 .rv-search-action-bar > .rv-search-input > input:focus-visible {
   outline: none !important;
   box-shadow: none !important;
 }
-.rv-search-action-bar .rv-search-input-icon { z-index: 3; }
+.rv-search-action-bar .rv-search-input-icon {
+  z-index: 3;
+}
 
 /* Dropdowns are segments of the group, not separate outlined controls. */
 .rv-search-action-bar__actions > [role='combobox'],
@@ -120,7 +124,10 @@
   background: transparent !important;
   box-shadow: none !important;
 }
-.rv-search-action-bar__actions > * { min-width: 0; max-width: var(--rv-search-action-item-max-width, 180px); }
+.rv-search-action-bar__actions > * {
+  min-width: 0;
+  max-width: var(--rv-search-action-item-max-width, 180px);
+}
 .rv-search-action-bar__actions .selected-values {
   min-width: 0;
   max-height: calc(var(--rv-search-action-height) - 4px);

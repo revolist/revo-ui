@@ -24,7 +24,9 @@ for (const theme of ['light', 'dark']) {
       );
     await day('2026-10-10').click();
     await day('2026-10-26').hover();
-    await card.screenshot({ path: info.outputPath(`invalid-band-${theme}.png`) });
+    await card.screenshot({
+      path: info.outputPath(`invalid-band-${theme}.png`),
+    });
     await day('2026-10-11').hover();
     await expect(day('2026-10-11')).toHaveAttribute('aria-invalid', 'true');
     await expect(card.getByRole('status')).toHaveText(

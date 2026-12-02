@@ -52,7 +52,6 @@ test('inline titles stay beside indicators and support keyboard selection', asyn
     const marker = await first.locator('[data-part="indicator"]').boundingBox();
     const title = await first.locator('[data-part="title"]').boundingBox();
     expect(title!.x).toBeGreaterThan(marker!.x + marker!.width);
-
   }
   const first = nav.getByRole('button', { name: /Details/ });
   await first.focus();

@@ -122,7 +122,8 @@ export const themeReferences: Record<
   TemporalDraft: { parts: ['root'] },
   DateInput: {
     parts: ['root', 'day', 'month', 'year'],
-    state: 'The date group exposes aria-invalid, data-disabled, and data-readonly.',
+    state:
+      'The date group exposes aria-invalid, data-disabled, and data-readonly.',
   },
   DateTimeField: {
     parts: ['root'],

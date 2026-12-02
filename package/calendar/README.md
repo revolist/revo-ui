@@ -68,7 +68,12 @@ Use `Legend` from `@revolist/ui/legend` beside a calendar or another visual cont
   today={today}
   stepDays={7}
   onChange={setVisibleStart}
-  labels={{ previous: 'Previous week', next: 'Next week', calendar: 'Start date', dialog: 'Choose start date' }}
+  labels={{
+    previous: 'Previous week',
+    next: 'Next week',
+    calendar: 'Start date',
+    dialog: 'Choose start date',
+  }}
 />
 ```
 

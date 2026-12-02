@@ -19,7 +19,9 @@ test('root readability config parses TSX and reports structural warnings', async
     { filePath: source },
   );
   assert.equal(result.errorCount, 0);
-  assert.ok(result.messages.some(({ ruleId }) => ruleId === 'no-nested-ternary'));
+  assert.ok(
+    result.messages.some(({ ruleId }) => ruleId === 'no-nested-ternary'),
+  );
 });
 
 test('deep functions and long parameter lists are review warnings', async () => {
@@ -29,7 +31,10 @@ test('deep functions and long parameter lists are review warnings', async () => 
   );
   assert.equal(result.errorCount, 0);
   for (const rule of ['max-depth', 'max-params']) {
-    assert.ok(result.messages.some(({ ruleId }) => ruleId === rule), rule);
+    assert.ok(
+      result.messages.some(({ ruleId }) => ruleId === rule),
+      rule,
+    );
   }
 });
 
@@ -46,7 +51,10 @@ test('readability budgets apply to products, not complete regression scenarios',
     'src/style-probe.tsx',
     'examples/ssr/astro/src/style-probe.ts',
   ]) {
-    assert.equal((await eslint.calculateConfigForFile(path)).rules['max-depth'][0], 1);
+    assert.equal(
+      (await eslint.calculateConfigForFile(path)).rules['max-depth'][0],
+      1,
+    );
   }
   const regression = await eslint.calculateConfigForFile(
     'package/calendar/style-probe.test.ts',
@@ -86,7 +94,9 @@ test('Prettier keeps the shared formatting contract', async () => {
 });
 
 test('Prettier excludes generated code and preserves hand-written source', async () => {
-  const ignorePath = fileURLToPath(new URL('../.prettierignore', import.meta.url));
+  const ignorePath = fileURLToPath(
+    new URL('../.prettierignore', import.meta.url),
+  );
   for (const path of [
     'package/svelte/Button.svelte',
     'package/angular-components/button.ts',

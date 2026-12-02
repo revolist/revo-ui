@@ -402,11 +402,17 @@ test('reports a failed worker script instead of keeping the document in loading'
 test('captures PDF toolbar on desktop and mobile', async ({ page }, info) => {
   await page.goto('/?section=pdf-viewer#pdf-viewer');
   const viewer = primary(page);
-  await expect(viewer.getByRole('button', { name: 'Find in document', exact: true })).toBeEnabled();
+  await expect(
+    viewer.getByRole('button', { name: 'Find in document', exact: true }),
+  ).toBeEnabled();
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    await viewer.screenshot({ path: info.outputPath(`pdf-toolbar-aligned-${width}.png`) });
-    await viewer.getByRole('toolbar', { name: 'PDF tools' }).screenshot({ path: info.outputPath(`pdf-toolbar-strip-${width}.png`) });
+    await viewer.screenshot({
+      path: info.outputPath(`pdf-toolbar-aligned-${width}.png`),
+    });
+    await viewer
+      .getByRole('toolbar', { name: 'PDF tools' })
+      .screenshot({ path: info.outputPath(`pdf-toolbar-strip-${width}.png`) });
   }
 });
 
@@ -426,7 +432,9 @@ test('dismisses command tooltips after activation while preserving focus', async
   await rotate.click();
   await expect(rotate).toBeFocused();
   await expect(tooltip).toBeHidden();
-  await viewer.getByRole('toolbar', { name: 'PDF tools' }).screenshot({ path: info.outputPath('tooltip-dismissed.png') });
+  await viewer
+    .getByRole('toolbar', { name: 'PDF tools' })
+    .screenshot({ path: info.outputPath('tooltip-dismissed.png') });
   // Leaving and re-entering exposes the label again, even while the button keeps focus.
   await page.mouse.move(0, 0);
   await rotate.hover();

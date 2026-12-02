@@ -91,7 +91,9 @@ export function GlobalSearch() {
         return;
       if (
         !open &&
-        document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')
+        document.querySelector(
+          'dialog[open], [role="dialog"][aria-modal="true"]',
+        )
       )
         return;
       event.preventDefault();

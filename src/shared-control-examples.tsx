@@ -90,10 +90,20 @@ export function MetricPanelExample() {
         ]}
       />
       <MetricPanel label="Distribution summaries">
-        <MetricTile label="Revenue" value="$1.72M" detail="+21.8%" summary={{ markerColor: 'var(--rv-ui-accent)' }}>
+        <MetricTile
+          label="Revenue"
+          value="$1.72M"
+          detail="+21.8%"
+          summary={{ markerColor: 'var(--rv-ui-accent)' }}
+        >
           <small>Range: $55K–$711K</small>
         </MetricTile>
-        <MetricTile label="Hiring" value="8,198" detail="+6.5%" summary={{ markerColor: 'var(--rv-ui-success)' }}>
+        <MetricTile
+          label="Hiring"
+          value="8,198"
+          detail="+6.5%"
+          summary={{ markerColor: 'var(--rv-ui-success)' }}
+        >
           <small>Range: −5%–19%</small>
         </MetricTile>
       </MetricPanel>

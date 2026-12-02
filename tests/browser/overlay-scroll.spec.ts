@@ -398,25 +398,38 @@ for (const kind of ['single', 'range'] as const) {
   });
 }
 
-test('popover allows horizontal RTL wheel scrolling and contains it at the edge', async ({ page }) => {
-  await page.setContent(`<button id="anchor">Open</button><style>#scroll { width: 120px; overflow-x: auto; direction: rtl } #wide { width: 500px; height: 40px }</style>`);
-  await page.addScriptTag({ content: await bundle(`
+test('popover allows horizontal RTL wheel scrolling and contains it at the edge', async ({
+  page,
+}) => {
+  await page.setContent(
+    `<button id="anchor">Open</button><style>#scroll { width: 120px; overflow-x: auto; direction: rtl } #wide { width: 500px; height: 40px }</style>`,
+  );
+  await page.addScriptTag({
+    content: await bundle(`
     import { PopoverController } from './package/core/popover-controller.tsx';
     const content = document.createElement('div');
     content.innerHTML = '<div id="scroll"><div id="wide"></div></div>';
     new PopoverController().open({ anchor: document.getElementById('anchor'), content });
-  `) });
+  `),
+  });
   const scroll = page.locator('#scroll');
   await scroll.hover();
   await page.mouse.wheel(-100, 0);
-  await expect.poll(() => scroll.evaluate((element) => element.scrollLeft)).toBeLessThan(0);
+  await expect
+    .poll(() => scroll.evaluate((element) => element.scrollLeft))
+    .toBeLessThan(0);
   await page.mouse.wheel(100, 0);
-  await expect.poll(() => scroll.evaluate((element) => element.scrollLeft)).toBe(0);
+  await expect
+    .poll(() => scroll.evaluate((element) => element.scrollLeft))
+    .toBe(0);
 });
 
-test('popover remains open when interacting inside a closed shadow root', async ({ page }) => {
+test('popover remains open when interacting inside a closed shadow root', async ({
+  page,
+}) => {
   await page.setContent('<div id="host"></div>');
-  await page.addScriptTag({ content: await bundle(`
+  await page.addScriptTag({
+    content: await bundle(`
     import { PopoverController } from './package/core/popover-controller.tsx';
     const shadow = document.getElementById('host').attachShadow({ mode: 'closed' });
     const scope = document.createElement('div');
@@ -433,13 +446,18 @@ test('popover remains open when interacting inside a closed shadow root', async 
     const controller = new PopoverController();
     controller.open({ anchor, content, appendTo: scope });
     window.__closedPopover = { target, anchor, sibling, controller, reopen: () => controller.open({ anchor, content, appendTo: scope }) };
-  `) });
+  `),
+  });
   const box = await page.evaluate(() => {
     const rect = (window as any).__closedPopover.target.getBoundingClientRect();
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
   });
   await page.mouse.click(box.x, box.y);
-  expect(await page.evaluate(() => (window as any).__closedPopover.controller.isOpen)).toBe(true);
+  expect(
+    await page.evaluate(
+      () => (window as any).__closedPopover.controller.isOpen,
+    ),
+  ).toBe(true);
   const clickShadowButton = async (name: 'anchor' | 'sibling') => {
     const point = await page.evaluate((key) => {
       const rect = (window as any).__closedPopover[key].getBoundingClientRect();
@@ -448,17 +466,32 @@ test('popover remains open when interacting inside a closed shadow root', async 
     await page.mouse.click(point.x, point.y);
   };
   await clickShadowButton('anchor');
-  expect(await page.evaluate(() => (window as any).__closedPopover.controller.isOpen)).toBe(true);
+  expect(
+    await page.evaluate(
+      () => (window as any).__closedPopover.controller.isOpen,
+    ),
+  ).toBe(true);
   await clickShadowButton('sibling');
-  await expect.poll(() => page.evaluate(() => (window as any).__closedPopover.controller.isOpen)).toBe(false);
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).__closedPopover.controller.isOpen),
+    )
+    .toBe(false);
   await page.evaluate(() => (window as any).__closedPopover.reopen());
   await page.mouse.click(300, 300);
-  expect(await page.evaluate(() => (window as any).__closedPopover.controller.isOpen)).toBe(false);
+  expect(
+    await page.evaluate(
+      () => (window as any).__closedPopover.controller.isOpen,
+    ),
+  ).toBe(false);
 });
 
-test('scrolling inside a closed-shadow popover does not dismiss it', async ({ page }) => {
+test('scrolling inside a closed-shadow popover does not dismiss it', async ({
+  page,
+}) => {
   await page.setContent('<div id="host"></div>');
-  await page.addScriptTag({ content: await bundle(`
+  await page.addScriptTag({
+    content: await bundle(`
     import { PopoverController } from './package/core/popover-controller.tsx';
     const shadow = document.getElementById('host').attachShadow({ mode: 'closed' });
     const scope = document.createElement('div');
@@ -472,20 +505,30 @@ test('scrolling inside a closed-shadow popover does not dismiss it', async ({ pa
     const controller = new PopoverController();
     controller.open({ anchor, content, appendTo: scope, closeOnScroll: true });
     window.__closedScroll = { content, controller };
-  `) });
+  `),
+  });
   const point = await page.evaluate(() => {
     const rect = (window as any).__closedScroll.content.getBoundingClientRect();
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
   });
   await page.mouse.move(point.x, point.y);
   await page.mouse.wheel(0, 30);
-  await expect.poll(() => page.evaluate(() => (window as any).__closedScroll.content.scrollTop)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => (window as any).__closedScroll.controller.isOpen)).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).__closedScroll.content.scrollTop),
+    )
+    .toBeGreaterThan(0);
+  expect(
+    await page.evaluate(() => (window as any).__closedScroll.controller.isOpen),
+  ).toBe(true);
 });
 
-test('popover recognizes an owned auxiliary popup in a closed shadow root', async ({ page }) => {
+test('popover recognizes an owned auxiliary popup in a closed shadow root', async ({
+  page,
+}) => {
   await page.setContent('<div id="host"></div>');
-  await page.addScriptTag({ content: await bundle(`
+  await page.addScriptTag({
+    content: await bundle(`
     import { PopoverController } from './package/core/popover-controller.tsx';
     const shadow = document.getElementById('host').attachShadow({ mode: 'closed' });
     const scope = document.createElement('div');
@@ -499,19 +542,31 @@ test('popover recognizes an owned auxiliary popup in a closed shadow root', asyn
     const controller = new PopoverController();
     controller.open({ anchor, content, appendTo: scope });
     window.__auxiliaryPopup = { choice, controller };
-  `) });
+  `),
+  });
   const point = await page.evaluate(() => {
-    const rect = (window as any).__auxiliaryPopup.choice.getBoundingClientRect();
+    const rect = (
+      window as any
+    ).__auxiliaryPopup.choice.getBoundingClientRect();
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
   });
   await page.mouse.click(point.x, point.y);
   await page.waitForTimeout(20);
-  expect(await page.evaluate(() => (window as any).__auxiliaryPopup.controller.isOpen)).toBe(true);
+  expect(
+    await page.evaluate(
+      () => (window as any).__auxiliaryPopup.controller.isOpen,
+    ),
+  ).toBe(true);
 });
 
-test('anchor dismissal takes precedence over owned popups in light and closed shadow DOM', async ({ page }) => {
-  await page.setContent('<div id="portal"><div id="host"></div><button id="light-anchor">Anchor</button><button id="owned">Owned</button></div>');
-  await page.addScriptTag({ content: await bundle(`
+test('anchor dismissal takes precedence over owned popups in light and closed shadow DOM', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<div id="portal"><div id="host"></div><button id="light-anchor">Anchor</button><button id="owned">Owned</button></div>',
+  );
+  await page.addScriptTag({
+    content: await bundle(`
     import { PopoverController } from './package/core/popover-controller.tsx';
     const shadow = document.getElementById('host').attachShadow({ mode: 'closed' });
     const shadowAnchor = document.createElement('button');
@@ -524,24 +579,51 @@ test('anchor dismissal takes precedence over owned popups in light and closed sh
     content.innerHTML = '<button aria-controls="portal">Nested</button>';
     const controller = new PopoverController();
     window.__anchorReview = { controller, content, shadowAnchor, nestedAnchor, lightAnchor: document.getElementById('light-anchor'), owned: document.getElementById('owned') };
-  `) });
+  `),
+  });
   for (const anchorName of ['lightAnchor', 'shadowAnchor', 'nestedAnchor']) {
     for (const closeOnAnchorPress of [false, true]) {
-      await page.evaluate(({ anchorName, closeOnAnchorPress }) => {
-        const state = (window as any).__anchorReview;
-        state.controller.open({ anchor: state[anchorName], content: state.content, closeOnAnchorPress });
-        state.owned.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
-      }, { anchorName, closeOnAnchorPress });
-      expect(await page.evaluate(() => (window as any).__anchorReview.controller.isOpen)).toBe(true);
-      await page.evaluate((name) => (window as any).__anchorReview[name].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })), anchorName);
-      await expect.poll(() => page.evaluate(() => (window as any).__anchorReview.controller.isOpen)).toBe(!closeOnAnchorPress);
+      await page.evaluate(
+        ({ anchorName, closeOnAnchorPress }) => {
+          const state = (window as any).__anchorReview;
+          state.controller.open({
+            anchor: state[anchorName],
+            content: state.content,
+            closeOnAnchorPress,
+          });
+          state.owned.dispatchEvent(
+            new PointerEvent('pointerdown', { bubbles: true, composed: true }),
+          );
+        },
+        { anchorName, closeOnAnchorPress },
+      );
+      expect(
+        await page.evaluate(
+          () => (window as any).__anchorReview.controller.isOpen,
+        ),
+      ).toBe(true);
+      await page.evaluate(
+        (name) =>
+          (window as any).__anchorReview[name].dispatchEvent(
+            new PointerEvent('pointerdown', { bubbles: true, composed: true }),
+          ),
+        anchorName,
+      );
+      await expect
+        .poll(() =>
+          page.evaluate(() => (window as any).__anchorReview.controller.isOpen),
+        )
+        .toBe(!closeOnAnchorPress);
     }
   }
 });
 
-test('owned siblings inside an owned closed-shadow host do not dismiss', async ({ page }) => {
+test('owned siblings inside an owned closed-shadow host do not dismiss', async ({
+  page,
+}) => {
   await page.setContent('<div id="portal"><div id="host"></div></div>');
-  await page.addScriptTag({ content: await bundle(`
+  await page.addScriptTag({
+    content: await bundle(`
     import { PopoverController } from './package/core/popover-controller.tsx';
     const shadow = document.getElementById('host').attachShadow({ mode: 'closed' });
     const anchor = document.createElement('button');
@@ -552,17 +634,35 @@ test('owned siblings inside an owned closed-shadow host do not dismiss', async (
     const controller = new PopoverController();
     controller.open({ anchor, content, closeOnAnchorPress: true });
     window.__ownedSibling = { anchor, sibling, controller };
-  `) });
-  await page.evaluate(() => (window as any).__ownedSibling.sibling.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
+  `),
+  });
+  await page.evaluate(() =>
+    (window as any).__ownedSibling.sibling.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, composed: true }),
+    ),
+  );
   await page.waitForTimeout(30);
-  expect(await page.evaluate(() => (window as any).__ownedSibling.controller.isOpen)).toBe(true);
-  await page.evaluate(() => (window as any).__ownedSibling.anchor.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
-  await expect.poll(() => page.evaluate(() => (window as any).__ownedSibling.controller.isOpen)).toBe(false);
+  expect(
+    await page.evaluate(() => (window as any).__ownedSibling.controller.isOpen),
+  ).toBe(true);
+  await page.evaluate(() =>
+    (window as any).__ownedSibling.anchor.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, composed: true }),
+    ),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).__ownedSibling.controller.isOpen),
+    )
+    .toBe(false);
 });
 
-test('content inside an anchor closed-shadow root does not dismiss', async ({ page }) => {
+test('content inside an anchor closed-shadow root does not dismiss', async ({
+  page,
+}) => {
   await page.setContent('<div id="host"></div>');
-  await page.addScriptTag({ content: await bundle(`
+  await page.addScriptTag({
+    content: await bundle(`
     import { PopoverController } from './package/core/popover-controller.tsx';
     const anchor = document.getElementById('host');
     const shadow = anchor.attachShadow({ mode: 'closed' });
@@ -572,10 +672,25 @@ test('content inside an anchor closed-shadow root does not dismiss', async ({ pa
     const controller = new PopoverController();
     controller.open({ anchor, content, appendTo: scope, closeOnAnchorPress: true });
     window.__anchorHost = { anchor, button, controller };
-  `) });
-  await page.evaluate(() => (window as any).__anchorHost.button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
+  `),
+  });
+  await page.evaluate(() =>
+    (window as any).__anchorHost.button.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, composed: true }),
+    ),
+  );
   await page.waitForTimeout(30);
-  expect(await page.evaluate(() => (window as any).__anchorHost.controller.isOpen)).toBe(true);
-  await page.evaluate(() => (window as any).__anchorHost.anchor.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
-  await expect.poll(() => page.evaluate(() => (window as any).__anchorHost.controller.isOpen)).toBe(false);
+  expect(
+    await page.evaluate(() => (window as any).__anchorHost.controller.isOpen),
+  ).toBe(true);
+  await page.evaluate(() =>
+    (window as any).__anchorHost.anchor.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, composed: true }),
+    ),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).__anchorHost.controller.isOpen),
+    )
+    .toBe(false);
 });

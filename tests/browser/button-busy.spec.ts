@@ -50,7 +50,12 @@ for (const theme of ['light', 'dark'])
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(spinner).toHaveCSS('animation-name', 'none');
       await expect(spinner).toBeVisible();
-      await info.attach(`busy-${theme}.png`, { body: await example.screenshot({ path: info.outputPath('busy-buttons.png') }), contentType: 'image/png' });
+      await info.attach(`busy-${theme}.png`, {
+        body: await example.screenshot({
+          path: info.outputPath('busy-buttons.png'),
+        }),
+        contentType: 'image/png',
+      });
       await example
         .getByRole('button', { name: 'Busy state', exact: true })
         .click();

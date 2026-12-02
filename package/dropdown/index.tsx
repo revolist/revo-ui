@@ -331,7 +331,13 @@ function DropdownSelect<T = any>({
     if (selectedOptions.length > 0) {
       if (multiSelect) {
         if (config.selectedDisplay === 'count') {
-          return [<MultiselectCount label={placeholder} count={selectedOptions.length} />, <Arrow className="mr-2" />];
+          return [
+            <MultiselectCount
+              label={placeholder}
+              count={selectedOptions.length}
+            />,
+            <Arrow className="mr-2" />,
+          ];
         }
         return [
           <MultiselectValue

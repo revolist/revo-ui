@@ -47,7 +47,7 @@ Run checks relevant to your changes and include commands and results in the pull
 
 | Check                                                 | Command                |
 | ----------------------------------------------------- | ---------------------- |
-| Formatting                                            | `pnpm format:check`     |
+| Formatting                                            | `pnpm format:check`    |
 | TypeScript                                            | `pnpm lint`            |
 | Svelte adapters                                       | `pnpm lint:svelte`     |
 | Unit tests                                            | `pnpm test`            |

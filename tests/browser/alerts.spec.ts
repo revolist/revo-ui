@@ -28,7 +28,9 @@ test('shared alerts stay compact and consistent across themes and narrow layouts
           ),
         ).toBeLessThanOrEqual(1);
       }
-      await example.screenshot({ path: info.outputPath(`alerts-${width}-${theme}.png`) });
+      await example.screenshot({
+        path: info.outputPath(`alerts-${width}-${theme}.png`),
+      });
     }
   }
   await danger.locator('.rv-alert__description').evaluate((element) => {

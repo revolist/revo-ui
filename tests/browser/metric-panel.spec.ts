@@ -27,7 +27,9 @@ test('metric panel composes tiles and reflows without overflow', async ({
     });
     expect(geometry.overflow).toBeLessThanOrEqual(1);
     expect(geometry.firstRow).toBe(width === 1280 ? 6 : 2);
-    await panel.screenshot({ path: info.outputPath(`metric-panel-${width}.png`) });
+    await panel.screenshot({
+      path: info.outputPath(`metric-panel-${width}.png`),
+    });
   }
 });
 

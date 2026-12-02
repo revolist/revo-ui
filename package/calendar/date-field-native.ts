@@ -48,8 +48,14 @@ export function createCalendarField(
       ) {
         if (name === 'name') this.input.name = value ?? '';
       }
-      private input = createPreactElement<HTMLInputElement>(this.ownerDocument, h('input', { class: 'rv-control' }));
-      private trigger = createPreactElement<HTMLButtonElement>(this.ownerDocument, h('button', {}));
+      private input = createPreactElement<HTMLInputElement>(
+        this.ownerDocument,
+        h('input', { class: 'rv-control' }),
+      );
+      private trigger = createPreactElement<HTMLButtonElement>(
+        this.ownerDocument,
+        h('button', {}),
+      );
       private picker?: PopoverController;
       private mounted = false;
       private listening = false;
@@ -133,7 +139,10 @@ export function createCalendarField(
       private open() {
         if (this.disabled || this.input.matches(':disabled')) return;
         this.picker?.destroy();
-        const host = createPreactElement<HTMLDivElement>(this.ownerDocument, h('div', {}));
+        const host = createPreactElement<HTMLDivElement>(
+          this.ownerDocument,
+          h('div', {}),
+        );
         host.className = this.config.popupClassName ?? '';
         host.setAttribute('role', 'dialog');
         host.setAttribute('aria-label', this.config.openLabel);
@@ -213,7 +222,10 @@ export function createCalendarField(
     }
     view.customElements.define(tag, CalendarField);
   }
-  const element = createPreactElement<CalendarFieldElement>(document, h(tag, {}));
+  const element = createPreactElement<CalendarFieldElement>(
+    document,
+    h(tag, {}),
+  );
   element.configure(options);
   return element;
 }

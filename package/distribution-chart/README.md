@@ -27,10 +27,16 @@ defaults and selected interval masks are preserved.
 - `seriesMode`: `overlay` (default, with adjacent bars) or `stacked` (cumulative values). Missing, nonfinite and negative values become zero. Series share one nonnegative scale. A series legend and category tooltip list each value; custom tooltip callbacks still receive the original datum. `showValues` displays the category maximum in overlay mode and its sum in stacked mode.
 
 ```tsx
-<DistributionChart type="bar" ariaLabel="Orders and target" data={months} showLabels series={[
-  { key: 'actual', label: 'Orders', type: 'bar', values: [24, 36, 30] },
-  { key: 'target', label: 'Target', type: 'line', values: [28, 30, 32] },
-]} />
+<DistributionChart
+  type="bar"
+  ariaLabel="Orders and target"
+  data={months}
+  showLabels
+  series={[
+    { key: 'actual', label: 'Orders', type: 'bar', values: [24, 36, 30] },
+    { key: 'target', label: 'Target', type: 'line', values: [28, 30, 32] },
+  ]}
+/>
 ```
 
 Use `seriesMode="stacked"` with bar or area series for cumulative compositions. In stacked mode line series also plot cumulative values. Data and labels remain supplied and localized by the host.
@@ -45,8 +51,16 @@ For framework adapters, use `DistributionChart` with `type="donut"`:
   ariaLabel="Visits by source, 1,000 total"
   centerLabel="1,000"
   data={[
-    { key: 'direct', value: 600, tooltip: { title: 'Direct', details: ['600 visits'] } },
-    { key: 'search', value: 400, tooltip: { title: 'Search', details: ['400 visits'] } },
+    {
+      key: 'direct',
+      value: 600,
+      tooltip: { title: 'Direct', details: ['600 visits'] },
+    },
+    {
+      key: 'search',
+      value: 400,
+      tooltip: { title: 'Search', details: ['400 visits'] },
+    },
   ]}
 />
 ```

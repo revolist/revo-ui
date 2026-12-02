@@ -61,8 +61,7 @@ function ToastCard({
   dismissLabel: string;
 }) {
   const tone = entry.tone ?? 'neutral';
-  const duration =
-    entry.duration ?? (tone === 'loading' ? 0 : 4000);
+  const duration = entry.duration ?? (tone === 'loading' ? 0 : 4000);
   const timer = useRef({ entry, remaining: duration });
   const icon =
     tone === 'neutral' || tone === 'loading' ? undefined : icons[tone];

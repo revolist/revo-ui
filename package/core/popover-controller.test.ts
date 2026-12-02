@@ -36,7 +36,11 @@ it('allows horizontal RTL scrolling until its boundary', () => {
   });
   const popover = new PopoverController();
   const wheel = (deltaX: number) => {
-    const event = new WheelEvent('wheel', { deltaX, bubbles: true, cancelable: true });
+    const event = new WheelEvent('wheel', {
+      deltaX,
+      bubbles: true,
+      cancelable: true,
+    });
     scroll.dispatchEvent(event);
     return event.defaultPrevented;
   };
@@ -81,10 +85,14 @@ it('prioritizes an anchor in an owned portalled popup over popup ownership', () 
   const popover = new PopoverController();
   try {
     popover.open({ anchor, content });
-    anchor.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    anchor.dispatchEvent(
+      new Event('pointerdown', { bubbles: true, composed: true }),
+    );
     expect(popover.isOpen).toBe(true);
     popover.open({ anchor, content, closeOnAnchorPress: true });
-    anchor.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    anchor.dispatchEvent(
+      new Event('pointerdown', { bubbles: true, composed: true }),
+    );
     expect(popover.isOpen).toBe(false);
   } finally {
     popover.destroy();

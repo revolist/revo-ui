@@ -65,9 +65,7 @@ test('horizontal navigation reveals the active stage and keeps labels readable o
   expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight * 1.5);
 });
 
-test('outlined markers are opt-in and retain focus', async ({
-  page,
-}) => {
+test('outlined markers are opt-in and retain focus', async ({ page }) => {
   await page.goto('/components/stepper/');
   const nav = page.getByRole('navigation', {
     name: 'Vertical steps with descriptions',
@@ -261,14 +259,18 @@ test('route actions align to titles and arrival time uses a shared badge', async
     name: 'Delivery address stops',
   });
   const first = stops.locator(':scope > ol > li').first();
-  await expect(first.getByRole('button', { name: /Arrival time/ })).toBeVisible();
+  await expect(
+    first.getByRole('button', { name: /Arrival time/ }),
+  ).toBeVisible();
   const delivery = page.getByRole('navigation', {
     name: 'Delivery run details',
   });
   await expect(
     delivery.locator('.rv-badge').filter({ hasText: '10:30' }),
   ).toBeVisible();
-  await expect(delivery.getByRole('button', { name: 'Arrival details' })).toBeVisible();
+  await expect(
+    delivery.getByRole('button', { name: 'Arrival details' }),
+  ).toBeVisible();
 });
 
 test('basic step content uses a shared alert without a second border', async ({

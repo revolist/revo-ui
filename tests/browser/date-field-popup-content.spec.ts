@@ -66,9 +66,7 @@ test('date-time popup fits the calendar and clock on desktop', async ({
   ).toBeLessThanOrEqual(25);
 });
 
-test('date-time clock remains scrollable in the popup', async ({
-  page,
-}) => {
+test('date-time clock remains scrollable in the popup', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/#components');
   await page

@@ -140,7 +140,8 @@ const escape = (text) =>
 routes.set('DateInput', {
   route: 'date-and-time-fields',
   anchor: 'example-date-input',
-  description: 'Enter a Gregorian date with editable month, day, and year segments.',
+  description:
+    'Enter a Gregorian date with editable month, day, and year segments.',
 });
 const componentGuidance = {
   DateInput: `

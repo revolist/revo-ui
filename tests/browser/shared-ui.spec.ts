@@ -26,17 +26,28 @@ test('reusable legend owns its section and wraps inline without overflow', async
   expect(
     await legend.evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(1);
-  await legend.screenshot({ path: info.outputPath('calendar-inline-legend.png') });
+  await legend.screenshot({
+    path: info.outputPath('calendar-inline-legend.png'),
+  });
 });
 
-test('add task action reports feedback in both themes', async ({ page }, info) => {
+test('add task action reports feedback in both themes', async ({
+  page,
+}, info) => {
   const section = page.locator('#buttons');
   const add = section.getByRole('button', { name: 'Add task', exact: true });
   for (const theme of ['Light', 'Dark']) {
-    await chooseOption(page.getByRole('button', { name: 'Theme', exact: true }), theme);
+    await chooseOption(
+      page.getByRole('button', { name: 'Theme', exact: true }),
+      theme,
+    );
     await add.click();
-    await expect(section.locator('output[aria-label="Button action"]')).toHaveText('Add task clicked');
-    await section.screenshot({ path: info.outputPath(`solid-buttons-${theme}.png`) });
+    await expect(
+      section.locator('output[aria-label="Button action"]'),
+    ).toHaveText('Add task clicked');
+    await section.screenshot({
+      path: info.outputPath(`solid-buttons-${theme}.png`),
+    });
   }
 });
 
@@ -833,7 +844,6 @@ test.describe('pagination family', () => {
             animations: 'disabled',
             style: '.catalog-topbar,.catalog-skip{visibility:hidden!important}',
           });
-
         });
       }
 });
@@ -1265,7 +1275,6 @@ test.describe('charts family', () => {
             path: `./test-results/captures/chart-parity/charts-${width}-${theme}-${rtl ? 'rtl' : 'ltr'}.png`,
             animations: 'disabled',
           });
-
         });
       }
 });
@@ -1288,8 +1297,13 @@ test('default color palette uses reference swatches and an inline no-color optio
     palette.locator('[data-rv-color-palette-default]'),
   ).toHaveAttribute('aria-checked', 'true');
   for (const theme of ['light', 'dark']) {
-    await chooseOption(page.getByRole('button', { name: 'Theme' }), theme === 'light' ? 'Light' : 'Dark');
-    await palette.screenshot({ path: `./test-results/captures/palette-reference/${theme}.png` });
+    await chooseOption(
+      page.getByRole('button', { name: 'Theme' }),
+      theme === 'light' ? 'Light' : 'Dark',
+    );
+    await palette.screenshot({
+      path: `./test-results/captures/palette-reference/${theme}.png`,
+    });
   }
 });
 
@@ -1471,15 +1485,18 @@ test('selected field section components expose statuses and independent row acti
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const theme of ['light', 'dark']) {
-      await chooseOption(page.getByRole('button', { name: 'Theme', exact: true }), theme === 'light' ? 'Light' : 'Dark');
-      await page.locator('#field-configurators').screenshot({ path: `./test-results/captures/pivot-selected-fields/gallery-${width}-${theme}.png` });
+      await chooseOption(
+        page.getByRole('button', { name: 'Theme', exact: true }),
+        theme === 'light' ? 'Light' : 'Dark',
+      );
+      await page.locator('#field-configurators').screenshot({
+        path: `./test-results/captures/pivot-selected-fields/gallery-${width}-${theme}.png`,
+      });
     }
   }
 });
 
-test('field remove controls remove and clear fields', async ({
-  page,
-}) => {
+test('field remove controls remove and clear fields', async ({ page }) => {
   const remove = page.getByRole('button', {
     name: 'Remove sample Fields Country',
     exact: true,

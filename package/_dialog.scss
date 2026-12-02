@@ -126,8 +126,7 @@
 .rv-dialog.rv-dialog__draggable {
   position: fixed;
   inset: calc(var(--rv-dialog-top-gutter) + var(--rv-dialog-translate-y, 0px))
-    calc(0px - var(--rv-dialog-translate-x, 0px))
-    auto
+    calc(0px - var(--rv-dialog-translate-x, 0px)) auto
     var(--rv-dialog-translate-x, 0px);
 }
 

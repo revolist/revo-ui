@@ -20,12 +20,9 @@ for (const width of [320, 390, 760]) {
         .click();
       const sidebar = page.locator('#component-navigation');
       await expect(sidebar).toBeVisible();
-      await expect(sidebar.locator('#catalog-nav-buttons > li > a')).toHaveText([
-        'Button',
-        'Button Group',
-        'Icon Button',
-        'Toggle Button',
-      ]);
+      await expect(sidebar.locator('#catalog-nav-buttons > li > a')).toHaveText(
+        ['Button', 'Button Group', 'Icon Button', 'Toggle Button'],
+      );
       const links = sidebar.locator('.catalog-nav-link');
       const buttonLike = await links.evaluateAll((elements) =>
         elements

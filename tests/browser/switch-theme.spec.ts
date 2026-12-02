@@ -359,7 +359,9 @@ test('shows live observed state hooks and resets samples when changing component
   const sample = page.locator('.theme-samples > div').last();
   await sample.getByRole('switch', { name: 'Enabled' }).click();
   await expect(
-    editor.locator('.theme-editor-metadata').filter({ hasText: 'Observed states' }),
+    editor
+      .locator('.theme-editor-metadata')
+      .filter({ hasText: 'Observed states' }),
   ).toContainText('[data-state="unchecked"]');
 
   await page.goto('/customize/');

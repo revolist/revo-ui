@@ -41,7 +41,10 @@
   white-space: nowrap;
 }
 .rv-pagination-panel .rv-pagination-selector .dropdown-container,
-.rv-pagination-panel .rv-pagination-selector .dropdown-container .dropdown-trigger {
+.rv-pagination-panel
+  .rv-pagination-selector
+  .dropdown-container
+  .dropdown-trigger {
   font-size: inherit;
 }
 .rv-pagination-panel select {

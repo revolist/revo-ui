@@ -109,7 +109,10 @@ test('page contents navigate gallery examples and API contract sections', async 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/api/button/');
   await page.mouse.move(1100, 80);
-  await page.screenshot({ path: 'test-results/api-page-contents.png', fullPage: true });
+  await page.screenshot({
+    path: 'test-results/api-page-contents.png',
+    fullPage: true,
+  });
 });
 
 test('component contents follow example display order', async ({ page }) => {
@@ -192,7 +195,9 @@ test('compact header keeps settings behind an overflow button', async ({
     .getByRole('button', { name: 'Theme', exact: true })
     .boundingBox();
   expect(Math.abs(githubBox!.y - themeBox!.y)).toBeLessThan(3);
-  await page.locator('.gallery-settings-content').screenshot({ path: 'test-results/gallery-settings-compact.png' });
+  await page
+    .locator('.gallery-settings-content')
+    .screenshot({ path: 'test-results/gallery-settings-compact.png' });
   await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Theme', exact: true }),

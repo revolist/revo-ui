@@ -214,20 +214,25 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
           input.current?.focus({ preventScroll: true });
         }}
       >
-        {multiSelect && service.selectedOptions.length > 0 && (config.selectedDisplay === 'count' ? (
-          <MultiselectCount label={props.placeholder} count={service.selectedOptions.length} />
-        ) : (
-          <MultiselectValue
-            options={service.selectedOptions}
-            renderValue={props.renderValue}
-            removeOption={(option) => {
-              service.handleSelect(option);
-              input.current?.focus({ preventScroll: true });
-            }}
-            disabled={disabled}
-            removeLabel={config.removeLabel}
-          />
-        ))}
+        {multiSelect &&
+          service.selectedOptions.length > 0 &&
+          (config.selectedDisplay === 'count' ? (
+            <MultiselectCount
+              label={props.placeholder}
+              count={service.selectedOptions.length}
+            />
+          ) : (
+            <MultiselectValue
+              options={service.selectedOptions}
+              renderValue={props.renderValue}
+              removeOption={(option) => {
+                service.handleSelect(option);
+                input.current?.focus({ preventScroll: true });
+              }}
+              disabled={disabled}
+              removeLabel={config.removeLabel}
+            />
+          ))}
         <input
           ref={input}
           id={id}
