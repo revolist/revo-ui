@@ -77,8 +77,8 @@ Use `Legend` from `@revolist/ui/legend` beside a calendar or another visual cont
 />
 ```
 
+For date entry, use the library's `DatePicker` component, which provides a text input and calendar popup. It is available through the framework adapters and `@revolist/ui/preact`.
+
 For vanilla applications, `mountCalendarNavigator(host, props)` is exported from `@revolist/ui/native`; its returned `update(props)` and `destroy()` methods manage the control and popup lifecycle. The component is available from `@revolist/ui/react`, `@revolist/ui/vue`, `@revolist/ui/preact`, and `@revolist/ui/calendar/index`. It reuses `DatePicker` for popup dismissal, selection, and focus restoration. Load the calendar and picker style families when not using automatic component styles.
 
 `CalendarPeriodSelector` provides a controlled selection of caller-defined reporting periods using the shared segmented switch. Supply translated option labels, a group `ariaLabel`, the current `value`, and `onChange`. The native `mountCalendarPeriodSelector(host, props)` adapter returns `update` and `destroy`; import its calendar styles for the default presentation. Date calculations remain the caller's responsibility.
-
-For form-compatible native date fields, `createCalendarField(document, { label, openLabel, value })` is exported from `@revolist/ui/native`. The returned element exposes `value`, `valueAsNumber`, `required`, `disabled`, `min`, `max`, `focus()` and `showPicker()`, and emits the native input's bubbling `change` event. It disposes its calendar popup on disconnection. Supply localized labels and load `@revolist/ui/calendar/date-field.css` and the calendar styles; optional classes let a host style the trigger and popup.

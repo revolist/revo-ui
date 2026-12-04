@@ -224,7 +224,6 @@
     "./avatar/avatar.style.scss": "./package/avatar/avatar.style.scss",
     "./calendar/_calendar.scss": "./package/calendar/_calendar.scss",
     "./styles/_thresholds.scss": "./package/styles/_thresholds.scss",
-    "./calendar/date-field.css": "./package/calendar/date-field.css",
     "./styles/rating.css": "./package/styles/rating.css",
     "./checkbox/checkbox.scss": "./package/checkbox/checkbox.scss",
     "./distribution-chart/_distribution-chart.scss": "./package/distribution-chart/_distribution-chart.scss",

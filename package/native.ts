@@ -86,12 +86,6 @@ export type { CalendarNavigatorProps } from './calendar/navigator';
 export { mountCalendarPeriodSelector } from './calendar/period-selector-native';
 export type { CalendarPeriodSelectorProps } from './calendar/period-selector';
 
-export {
-  createCalendarField,
-  type CalendarFieldElement,
-  type CalendarFieldOptions,
-} from './calendar/date-field-native';
-
 export { mountTabs } from './tabs-native';
 
 export { mountAreaChart } from './area-chart-native';

@@ -21,7 +21,7 @@ test('disabling a fieldset closes its open date picker', async ({ page }) => {
     'http://127.0.0.1:4180/tests/browser/fixtures/picker-context/index.html',
   );
   await page.getByRole('button', { name: 'Open visit' }).click();
-  const calendar = page.getByRole('dialog', { name: 'Open visit' });
+  const calendar = page.getByRole('dialog', { name: 'Visit' });
   await expect(calendar).toBeVisible();
   await page.evaluate(() => {
     document.querySelector('fieldset')!.disabled = true;
@@ -50,7 +50,7 @@ test('date popup retains scope through a dialog shadow root', async ({
   ).toBe('rgb(4, 5, 6)');
 });
 
-test('native date field in a shadow-root modal closes with its owner', async ({
+test('date picker in a shadow-root modal closes with its owner', async ({
   page,
 }) => {
   await page.goto(
@@ -58,14 +58,14 @@ test('native date field in a shadow-root modal closes with its owner', async ({
   );
   await page.evaluate(() =>
     document
-      .querySelector<HTMLDialogElement>('#native-shadow-modal')!
+      .querySelector<HTMLDialogElement>('#picker-shadow-modal')!
       .showModal(),
   );
   await page.getByRole('button', { name: 'Open shadow visit' }).click();
-  const popup = page.getByRole('dialog', { name: 'Open shadow visit' });
+  const popup = page.getByRole('dialog', { name: 'Shadow visit' });
   await expect(popup).toBeVisible();
   await page.evaluate(() =>
-    document.querySelector<HTMLDialogElement>('#native-shadow-modal')!.close(),
+    document.querySelector<HTMLDialogElement>('#picker-shadow-modal')!.close(),
   );
   await expect(popup).toHaveCount(0);
 });
@@ -93,4 +93,18 @@ test('finds a dialog through a real assigned slot', async ({ page }) => {
     return found;
   });
   expect(result).toBe(true);
+});
+
+test('clicking the date picker trigger again closes the calendar', async ({
+  page,
+}) => {
+  await page.goto(
+    'http://127.0.0.1:4180/tests/browser/fixtures/picker-context/index.html',
+  );
+  const trigger = page.getByRole('button', { name: 'Open visit' });
+  await trigger.click();
+  await expect(page.getByRole('dialog', { name: 'Visit' })).toBeVisible();
+  await trigger.click();
+  await expect(page.getByRole('dialog', { name: 'Visit' })).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });

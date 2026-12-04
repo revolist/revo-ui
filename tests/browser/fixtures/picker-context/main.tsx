@@ -1,7 +1,6 @@
 import { h, render } from 'preact';
 import { DatePicker } from '@revolist/ui/preact';
 import '@revolist/ui/styles.scss';
-import { createCalendarField } from '@revolist/ui/native';
 render(
   <dialog open>
     <section
@@ -16,13 +15,7 @@ render(
 );
 
 const fieldset = document.createElement('fieldset');
-fieldset.append(
-  createCalendarField(document, {
-    label: 'Visit',
-    openLabel: 'Open visit',
-    value: '2026-10-12',
-  }),
-);
+render(<DatePicker label="Visit" openLabel="Open visit" defaultValue="2026-10-12" />, fieldset);
 document.body.append(fieldset);
 const disable = document.createElement('button');
 disable.textContent = 'Disable fieldset';
@@ -39,15 +32,9 @@ scope.style.setProperty('--calendar-scope-color', 'rgb(4, 5, 6)');
 shadow.append(scope);
 render(<DatePicker label="Shadow date" openLabel="Open shadow date" />, scope);
 const modal = document.createElement('dialog');
-modal.id = 'native-shadow-modal';
-const nativeHost = document.createElement('div');
-const nativeShadow = nativeHost.attachShadow({ mode: 'open' });
-nativeShadow.append(
-  createCalendarField(document, {
-    label: 'Shadow visit',
-    openLabel: 'Open shadow visit',
-    value: '2026-10-12',
-  }),
-);
-modal.append(nativeHost);
+modal.id = 'picker-shadow-modal';
+const pickerHost = document.createElement('div');
+const pickerShadow = pickerHost.attachShadow({ mode: 'open' });
+render(<DatePicker label="Shadow visit" openLabel="Open shadow visit" defaultValue="2026-10-12" />, pickerShadow);
+modal.append(pickerHost);
 document.body.append(modal);

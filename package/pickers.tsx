@@ -624,6 +624,24 @@ function useDatePickerPopup({
     if (controlledOpen === undefined) setOpen(next);
     onOpenChange?.(next);
   };
+  useLayoutEffect(() => {
+    if (!open || !anchor) {
+      return;
+    }
+    const closeIfDisabled = () => {
+      if (anchor.matches(':disabled')) {
+        requestOpen(false);
+      }
+    };
+    closeIfDisabled();
+    const observer = new MutationObserver(closeIfDisabled);
+    observer.observe(anchor.getRootNode(), {
+      attributes: true,
+      attributeFilter: ['disabled'],
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [open, anchor]);
   return { open, anchor, setAnchor, requestOpen };
 }
 
