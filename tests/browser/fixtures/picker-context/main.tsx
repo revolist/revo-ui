@@ -15,7 +15,10 @@ render(
 );
 
 const fieldset = document.createElement('fieldset');
-render(<DatePicker label="Visit" openLabel="Open visit" defaultValue="2026-10-12" />, fieldset);
+render(
+  <DatePicker label="Visit" openLabel="Open visit" defaultValue="2026-10-12" />,
+  fieldset,
+);
 document.body.append(fieldset);
 const disable = document.createElement('button');
 disable.textContent = 'Disable fieldset';
@@ -35,6 +38,13 @@ const modal = document.createElement('dialog');
 modal.id = 'picker-shadow-modal';
 const pickerHost = document.createElement('div');
 const pickerShadow = pickerHost.attachShadow({ mode: 'open' });
-render(<DatePicker label="Shadow visit" openLabel="Open shadow visit" defaultValue="2026-10-12" />, pickerShadow);
+render(
+  <DatePicker
+    label="Shadow visit"
+    openLabel="Open shadow visit"
+    defaultValue="2026-10-12"
+  />,
+  pickerShadow,
+);
 modal.append(pickerHost);
 document.body.append(modal);
