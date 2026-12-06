@@ -1,0 +1,109 @@
+.rv-image-editor {
+  display: grid;
+  gap: 12px;
+  inline-size: min(420px, calc(100vw - 42px));
+  min-inline-size: 0;
+  color: var(--rv-ui-text);
+
+  > .rv-editor-actions {
+    margin: 0;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--rv-ui-border);
+  }
+}
+
+.rv-image-editor__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+
+  h2 {
+    margin: 0;
+    font: inherit;
+    font-size: 1.0625rem;
+    font-weight: 650;
+  }
+}
+
+.rv-image-editor__dimensions {
+  color: var(--rv-ui-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-image-editor__stage {
+  display: grid;
+  min-inline-size: 0;
+  place-items: center;
+  background: var(--rv-ui-surface-sunken);
+  border-radius: var(--rv-ui-radius);
+  padding: 10px;
+}
+
+.rv-image-editor__preview {
+  position: relative;
+  overflow: hidden;
+  max-inline-size: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+
+  canvas {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+}
+
+.rv-image-editor__crop {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid white;
+  box-shadow:
+    inset 0 0 0 1px var(--rv-ui-overlay),
+    0 0 0 420px var(--rv-ui-overlay);
+  pointer-events: none;
+}
+
+.rv-image-editor__fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-block-end: 6px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  label {
+    display: grid;
+    gap: 4px;
+    color: var(--rv-ui-text-muted);
+    font-size: 0.75rem;
+  }
+
+  input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    box-sizing: border-box;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.rv-image-editor__status {
+  margin: 0;
+  color: var(--rv-ui-text-muted);
+}
+
+@media (max-width: 360px) {
+  .rv-image-editor__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

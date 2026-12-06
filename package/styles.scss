@@ -13,6 +13,7 @@
 @use './calendar/calendar';
 @use './calendar/mini-calendar';
 @use './editor-layout/style';
+@use './image-editor/style' as imageEditor;
 @use './resource-picker/resource-picker';
 @use './filter/filters/slider/slider';
 @use './color-palette/color-palette.style';

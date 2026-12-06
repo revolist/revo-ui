@@ -187,6 +187,7 @@
     "./motion.scss": "./package/styles/_motion.scss",
     "./core/editor-popup": "./package/core/editor-popup.tsx",
     "./editor-actions": "./package/editor-actions.tsx",
+    "./image-editor": "./package/image-editor/index.tsx",
     "./number-input": "./package/number-input/index.tsx",
     "./masked-input": "./package/masked-input/index.tsx",
     "./date-time": "./package/date-time/index.ts",
