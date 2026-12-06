@@ -86,6 +86,15 @@ Guides: [React](https://ui.rv-grid.com/frameworks/react/) · [Vue](https://ui.rv
 
 For a narrow dependency graph, import the matching component entry, for example `@revolist/ui/angular/svg-button` or `@revolist/ui/svelte/svg-button`. Each exports `SvgButton`; `/unstyled` variants use application-managed CSS.
 
+For a Vue button with an inline count, import `VueBadgeButton` from
+`@revolist/ui/vue-badge` and load `@revolist/ui/styles/base.scss`.
+Use the default slot for the label and pass native button attributes and
+listeners directly to the component.
+
+```vue
+<VueBadgeButton :count="12" @click="showTasks">Tasks</VueBadgeButton>
+```
+
 Use [DateInput](docs/api/DateInput.md) for segmented date entry with arrow keys. For calendar and time selection, use the shared picker controls. See the [native input migration guide](docs/temporal-input-migration.md) when replacing `DateInput`, `TimeInput`, or `DateTimeInput`.
 
 ## Components

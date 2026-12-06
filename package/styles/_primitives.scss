@@ -1084,6 +1084,13 @@ label.rv-switch-label {
   pointer-events: none;
 }
 
+// Keep inline badges in the flow even when only the base stylesheet is loaded.
+.rv-badge--inline {
+  position: static;
+  inset: auto;
+  transform: none;
+}
+
 // Inline badges can also act as compact filter buttons.
 button.rv-badge--inline {
   border: 0;
@@ -1125,6 +1132,24 @@ button.rv-badge--inline {
 .rv-btn[disabled] .rv-badge {
   background: var(--rv-ui-badge-disabled-bg);
   color: var(--rv-ui-badge-disabled-fg);
+}
+
+.rv-btn-with-badge {
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 12px;
+  text-align: start;
+
+  > .rv-badge {
+    flex-shrink: 0;
+  }
+}
+
+.rv-btn-with-badge__label {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: 8px;
 }
 
 // Shared bundled SVG presentation.
