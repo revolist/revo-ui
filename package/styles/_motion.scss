@@ -22,6 +22,17 @@
   }
 }
 
+// Both native details and custom triggers use the same intrinsic-size transition.
+@mixin panel-motion($visibility-property) {
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  transition:
+    block-size var(--rv-ui-motion-normal, 160ms)
+      var(--rv-ui-motion-ease, ease-out),
+    opacity var(--rv-ui-motion-normal, 160ms) var(--rv-ui-motion-ease, ease-out),
+    #{$visibility-property} var(--rv-ui-motion-normal, 160ms) allow-discrete;
+}
+
 // Deliberate opt-out regions apply to every descendant, including native controls.
 [data-rv-ui-motion='off'] {
   --rv-ui-motion-enabled: 0;
