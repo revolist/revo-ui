@@ -16,6 +16,7 @@ import {
   type ForwardRefExoticComponent,
   type PropsWithoutRef,
   type ReactNode,
+  type Ref,
   type RefAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -195,10 +196,14 @@ export function createReactAdapter<
   name: N,
   options: { factoryCallbacks?: F; styles?: readonly ComponentStyles[] } = {},
 ): ReactUiComponent<C, F[number], N> {
-  const Adapter = forwardRef<
-    UiReactHandle,
-    ReactUiProps<ComponentProps<C>, F[number]>
-  >((props, ref) => {
+  type Props = ReactUiProps<ComponentProps<C>, F[number]>;
+  function AdapterContent({
+    props,
+    forwardedRef,
+  }: {
+    props: PropsWithoutRef<Props>;
+    forwardedRef: Ref<UiReactHandle>;
+  }) {
     const host = useRef<HTMLDivElement>(null);
     useInsertionEffect(() => {
       if (typeof document !== 'undefined')
@@ -223,7 +228,7 @@ export function createReactAdapter<
     }, []);
     const mount = useRef<UiFrameworkMount<ReactNode> | null>(null);
     const [targets, setTargets] = useState<UiContentTarget<ReactNode>[]>([]);
-    useImperativeHandle(ref, () => ({ element: host.current }), []);
+    useImperativeHandle(forwardedRef, () => ({ element: host.current }), []);
     useLayoutEffect(() => {
       setTargets([]);
       mount.current = createFrameworkMount(host.current!, setTargets, {
@@ -318,7 +323,12 @@ export function createReactAdapter<
         createPortal(target.content, target.element, String(target.id)),
       ),
     );
-  });
+  }
+  // Preact compat clones forwarded props. Keep slot updates inside the child
+  // so publishing portal targets cannot trigger another control render.
+  const Adapter = forwardRef<UiReactHandle, Props>((props, ref) =>
+    createElement(AdapterContent, { props, forwardedRef: ref }),
+  );
   Adapter.displayName = `Rv${name}`;
   return Adapter as ReactUiComponent<C, F[number], N>;
 }
