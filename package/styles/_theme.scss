@@ -1,6 +1,19 @@
 @use './motion';
 @use './palette';
 @use '../variables' as variables;
+@mixin rv-ui-scheduling-grid-borders {
+  --rv-ui-scheduling-grid-border: color-mix(
+    in srgb,
+    var(--rv-ui-border) 55%,
+    var(--rv-ui-surface)
+  );
+  --rv-ui-scheduling-grid-border-strong: color-mix(
+    in srgb,
+    var(--rv-ui-border-strong) 55%,
+    var(--rv-ui-surface)
+  );
+}
+
 @mixin rv-ui-light-tokens($apply-color-scheme: true) {
   --rv-ui-color-scheme: light;
   @if $apply-color-scheme {
