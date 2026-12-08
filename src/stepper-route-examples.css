@@ -30,7 +30,7 @@
 
 .stepper-route-disclosure summary {
   cursor: pointer;
-  color: var(--rv-ui-accent);
+  color: var(--rv-ui-accent-text);
   font-weight: 500;
 }
 

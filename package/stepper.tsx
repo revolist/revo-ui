@@ -188,6 +188,7 @@ export function Stepper({
   const rootId = ids?.root ?? id ?? generatedId;
   const [localStep, setLocalStep] = useState(defaultStep);
   const [focusStep, setFocusStep] = useState<string>();
+  const [overflowing, setOverflowing] = useState(false);
   const [inspected, setInspected] = useState<{
     active: string | undefined;
     id: string | null;
@@ -238,17 +239,23 @@ export function Stepper({
   // Keep the selected item visible within the navigation itself. Unlike
   // scrollIntoView, this never scrolls the surrounding page or another host.
   useLayoutEffect(() => {
-    if (accordion || orientation !== 'horizontal') return;
+    if (accordion || orientation !== 'horizontal') {
+      setOverflowing(false);
+      return;
+    }
     const nav = root.current?.querySelector<HTMLElement>(':scope > nav');
     if (!nav) return;
     const reveal = () => {
       const navStyle = getComputedStyle(nav);
       const overflow = navStyle.overflowX;
-      if (overflow !== 'auto' && overflow !== 'scroll') return;
+      const scrolls =
+        (overflow === 'auto' || overflow === 'scroll') &&
+        nav.scrollWidth > nav.clientWidth;
+      setOverflowing(scrolls);
       const active = nav.querySelector<HTMLElement>(
         ':scope > ol > li[data-state="current"] > :is(button, span)',
       );
-      if (!active || nav.scrollWidth <= nav.clientWidth) return;
+      if (!scrolls || !active) return;
       const viewport = nav.getBoundingClientRect();
       const item = active.getBoundingClientRect();
       const outside = item.left < viewport.left || item.right > viewport.right;
@@ -343,6 +350,10 @@ export function Stepper({
   const hasPanels =
     completedContent != null || steps.some((item) => item.content != null);
   const hasControls = previousLabel != null || nextLabel != null;
+  // Enabled step buttons keep a scrolling list keyboard reachable; busy,
+  // linear and read-only lists need the navigation itself to take focus.
+  const stepsTakeFocus =
+    interactive && !linear && !busy && focusable.length > 0;
 
   const actions = hasControls && (
     <div class="rv-stepper-actions" data-part="actions">
@@ -466,7 +477,11 @@ export function Stepper({
           )}
         </>
       )}
-      <nav aria-label={label} data-part="navigation">
+      <nav
+        aria-label={label}
+        data-part="navigation"
+        tabIndex={overflowing && !stepsTakeFocus ? 0 : undefined}
+      >
         <ol
           role="list"
           id={ids?.list}
