@@ -4,6 +4,7 @@ import type { ClassPreset } from './presets/types';
 import { Button } from './controls';
 import { ProgressBar } from './pickers';
 import { SvgIcon, chevronDownIcon } from './icons';
+import { useNavigationOverflow } from './stepper-overflow.hook';
 import checkIcon from '@fortawesome/fontawesome-free/svgs/solid/check.svg?raw';
 
 export interface WorkflowStep {
@@ -343,6 +344,14 @@ export function Stepper({
   const hasPanels =
     completedContent != null || steps.some((item) => item.content != null);
   const hasControls = previousLabel != null || nextLabel != null;
+  const overflowing = useNavigationOverflow(
+    root,
+    !accordion && orientation === 'horizontal',
+  );
+  // Enabled step buttons keep a scrolling list keyboard reachable; busy,
+  // linear and read-only lists need the navigation itself to take focus.
+  const stepsTakeFocus =
+    interactive && !linear && !busy && focusable.length > 0;
 
   const actions = hasControls && (
     <div class="rv-stepper-actions" data-part="actions">
@@ -466,7 +475,11 @@ export function Stepper({
           )}
         </>
       )}
-      <nav aria-label={label} data-part="navigation">
+      <nav
+        aria-label={label}
+        data-part="navigation"
+        tabIndex={overflowing && !stepsTakeFocus ? 0 : undefined}
+      >
         <ol
           role="list"
           id={ids?.list}

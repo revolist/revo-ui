@@ -36,10 +36,14 @@ export function ActivityTimeline({
   preset,
   className = '',
 }: ActivityTimelineProps) {
+  // A horizontal track scrolls and its entries are usually static, so the list
+  // itself takes focus to stay keyboard scrollable.
+  const scrollable = orientation === 'horizontal';
   return (
     <ol
       class={`rv-activity-timeline ${preset?.className ?? ''} ${className}`}
       aria-label={label}
+      tabIndex={scrollable ? 0 : undefined}
       data-part="root"
       data-orientation={orientation}
       data-layout={layout}

@@ -48,6 +48,12 @@
   }
 }
 
+// A scrolling list takes focus only when its steps cannot.
+.rv-stepper > nav:focus-visible {
+  outline: 2px solid var(--rv-ui-accent-text);
+  outline-offset: -2px;
+}
+
 .rv-stepper > nav::-webkit-scrollbar {
   height: 6px;
 }

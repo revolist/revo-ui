@@ -142,12 +142,15 @@ export function GlobalSearch() {
   };
   return (
     <>
+      {/* The name comes from content rather than aria-label so the visible
+          shortcut hint is not read as a mismatched label (WCAG 2.5.3); the
+          hidden copy names the icon-only trigger at narrow widths. */}
       <button
         class="global-search-trigger"
         type="button"
-        aria-label="Search the site"
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-keyshortcuts="Meta+K Control+K"
         onClick={(event) => {
           returnFocus.current = event.currentTarget;
           setOpen(true);
@@ -166,7 +169,10 @@ export function GlobalSearch() {
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
-        <span class="global-search-label">Search</span>
+        <span class="rv-visually-hidden">Search the site</span>
+        <span class="global-search-label" aria-hidden="true">
+          Search
+        </span>
         <kbd class="global-search-shortcut" aria-hidden="true">
           {/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
         </kbd>

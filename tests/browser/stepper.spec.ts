@@ -435,6 +435,35 @@ test('long delivery routes scroll and retain keyboard navigation', async ({
   await page.keyboard.press('Enter');
   await expect(destination).toHaveAttribute('aria-current', 'step');
 });
+test('a busy step list that scrolls remains reachable and scrollable by keyboard', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/components/stepper/');
+  const example = page.locator('#example-processing-step');
+  const nav = example.getByRole('navigation', { name: 'Publish application' });
+  // Busy steps are disabled, so the overflowing list itself takes focus.
+  await expect(nav).toHaveAttribute('tabindex', '0');
+  expect(
+    await nav.evaluate((node) => node.scrollWidth > node.clientWidth),
+  ).toBe(true);
+  await example
+    .getByRole('link', { name: 'Processing step', exact: true })
+    .focus();
+  await page.keyboard.press('Tab');
+  await expect(nav).toBeFocused();
+  await nav.evaluate((node) => (node.scrollLeft = 0));
+  await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(() => nav.evaluate((node) => node.scrollLeft))
+    .toBeGreaterThan(0);
+  // Lists whose step buttons take focus keep a single tab stop.
+  await expect(
+    page.getByRole('navigation', { name: 'Long-distance delivery' }),
+  ).not.toHaveAttribute('tabindex');
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await expect(nav).not.toHaveAttribute('tabindex');
+});
 test('onboarding, freight and processing examples present distinct workflow states', async ({
   page,
 }) => {
