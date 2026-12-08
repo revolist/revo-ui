@@ -302,3 +302,50 @@ it('does not report a cancelled marker animation', () => {
   act(() => render(null, host));
   host.remove();
 });
+it('lets a scrolling list take focus only while its steps cannot', () => {
+  const style = document.createElement('style');
+  style.textContent = '.rv-stepper > nav { overflow-x: auto; }';
+  document.head.append(style);
+  // happy-dom has no layout, so size the content from its text length.
+  const scrollWidth = vi
+    .spyOn(Element.prototype, 'scrollWidth', 'get')
+    .mockImplementation(function (this: Element) {
+      return (this.textContent?.length ?? 0) * 8;
+    });
+  const clientWidth = vi
+    .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+    .mockReturnValue(240);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const show = (label: string, busy: boolean) =>
+    act(() =>
+      render(
+        <Stepper
+          label="Publish application"
+          orientation="horizontal"
+          busy={busy}
+          steps={[
+            { id: 'prepare', label: 'Prepare' },
+            { id: 'publish', label },
+          ]}
+        />,
+        host,
+      ),
+    );
+  const long = 'Publish the application to every regional storefront';
+  show('Publish', true);
+  const nav = host.querySelector('nav')!;
+  expect(nav.hasAttribute('tabindex')).toBe(false);
+  show(long, true);
+  expect(nav.getAttribute('tabindex')).toBe('0');
+  show(long, false);
+  expect(nav.hasAttribute('tabindex')).toBe(false);
+  show(long, true);
+  show('Publish', true);
+  expect(nav.hasAttribute('tabindex')).toBe(false);
+  act(() => render(null, host));
+  host.remove();
+  style.remove();
+  scrollWidth.mockRestore();
+  clientWidth.mockRestore();
+});

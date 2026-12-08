@@ -143,7 +143,7 @@
   overflow-x: auto;
   gap: 0;
   &:focus-visible {
-    outline: 2px solid var(--rv-ui-accent);
+    outline: 2px solid var(--rv-ui-accent-text);
     outline-offset: -2px;
   }
   > li {
