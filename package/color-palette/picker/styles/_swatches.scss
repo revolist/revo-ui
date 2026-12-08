@@ -1,0 +1,28 @@
+// Swatches reuse ColorPalette at a denser size; 20px targets on a 24px pitch
+// meet WCAG 2.5.8 through spacing.
+
+.rv-color-palette.rv-color-picker__swatches {
+  grid-template-columns: repeat(auto-fill, var(--rv-color-picker-swatch-size));
+  gap: 6px;
+  width: auto;
+  max-width: none;
+}
+
+.rv-color-picker__swatches .rv-color-palette__swatch {
+  width: var(--rv-color-picker-swatch-size);
+  height: var(--rv-color-picker-swatch-size);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
+}
+
+// A tighter ring keeps the selection mark clear of neighbouring swatches.
+.rv-color-picker__swatches .rv-color-palette__swatch[aria-checked='true'],
+.rv-color-picker__swatches .rv-color-palette__swatch:focus-visible {
+  outline-offset: 1px;
+}
+
+.rv-color-picker__swatches .rv-color-palette__check,
+.rv-color-picker__swatches .rv-color-palette__check svg {
+  width: 10px;
+  height: 10px;
+}

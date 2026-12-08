@@ -1,0 +1,32 @@
+// Full color picker (`variant="picker"`). Every interactive part keeps a
+// two-tone focus ring and thumb outline so it stays visible (WCAG 1.4.11 and
+// 2.4.7) over any color it sits on. Parts load in cascade order.
+
+@use './styles/root';
+@use './styles/trigger';
+@use './styles/content';
+@use './styles/area';
+@use './styles/slider';
+@use './styles/eye-dropper';
+@use './styles/swatches';
+@use './styles/inputs';
+
+@media (forced-colors: active) {
+  .rv-color-area__thumb,
+  .rv-color-picker__swatch {
+    forced-color-adjust: none;
+    border-color: Canvas;
+    box-shadow: 0 0 0 1px CanvasText;
+  }
+
+  .rv-color-area__thumb:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-color-picker__content[popover]:popover-open {
+    animation: none;
+  }
+}

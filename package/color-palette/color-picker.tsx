@@ -1,241 +1,114 @@
 import type { ClassPreset } from '../presets/types';
-import { Input, ButtonControl } from '../native-control';
-import { normalizeHexColor } from './color-model';
 /** @jsxImportSource preact */
 import { h } from 'preact';
-import { ColorPalette } from './color-palette';
-import {
-  COLOR_PICKER_DEFAULT_COLOR,
-  COLOR_PICKER_HEX_LENGTH,
-} from './color-picker.constants';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { createColorPickerId } from './color-picker.id';
-import ban from '@fortawesome/fontawesome-free/svgs/solid/ban.svg?raw';
-import chevronDown from '@fortawesome/fontawesome-free/svgs/solid/chevron-down.svg?raw';
-import palette from '@fortawesome/fontawesome-free/svgs/solid/palette.svg?raw';
-import { useControlTooltip } from '../core/tooltip';
+import { PalettePicker } from './palette-picker';
+import type { ColorPickerPanelProps } from './picker/picker-props';
+import { PickerRoot } from './picker/picker-root';
 
-function PickerIcon({
-  icon,
-  className = 'rv-format-icon rv-format-color-picker__icon',
-}: {
-  icon: string;
-  className?: string;
-}) {
+export type ColorPickerVariant = 'palette' | 'picker';
+
+export type ColorPickerPreset = ClassPreset & {
+  props?: {
+    optional?: boolean;
+    allowHexInput?: boolean;
+    disabled?: boolean;
+    variant?: ColorPickerVariant;
+  };
+};
+
+export type ColorPickerProps = ColorPickerPanelProps & {
+  /** Theme preset; its props can set `variant`, `disabled` and palette options. */
+  readonly preset?: ColorPickerPreset;
+  /** Extra classes on the root element. */
+  readonly className?: string;
+  /** Accessible name of the picker; shown when `showLabel` is set. */
+  readonly label: string;
+  /** Controlled color. The palette variant expects `#rrggbb`; the picker reads any color. */
+  readonly value?: string;
+  /**
+   * `palette` (default) is the swatch popover with a custom-color fallback.
+   * `picker` is the full picker: area, sliders, swatches and fields.
+   */
+  readonly variant?: ColorPickerVariant;
+  /** Palette variant: name of the "no color" choice. Default "Default". */
+  readonly defaultLabel?: string;
+  /** Palette variant: label of the custom color action. Default "Custom color". */
+  readonly customLabel?: string;
+  /** Palette variant: name of the hex field. */
+  readonly customHexLabel?: string;
+  /** Message for text that is not a color. */
+  readonly invalidColor?: string;
+  /** Palette variant: spoken names keyed by palette color value. */
+  readonly colorLabels?: Readonly<Record<string, string>>;
+  /** Palette variant: offers the "no color" choice. Default true. */
+  readonly optional?: boolean;
+  /** Palette variant: set false for a selection-only palette and native color chooser. */
+  readonly allowHexInput?: boolean;
+  /** Disables every control and closes the popover. */
+  readonly disabled?: boolean;
+  /**
+   * Lowercase hex of the chosen color: `#rrggbb`, or `#rrggbbaa` when the
+   * picker color is translucent. The palette variant reports `undefined` for
+   * its "no color" choice.
+   */
+  readonly onChange?: (value: string | undefined) => void;
+};
+
+const NO_LABELS: Readonly<Record<string, string>> = {};
+const ignore = () => {};
+
+/** Fallbacks for the palette variant's formerly required labels. */
+function paletteProps(props: ColorPickerProps) {
+  return {
+    ...props,
+    defaultLabel: props.defaultLabel ?? 'Default',
+    customLabel: props.customLabel ?? 'Custom color',
+    colorLabels: props.colorLabels ?? NO_LABELS,
+    onChange: props.onChange ?? ignore,
+  };
+}
+
+export function ColorPicker(props: ColorPickerProps) {
+  const preset = props.preset;
+  const variant = props.variant ?? preset?.props?.variant ?? 'palette';
+  if (variant === 'palette') {
+    return <PalettePicker {...paletteProps(props)} />;
+  }
   return (
-    <span
-      class={className}
-      aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: icon }}
+    <PickerRoot
+      {...props}
+      className={`${preset?.className ?? ''} ${props.className ?? ''}`}
+      disabled={props.disabled ?? preset?.props?.disabled}
     />
   );
 }
 
-export type ColorPickerPreset = ClassPreset & {
-  props?: { optional?: boolean; allowHexInput?: boolean; disabled?: boolean };
-};
-
-export function ColorPicker({
-  preset,
-  className = '',
-  label,
-  value,
-  defaultLabel,
-  customLabel,
-  customHexLabel,
-  invalidColor,
-  colorLabels,
-  optional: optionalProp,
-  allowHexInput: allowHexInputProp,
-  disabled: disabledProp,
-  onChange,
-}: {
-  readonly preset?: ColorPickerPreset;
-  readonly className?: string;
-  readonly label: string;
-  readonly value?: string;
-  readonly defaultLabel: string;
-  readonly customLabel: string;
-  readonly customHexLabel?: string;
-  readonly invalidColor?: string;
-  readonly colorLabels: Readonly<Record<string, string>>;
-  readonly optional?: boolean;
-  /** Set false for a selection-only palette and native color chooser. */
-  readonly allowHexInput?: boolean;
-  readonly disabled?: boolean;
-  readonly onChange: (value: string | undefined) => void;
-}) {
-  const optional = optionalProp ?? preset?.props?.optional ?? true;
-  const allowHexInput =
-    allowHexInputProp ?? preset?.props?.allowHexInput ?? true;
-  const disabled = disabledProp ?? preset?.props?.disabled ?? false;
-  const [pickerId] = useState(createColorPickerId);
-  const tooltip = useControlTooltip(label, true, {
-    className: 'rv-control-tooltip',
-    placement: 'above',
-  });
-  const popoverId = `rv-format-color-popover-${pickerId}`;
-  const customControlsId = `rv-format-color-custom-${pickerId}`;
-  const hexErrorId = `rv-format-color-error-${pickerId}`;
-  const anchorName = `--rv-format-color-anchor-${pickerId}`;
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [customOpen, setCustomOpen] = useState(false);
-  const [hex, setHex] = useState(value ?? COLOR_PICKER_DEFAULT_COLOR);
-  const [invalidHex, setInvalidHex] = useState(false);
-  useEffect(() => {
-    setHex(value ?? COLOR_PICKER_DEFAULT_COLOR);
-    setInvalidHex(false);
-  }, [value]);
-  const commitHex = (next: string) => {
-    const normalized = normalizeHexColor(next);
-    if (!normalized) {
-      setInvalidHex(true);
-      return;
-    }
-    setInvalidHex(false);
-    setHex(normalized);
-    if (!disabled) onChange(normalized);
-  };
-  const closePopover = () => popoverRef.current?.hidePopover?.();
-  useEffect(() => {
-    if (disabled) {
-      closePopover();
-      setOpen(false);
-    }
-  }, [disabled]);
-
-  return (
-    <div
-      class={`rv-format-color-picker ${preset?.className ?? ''} ${className}`}
-      data-part="root"
-      onKeyDownCapture={(event) => {
-        // Escape dismisses this nested chooser before its containing dialog.
-        if (
-          event.key === 'Escape' &&
-          popoverRef.current?.matches(':popover-open')
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          closePopover();
-        }
-      }}
-    >
-      <ButtonControl
-        unstyled
-        type="button"
-        class="rv-format-color-picker__trigger"
-        aria-label={`${label}: ${value?.toUpperCase() ?? defaultLabel}`}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={popoverId}
-        {...tooltip.triggerProps}
-        disabled={disabled}
-        popovertarget={popoverId}
-        style={`anchor-name: ${anchorName}`}
-      >
-        <span
-          class={`rv-format-color-picker__trigger-swatch${value ? '' : ' rv-format-color-picker__trigger-swatch--empty'}`}
-          style={value ? { backgroundColor: value } : undefined}
-        >
-          {!value ? (
-            <PickerIcon
-              icon={ban}
-              className="rv-format-color-picker__empty-icon"
-            />
-          ) : null}
-        </span>
-        <span class="rv-format-color-picker__trigger-value">
-          {value?.toUpperCase() ?? defaultLabel}
-        </span>
-        <PickerIcon icon={chevronDown} />
-        {tooltip.tooltip}
-      </ButtonControl>
-      <div
-        id={popoverId}
-        ref={popoverRef}
-        class="rv-format-color-picker__popover"
-        role="dialog"
-        aria-label={label}
-        popover="auto"
-        style={`position-anchor: ${anchorName}`}
-        onToggle={(event) =>
-          setOpen(event.currentTarget.matches(':popover-open'))
-        }
-      >
-        <ColorPalette
-          value={normalizeHexColor(value) ?? value ?? null}
-          ariaLabel={label}
-          defaultLabel={defaultLabel}
-          colorAriaLabel={(option) => colorLabels[option.value] ?? option.label}
-          includeDefault={optional}
-          disabled={disabled}
-          onChange={(next) => {
-            if (disabled) return;
-            onChange(next ?? undefined);
-            closePopover();
-          }}
-        />
-        <div
-          id={customControlsId}
-          class="rv-format-color-picker__custom-controls"
-          data-selection-only={!allowHexInput || undefined}
-          hidden={!customOpen}
-        >
-          <Input
-            type="color"
-            disabled={disabled}
-            class="rv-format-color-picker__native"
-            aria-label={customLabel}
-            title={customLabel}
-            value={normalizeHexColor(hex) ?? COLOR_PICKER_DEFAULT_COLOR}
-            onInput={(event) => commitHex(event.currentTarget.value)}
-          />
-          {allowHexInput ? (
-            <Input
-              type="text"
-              disabled={disabled}
-              class="rv-control rv-format-color-picker__hex"
-              inputMode="text"
-              maxLength={COLOR_PICKER_HEX_LENGTH}
-              aria-label={customHexLabel}
-              aria-invalid={invalidHex}
-              aria-describedby={invalidHex ? hexErrorId : undefined}
-              title={customHexLabel}
-              value={hex.toUpperCase()}
-              onInput={(event) => {
-                setHex(event.currentTarget.value);
-                if (invalidHex) setInvalidHex(false);
-              }}
-              onChange={(event) => commitHex(event.currentTarget.value)}
-            />
-          ) : null}
-          {allowHexInput && invalidHex ? (
-            <span
-              id={hexErrorId}
-              class="rv-format-color-picker__error"
-              role="alert"
-            >
-              {invalidColor}
-            </span>
-          ) : null}
-        </div>
-        <ButtonControl
-          unstyled
-          type="button"
-          class="rv-format-color-picker__custom-action"
-          disabled={disabled}
-          aria-expanded={customOpen}
-          aria-controls={customControlsId}
-          title={customLabel}
-          onClick={() => setCustomOpen((current) => !current)}
-        >
-          <PickerIcon icon={palette} />
-          {customLabel}
-        </ButtonControl>
-      </div>
-    </div>
-  );
-}
-
 export { normalizeHexColor } from './color-model';
+export { formatColor, parseColor } from './picker/color-format';
+export type { ColorStringFormat } from './picker/color-format';
+export {
+  getContrastRatio,
+  getRelativeLuminance,
+  meetsContrast,
+  WCAG_CONTRAST,
+} from './picker/color-contrast';
+export {
+  COLOR_CHANNEL_RANGES,
+  getColorChannel,
+  setColorChannel,
+} from './picker/color-space';
+export type {
+  ColorChannel,
+  ColorFormat,
+  ColorHsba,
+} from './picker/color-space';
+export { DEFAULT_COLOR_PICKER_LABELS } from './picker/types';
+export type {
+  ColorInputRow,
+  ColorPickerLabels,
+  ColorPickerPlacement,
+  ColorPickerTrigger,
+  ColorSwatch,
+  ColorValueChangeDetails,
+} from './picker/types';
+export type { ColorPickerPanelProps } from './picker/picker-props';

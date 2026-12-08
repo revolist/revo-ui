@@ -21,29 +21,53 @@ export class ColorPicker extends AngularComponentAdapter<
   protected rvResolveComponent() {
     return Control;
   }
-  protected override readonly rvRequiredCallbacks = ['onChange'];
   @NgInput() declare 'allowHexInput'?: AngularInput<
     'ColorPicker',
     'allowHexInput'
   >;
+  @NgInput() declare 'alpha'?: AngularInput<'ColorPicker', 'alpha'>;
+  @NgInput() declare 'area'?: AngularInput<'ColorPicker', 'area'>;
   @NgInput() declare 'className'?: AngularInput<'ColorPicker', 'className'>;
-  @NgInput({ required: true }) declare 'colorLabels': AngularInput<
+  @NgInput() declare 'closeOnSelect'?: AngularInput<
     'ColorPicker',
-    'colorLabels'
+    'closeOnSelect'
   >;
+  @NgInput() declare 'colorLabels'?: AngularInput<'ColorPicker', 'colorLabels'>;
   @NgInput() declare 'customHexLabel'?: AngularInput<
     'ColorPicker',
     'customHexLabel'
   >;
-  @NgInput({ required: true }) declare 'customLabel': AngularInput<
+  @NgInput() declare 'customLabel'?: AngularInput<'ColorPicker', 'customLabel'>;
+  @NgInput() declare 'defaultFormat'?: AngularInput<
     'ColorPicker',
-    'customLabel'
+    'defaultFormat'
   >;
-  @NgInput({ required: true }) declare 'defaultLabel': AngularInput<
+  @NgInput() declare 'defaultLabel'?: AngularInput<
     'ColorPicker',
     'defaultLabel'
   >;
+  @NgInput() declare 'defaultOpen'?: AngularInput<'ColorPicker', 'defaultOpen'>;
+  @NgInput() declare 'defaultValue'?: AngularInput<
+    'ColorPicker',
+    'defaultValue'
+  >;
+  @NgInput() declare 'description'?: AngularInput<'ColorPicker', 'description'>;
+  @NgInput() declare 'dir'?: AngularInput<'ColorPicker', 'dir'>;
   @NgInput() declare 'disabled'?: AngularInput<'ColorPicker', 'disabled'>;
+  @NgInput() declare 'errorMessage'?: AngularInput<
+    'ColorPicker',
+    'errorMessage'
+  >;
+  @NgInput() declare 'eyeDropper'?: AngularInput<'ColorPicker', 'eyeDropper'>;
+  @NgInput() declare 'format'?: AngularInput<'ColorPicker', 'format'>;
+  @NgInput() declare 'formatSelect'?: AngularInput<
+    'ColorPicker',
+    'formatSelect'
+  >;
+  @NgInput() declare 'id'?: AngularInput<'ColorPicker', 'id'>;
+  @NgInput() declare 'inline'?: AngularInput<'ColorPicker', 'inline'>;
+  @NgInput() declare 'inputs'?: AngularInput<'ColorPicker', 'inputs'>;
+  @NgInput() declare 'invalid'?: AngularInput<'ColorPicker', 'invalid'>;
   @NgInput() declare 'invalidColor'?: AngularInput<
     'ColorPicker',
     'invalidColor'
@@ -52,11 +76,73 @@ export class ColorPicker extends AngularComponentAdapter<
     'ColorPicker',
     'label'
   >;
+  @NgInput() declare 'labels'?: AngularInput<'ColorPicker', 'labels'>;
+  @NgInput() declare 'name'?: AngularInput<'ColorPicker', 'name'>;
   @NgInput() declare 'onChange'?: AngularInput<'ColorPicker', 'onChange'>;
+  @NgInput() declare 'onFormatChange'?: AngularInput<
+    'ColorPicker',
+    'onFormatChange'
+  >;
+  @NgInput() declare 'onOpenChange'?: AngularInput<
+    'ColorPicker',
+    'onOpenChange'
+  >;
+  @NgInput() declare 'onValueChange'?: AngularInput<
+    'ColorPicker',
+    'onValueChange'
+  >;
+  @NgInput() declare 'onValueChangeEnd'?: AngularInput<
+    'ColorPicker',
+    'onValueChangeEnd'
+  >;
+  @NgInput() declare 'open'?: AngularInput<'ColorPicker', 'open'>;
+  @NgInput() declare 'openAutoFocus'?: AngularInput<
+    'ColorPicker',
+    'openAutoFocus'
+  >;
   @NgInput() declare 'optional'?: AngularInput<'ColorPicker', 'optional'>;
+  @NgInput() declare 'placement'?: AngularInput<'ColorPicker', 'placement'>;
   @NgInput() declare 'preset'?: AngularInput<'ColorPicker', 'preset'>;
+  @NgInput() declare 'readOnly'?: AngularInput<'ColorPicker', 'readOnly'>;
+  @NgInput() declare 'required'?: AngularInput<'ColorPicker', 'required'>;
+  @NgInput() declare 'showDots'?: AngularInput<'ColorPicker', 'showDots'>;
+  @NgInput() declare 'showLabel'?: AngularInput<'ColorPicker', 'showLabel'>;
+  @NgInput() declare 'sliderLabels'?: AngularInput<
+    'ColorPicker',
+    'sliderLabels'
+  >;
+  @NgInput() declare 'sliderOrientation'?: AngularInput<
+    'ColorPicker',
+    'sliderOrientation'
+  >;
+  @NgInput() declare 'sliders'?: AngularInput<'ColorPicker', 'sliders'>;
+  @NgInput() declare 'swatches'?: AngularInput<'ColorPicker', 'swatches'>;
+  @NgInput() declare 'trigger'?: AngularInput<'ColorPicker', 'trigger'>;
+  @NgInput() declare 'triggerInputs'?: AngularInput<
+    'ColorPicker',
+    'triggerInputs'
+  >;
+  @NgInput() declare 'triggerText'?: AngularInput<'ColorPicker', 'triggerText'>;
+  @NgInput() declare 'validate'?: AngularInput<'ColorPicker', 'validate'>;
   @NgInput() declare 'value'?: AngularInput<'ColorPicker', 'value'>;
-
+  @NgInput() declare 'variant'?: AngularInput<'ColorPicker', 'variant'>;
+  @NgInput() declare 'xChannel'?: AngularInput<'ColorPicker', 'xChannel'>;
+  @NgInput() declare 'yChannel'?: AngularInput<'ColorPicker', 'yChannel'>;
+  @Output() get formatChange() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'ColorPicker', 'onFormatChange'>>
+    >('onFormatChange');
+  }
+  @Output() get openChange() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'ColorPicker', 'onOpenChange'>>
+    >('onOpenChange');
+  }
+  @Output() get valueChangeEnd() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'ColorPicker', 'onValueChangeEnd'>>
+    >('onValueChangeEnd');
+  }
   protected rvResolveProps() {
     return this.rvInputValues;
   }
