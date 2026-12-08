@@ -73,6 +73,8 @@ import alertWarningIcon from '@fortawesome/fontawesome-free/svgs/solid/circle-ex
 import plusIcon from '@fortawesome/fontawesome-free/svgs/solid/plus.svg?raw';
 import { SliderLayoutExamples, TimelineTrackExample } from './sliders';
 import { MiniCalendarExamples } from './mini-calendar-examples';
+import { ColorPickerExamples } from './color-picker-examples';
+import { ColorPickerInlineExamples } from './color-picker-inline-examples';
 import { CalendarExamples, DateTimeCalendarExample } from './calendars';
 import { Legend as __themeOriginal_Legend } from '@revolist/ui/legend';
 import { FormattingExamples } from './formatting';
@@ -1681,6 +1683,8 @@ function App() {
             onChange={setPaletteColor}
           />
         </Example>
+        <ColorPickerExamples />
+        <ColorPickerInlineExamples />
       </Section>
       <Section title="Dialogs and floating surfaces">
         <DialogCompositionExamples />

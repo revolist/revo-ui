@@ -1,0 +1,55 @@
+// The popover or inline panel and its placements.
+
+.rv-color-picker__content {
+  box-sizing: border-box;
+  width: var(--rv-color-picker-width);
+  max-width: calc(100vw - 24px);
+  padding: var(--rv-color-picker-gap);
+  border: 1px solid var(--rv-dialog-border, var(--rv-ui-border));
+  border-radius: var(--rv-color-picker-radius);
+  background: var(--rv-dialog-bg, var(--rv-ui-surface-elevated));
+  color: var(--rv-dialog-color, var(--rv-ui-text));
+}
+
+.rv-color-picker__content[popover] {
+  position: fixed;
+  inset: auto;
+  max-height: calc(100dvh - 24px);
+  margin: 6px 0;
+  overflow: auto;
+  box-shadow: 0 16px 36px var(--rv-ui-shadow);
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+}
+
+.rv-color-picker__content[data-placement='top-start'] {
+  bottom: anchor(top);
+  left: anchor(left);
+}
+
+.rv-color-picker__content[data-placement='top-end'] {
+  right: anchor(right);
+  bottom: anchor(top);
+}
+
+.rv-color-picker__content[data-placement='bottom-start'] {
+  top: anchor(bottom);
+  left: anchor(left);
+}
+
+.rv-color-picker__content[data-placement='bottom-end'] {
+  top: anchor(bottom);
+  right: anchor(right);
+}
+
+.rv-color-picker__content[popover]:popover-open {
+  animation: rv-ui-surface-in var(--rv-ui-motion-enter, 180ms)
+    var(--rv-ui-motion-ease, ease-out);
+}
+
+.rv-color-picker__panel {
+  display: grid;
+  gap: var(--rv-color-picker-gap);
+}

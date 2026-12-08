@@ -1,0 +1,28 @@
+// The eyedropper button beside the sliders.
+
+.rv-color-eye-dropper {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rv-control-border, var(--rv-ui-border));
+  border-radius: 8px;
+  background: var(--rv-control-bg, var(--rv-ui-surface-elevated));
+  color: inherit;
+  cursor: pointer;
+}
+
+.rv-color-eye-dropper:hover:not(:disabled) {
+  background: var(--rv-ui-surface-hover);
+}
+
+.rv-color-eye-dropper__icon,
+.rv-color-eye-dropper__icon svg {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}

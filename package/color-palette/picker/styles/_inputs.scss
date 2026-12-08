@@ -1,0 +1,38 @@
+// Channel text fields, their rows and the format select.
+
+.rv-color-picker__inputs {
+  display: grid;
+  gap: 8px;
+}
+
+.rv-color-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.rv-color-input-row__label {
+  flex: none;
+  width: 34px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rv-color-input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-color-input[data-channel='hex'] {
+  flex: 2;
+  text-transform: uppercase;
+}
+
+.rv-color-picker__format {
+  min-height: 32px;
+}
