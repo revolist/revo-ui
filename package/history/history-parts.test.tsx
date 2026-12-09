@@ -3,6 +3,7 @@ import { act } from 'preact/test-utils';
 import { expect, it } from 'vitest';
 import { HistoryChanges } from '../history-review';
 import { HistoryEntryLabel } from './history-parts';
+import { VersionTimeline } from './version-timeline';
 
 it('uses decorative author initials when a photo is missing or fails to load', () => {
   const host = document.createElement('div');
@@ -13,7 +14,7 @@ it('uses decorative author initials when a photo is missing or fails to load', (
     dateLabel: 'Nov 20',
   };
   try {
-    act(() => render(<HistoryEntryLabel entry={entry} authorFirst />, host));
+    act(() => render(<HistoryEntryLabel entry={entry} />, host));
     const avatar = () => host.querySelector('.avatar-cell');
     expect(avatar()?.textContent).toBe('AC');
     expect(avatar()?.getAttribute('aria-hidden')).toBe('true');
@@ -21,7 +22,6 @@ it('uses decorative author initials when a photo is missing or fails to load', (
       render(
         <HistoryEntryLabel
           entry={{ ...entry, authorAvatarUrl: '/portrait.jpg' }}
-          authorFirst
         />,
         host,
       ),
@@ -34,6 +34,38 @@ it('uses decorative author initials when a photo is missing or fails to load', (
     expect(host.querySelector('[data-part="author"]')?.textContent).toContain(
       'Alex Chen',
     );
+  } finally {
+    act(() => render(null, host));
+  }
+});
+
+it('keeps the localized current version distinct from the version being reviewed', () => {
+  const host = document.createElement('div');
+  try {
+    act(() =>
+      render(
+        <VersionTimeline
+          label="Versions enregistrées"
+          currentLabel="Actuelle"
+          versions={[
+            { id: '2', title: 'Approuvée', dateLabel: '20 nov.' },
+            { id: '1', title: 'Initiale', dateLabel: '19 nov.' },
+          ]}
+          currentId="2"
+          selectedId="1"
+          onSelect={() => {}}
+        />,
+        host,
+      ),
+    );
+    const timeline = host.querySelector('ol')!;
+    expect(timeline.getAttribute('aria-label')).toBe('Versions enregistrées');
+    const [current, previous] = timeline.querySelectorAll('li');
+    expect(current.getAttribute('aria-current')).toBe('step');
+    expect(current.textContent).toContain('Actuelle');
+    expect(current.querySelector('input')?.checked).toBe(false);
+    expect(previous.querySelector('input')?.checked).toBe(true);
+    expect(previous.querySelector('time')?.textContent).toBe('19 nov.');
   } finally {
     act(() => render(null, host));
   }

@@ -178,11 +178,15 @@ test('grid history compares versions and adds a confirmed revision without losin
   const launcher = page.getByRole('button', { name: 'Open version history' });
   await launcher.click();
   const dialog = page.getByRole('dialog', { name: 'Budget version history' });
-  const version = dialog.getByRole('radio', { name: /^Forecast updated/ });
-  const versionRow = dialog
-    .locator('.rv-history-versions label')
+  const timeline = dialog.getByRole('list', { name: 'Saved versions' });
+  const version = timeline.getByRole('radio', { name: /^Forecast updated/ });
+  const currentEntry = timeline
+    .getByRole('listitem')
+    .filter({ hasText: 'Budget approved' });
+  const forecastEntry = timeline
+    .getByRole('listitem')
     .filter({ hasText: 'Forecast updated' });
-  const avatar = versionRow.locator('[data-part="author"] .avatar-cell');
+  const avatar = forecastEntry.locator('.avatar-cell');
   await expect(avatar).toHaveAttribute('aria-hidden', 'true');
   await expect(avatar.locator('img')).toHaveJSProperty('complete', true);
   expect(
@@ -190,12 +194,13 @@ test('grid history compares versions and adds a confirmed revision without losin
       .locator('img')
       .evaluate((image: HTMLImageElement) => image.naturalWidth),
   ).toBeGreaterThan(0);
-  await versionRow.click();
+  await expect(currentEntry.getByRole('radio')).toBeChecked();
+  await forecastEntry.getByText('Forecast updated', { exact: true }).click();
   await expect(version).toBeChecked();
-  await expect(versionRow).not.toHaveCSS(
-    'border-inline-start-color',
-    'rgba(0, 0, 0, 0)',
-  );
+  await expect(
+    currentEntry.getByText('Current', { exact: true }),
+  ).toBeVisible();
+  await expect(currentEntry.getByRole('radio')).not.toBeChecked();
   await version.focus();
   await page.keyboard.press('ArrowDown');
   await expect(
@@ -263,6 +268,17 @@ test('grid history compares versions and adds a confirmed revision without losin
   expect(switchBox.x).toBeGreaterThan(labelBox.x + labelBox.width);
   const edits = page.getByRole('region', { name: 'Comment edit history' });
   await page.keyboard.press('Escape');
+  const firstLine = await edits
+    .getByText('Clarified deadline', { exact: true })
+    .evaluate((title) => {
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      return range.getClientRects()[0].bottom;
+    });
+  const currentBadge = await edits
+    .getByText('Current', { exact: true })
+    .boundingBox();
+  expect(currentBadge!.y).toBeLessThan(firstLine);
   await expect(
     edits.getByText('Compare edits with', { exact: true }),
   ).toBeVisible();
@@ -272,6 +288,13 @@ test('grid history compares versions and adds a confirmed revision without losin
   await expect(
     edits.getByRole('button', { name: 'Latest edit' }),
   ).toBeVisible();
+  const editTable = edits.getByRole('table', { name: 'Comment edits' });
+  await expect(editTable.getByRole('columnheader')).toHaveText([
+    'Comment location',
+    'Original wording',
+    'Revised wording',
+  ]);
+  await expect(edits.getByRole('status')).toHaveText('1 comment edited');
 });
 
 test('history review can hide either control and render custom events', async ({

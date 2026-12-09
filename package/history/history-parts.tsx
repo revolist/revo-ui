@@ -1,7 +1,7 @@
 import { Fragment, h } from 'preact';
 import { useState } from 'preact/hooks';
 import { AvatarElement, getAvatarInitials } from '../avatar';
-import { Badge, Button } from '../controls';
+import { Button } from '../controls';
 import { ConfirmDialog } from '../pickers';
 
 export interface HistoryEntry {
@@ -27,47 +27,44 @@ export interface HistoryRestoreLabels {
   close: string;
 }
 
+export function HistoryEntryAvatar({
+  entry,
+  size,
+}: {
+  entry: HistoryEntry;
+  size: number;
+}) {
+  return (
+    <AvatarElement
+      key={entry.authorAvatarUrl}
+      options={{
+        label: '',
+        size,
+        value: entry.authorAvatarUrl,
+        initials: getAvatarInitials(entry.author),
+      }}
+    />
+  );
+}
+
 export function HistoryEntryAuthor({ entry }: { entry: HistoryEntry }) {
   return entry.author ? (
     <span class="rv-history-author" data-part="author">
-      <AvatarElement
-        key={entry.authorAvatarUrl}
-        options={{
-          label: '',
-          size: 20,
-          value: entry.authorAvatarUrl,
-          initials: getAvatarInitials(entry.author),
-        }}
-      />
+      <HistoryEntryAvatar entry={entry} size={20} />
       <span>{entry.author}</span>
     </span>
   ) : null;
 }
 
-export function HistoryEntryLabel({
-  entry,
-  badge,
-  authorFirst = false,
-}: {
-  entry: HistoryEntry;
-  badge?: string;
-  authorFirst?: boolean;
-}) {
-  const author = <HistoryEntryAuthor entry={entry} />;
+export function HistoryEntryLabel({ entry }: { entry: HistoryEntry }) {
   return (
     <span class="rv-history-entry-label">
       <span class="rv-history-entry-title">
         <strong>{entry.title}</strong>
-        {badge && (
-          <Badge variant="accent" shape="rounded">
-            {badge}
-          </Badge>
-        )}
       </span>
       <span class="rv-history-entry-meta">
-        {authorFirst && author}
         <time dateTime={entry.dateTime}>{entry.dateLabel}</time>
-        {!authorFirst && author}
+        <HistoryEntryAuthor entry={entry} />
       </span>
     </span>
   );

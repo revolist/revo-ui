@@ -1,17 +1,16 @@
 import { Fragment, h, type ComponentChildren } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { RadioGroup } from './controls';
 import { Dialog } from './pickers';
 import { SegmentedSwitch } from './segmented-switch';
 import type { ClassPreset } from './presets/types';
 import { compareHistoryCells, type HistoryCell } from './history/cell-changes';
 import {
-  HistoryEntryLabel,
   HistoryRestore,
   useHistorySelection,
   type HistoryEntry,
   type HistoryRestoreLabels,
 } from './history/history-parts';
+import { VersionTimeline } from './history/version-timeline';
 
 export { compareHistoryCells } from './history/cell-changes';
 export type { HistoryCell, HistoryCellChange } from './history/cell-changes';
@@ -236,33 +235,14 @@ export function HistoryReview({
       {selected ? (
         <>
           {showVersions && (
-            <div class="rv-history-sidebar" data-part="versions">
-              <div
-                class="rv-history-sidebar-heading"
-                data-part="versions-label"
-                aria-hidden="true"
-              >
-                {labels.versions}
-              </div>
-              <RadioGroup
-                className="rv-history-versions"
-                label={labels.versions}
-                value={selected.id}
-                onChange={select}
-                options={versions.map((entry) => ({
-                  value: entry.id,
-                  label: (
-                    <HistoryEntryLabel
-                      entry={entry}
-                      authorFirst
-                      badge={
-                        entry === current ? labels.currentVersion : undefined
-                      }
-                    />
-                  ),
-                }))}
-              />
-            </div>
+            <VersionTimeline
+              label={labels.versions}
+              currentLabel={labels.currentVersion}
+              currentId={current?.id}
+              versions={versions}
+              selectedId={selected.id}
+              onSelect={select}
+            />
           )}
           <div class="rv-history-comparison" data-part="comparison">
             {showComparisonControls && (

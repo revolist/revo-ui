@@ -298,8 +298,15 @@ export function HistoryReviewExamples() {
           labels={{
             ...historyLabels,
             comparison: 'Compare edits with',
+            changesTable: 'Comment edits',
             previous: 'Earlier edit',
             current: 'Latest edit',
+            address: 'Comment location',
+            before: 'Original wording',
+            after: 'Revised wording',
+            noChanges: 'No comment edits',
+            changeCount: (count) =>
+              count === 1 ? '1 comment edited' : `${count} comments edited`,
           }}
         />
       </Example>
