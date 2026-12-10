@@ -14,7 +14,8 @@ import {
   forwardPublicDeclaration,
   sharePdfWorker,
   compactAngularRuntime,
-  compactAngularDeclarations,
+  compactPublicModules,
+  compactPublicDeclarations,
 } from './compact-public-package.mjs';
 
 function fixture(run) {
@@ -84,6 +85,29 @@ test('generated PDF URLs resolve to the same public module worker from every lay
     assert(!existsSync(resolve(root, 'browser/assets', name)));
   }));
 
+test('public module compaction preserves licenses and pure annotations', () =>
+  fixture(async (root, write) => {
+    const modules = [
+      '_chunks/control.js',
+      'unstyled/_chunks/control.js',
+      'browser/revo-ui.js',
+    ];
+    for (const module of modules) {
+      write(
+        module,
+        '/* @license Example */\n//#region source.js\nexport const control = /* @__PURE__ */ createControl();\n//#endregion\n',
+      );
+    }
+    await compactPublicModules(root);
+    for (const module of modules) {
+      const code = readFileSync(resolve(root, module), 'utf8');
+      assert.match(code, /@license Example/);
+      assert.match(code, /@__PURE__/);
+      assert.match(code, /export const control/);
+      assert.doesNotMatch(code, /#(?:end)?region/);
+    }
+  }));
+
 test('Angular compaction preserves class names, decorator metadata and pure markers', () =>
   fixture(async (root, write) => {
     for (const mode of ['angular', 'unstyled/angular'])
@@ -104,9 +128,9 @@ test('Angular compaction preserves class names, decorator metadata and pure mark
     assert.match(code, /inputs:\{label:["']label["']\}/);
   }));
 
-test('Angular declaration compaction preserves comments and multiline type text', () =>
+test('public declaration compaction preserves comments and multiline type text', () =>
   fixture((root, write) => {
-    const path = 'angular/angular-components/example.d.ts';
+    const path = 'controls/example.d.ts';
     const original = [
       'export declare class Example {',
       '    /** Describes the public value. */',
@@ -116,7 +140,7 @@ test('Angular declaration compaction preserves comments and multiline type text'
       '}',
     ].join('\n');
     write(path, original);
-    compactAngularDeclarations(root);
+    compactPublicDeclarations(root);
     assert.equal(
       readFileSync(resolve(root, path), 'utf8'),
       original
