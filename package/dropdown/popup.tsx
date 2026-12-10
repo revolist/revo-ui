@@ -3,7 +3,7 @@ import type { ClassPreset } from '../presets/types';
 import { getPopupCoordinates, getPopupViewport } from '../core/popup-position';
 import { ownsPopupTarget } from '../core/popup-ownership';
 import { h, type ComponentChildren, type RefObject, render } from 'preact';
-import { inheritUiMotion } from '../core/motion';
+import { inheritPortalContext } from '../core/portal-context';
 import { createPortal, useLayoutEffect, useRef, useState } from 'preact/compat';
 import { hideTopLayerPopup, showTopLayerPopup } from '../core/top-layer-popup';
 
@@ -73,13 +73,14 @@ export function DropdownPopup({
     display: 'none',
   });
 
-  // Portals preserve the trigger's motion policy before any entrance can run.
+  // Portals keep the trigger's motion policy and colour scheme before any
+  // entrance can run; an explicit grid theme pins the scheme.
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
     const popup = dropdownRef.current;
     if (!trigger || !popup) return;
-    return inheritUiMotion(trigger, popup);
-  }, [portalTarget, triggerRef]);
+    return inheritPortalContext(trigger, popup, theme);
+  }, [portalTarget, theme, triggerRef]);
 
   // Measure and position before the first visible paint, including top-layer promotion.
   useLayoutEffect(() => {

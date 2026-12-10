@@ -1,5 +1,6 @@
 import { h } from 'preact';
 import { createPreactElement, releasePreactElement } from './preact-mount';
+import { inheritColorScheme } from './core/color-scheme';
 import { inheritUiMotion } from './core/motion';
 import {
   hideTopLayerPopup,
@@ -62,7 +63,7 @@ export class DialogController {
     const previous = document.activeElement as HTMLElement | null;
     let closed = false;
     let disposeDrag: (() => void) | undefined;
-    let releaseMotion: (() => void) | undefined;
+    const releaseContext: (() => void)[] = [];
     let releaseBackground: (() => void) | undefined;
     const stack = dialogStacks.get(document) ?? [];
     dialogStacks.set(document, stack);
@@ -70,7 +71,9 @@ export class DialogController {
       if (closed) return;
       closed = true;
       disposeDrag?.();
-      releaseMotion?.();
+      for (const release of releaseContext) {
+        release();
+      }
       releaseBackground?.();
       releasePreactElement(elements.root);
       const index = stack.indexOf(elements.root);
@@ -98,9 +101,9 @@ export class DialogController {
     const elements = createDialogElements(document, options, close);
     const handle = { ...elements, close };
     this.environment.beforeMount?.(elements.root);
-    releaseMotion = inheritUiMotion(
-      options.returnFocus ?? previous,
-      elements.root,
+    releaseContext.push(
+      inheritUiMotion(options.returnFocus ?? previous, elements.root),
+      inheritColorScheme(previous, elements.root),
     );
     elements.root.addEventListener('mousedown', (event) => {
       if (event.target === elements.root && stack.at(-1) === elements.root)

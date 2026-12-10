@@ -14,7 +14,8 @@ import {
   showTopLayerPopup,
   type TopLayerPopupMode,
 } from './top-layer-popup';
-import { inheritUiMotion, isUiMotionEnabled } from './motion';
+import { isUiMotionEnabled } from './motion';
+import { inheritPortalContext } from './portal-context';
 import type {
   TooltipAnchor,
   TooltipChangeDetails,
@@ -182,7 +183,7 @@ export class TooltipSession {
       anchor.ownerDocument.body.append(surface);
     }
     prepareTooltipSurface(surface);
-    this.restoreMotion = inheritUiMotion(anchor, surface);
+    this.restoreMotion = inheritPortalContext(anchor, surface);
     surface.hidden = false;
     surface.dataset.visible = 'true';
     this.applyStyles(surface);

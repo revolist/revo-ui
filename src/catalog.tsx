@@ -866,6 +866,7 @@ export function CatalogShell({
                     const next = theme === 'dark' ? 'light' : 'dark';
                     onThemeChange(next);
                     document.documentElement.dataset.theme = next;
+                    document.documentElement.dataset.rvColorScheme = next;
                     try {
                       localStorage.setItem('revo-ui-theme', next);
                     } catch {

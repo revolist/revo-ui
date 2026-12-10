@@ -6,7 +6,7 @@ import {
   existsSync,
   mkdirSync,
 } from 'node:fs';
-import { basename, dirname, relative, resolve } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { transformAsync } from '@babel/core-angular';
 
@@ -101,35 +101,61 @@ export function sharePdfWorker(output) {
   for (const file of workers) rmSync(file);
 }
 
-/** Strip indentation before generated Angular class members without changing type text. */
-export function compactAngularDeclarations(output) {
-  const directory = resolve(output, 'angular/angular-components');
-  for (const file of files(directory).filter((file) =>
-    file.endsWith('.d.ts'),
-  )) {
+/** Trim generated declaration indentation without touching comments or token text. */
+export function compactPublicDeclarations(output) {
+  const vendor = resolve(output, '_vendor');
+  const declarations = files(output).filter(
+    (file) => file.endsWith('.d.ts') && !file.startsWith(vendor + sep),
+  );
+  for (const file of declarations) {
     const original = readFileSync(file, 'utf8');
-    const source = ts.createSourceFile(
-      file,
-      original,
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const source = ts.createSourceFile(file, original, ts.ScriptTarget.Latest);
     const lineStarts = source.getLineStarts();
-    const indents = source.statements
-      .filter(ts.isClassDeclaration)
-      .flatMap((statement) => statement.members)
-      .flatMap((member) => {
-        const start = member.getStart(source);
-        const lineStart =
-          lineStarts[source.getLineAndCharacterOfPosition(start).line];
-        return /^[ 	]+$/.test(original.slice(lineStart, start))
-          ? [{ lineStart, start }]
-          : [];
-      });
+    const indents = new Map();
+
+    function visit(node) {
+      const start = node.getStart(source);
+      const lineStart =
+        lineStarts[source.getLineAndCharacterOfPosition(start).line];
+      if (/^[ \t]+$/.test(original.slice(lineStart, start))) {
+        indents.set(lineStart, start);
+      }
+      ts.forEachChild(node, visit);
+    }
+
+    visit(source);
+    if (!indents.size) {
+      continue;
+    }
     let text = original;
-    for (const { lineStart, start } of indents.reverse())
+    for (const [lineStart, start] of [...indents].sort(
+      ([left], [right]) => right - left,
+    )) {
       text = text.slice(0, lineStart) + text.slice(start);
-    if (text !== original) writeFileSync(file, text);
+    }
+    writeFileSync(file, text);
+  }
+}
+
+/** Compact generated ESM while retaining licenses and tree-shaking annotations. */
+export async function compactPublicModules(output) {
+  const chunks = ['_chunks', 'unstyled/_chunks'].flatMap((directory) =>
+    files(resolve(output, directory)).filter((file) => file.endsWith('.js')),
+  );
+  for (const file of [...chunks, resolve(output, 'browser/revo-ui.js')]) {
+    const result = await transformAsync(readFileSync(file, 'utf8'), {
+      filename: file,
+      sourceType: 'module',
+      babelrc: false,
+      configFile: false,
+      compact: true,
+      // Rolldown's region markers identify bundled source files.
+      shouldPrintComment: (comment) => !/^#(?:end)?region\b/.test(comment),
+    });
+    if (!result?.code) {
+      throw new Error(`Cannot compact public module: ${file}`);
+    }
+    writeFileSync(file, result.code);
   }
 }
 

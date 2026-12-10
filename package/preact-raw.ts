@@ -60,6 +60,14 @@ export {
   inheritUiMotion,
   type UiMotionTiming,
 } from './core/motion';
+export {
+  colorSchemeOfTheme,
+  inheritColorScheme,
+  resolveColorScheme,
+  UI_COLOR_SCHEME_ATTRIBUTE,
+  type UiColorScheme,
+} from './core/color-scheme';
+export { inheritPortalContext } from './core/portal-context';
 
 export { badgeClassName, type BadgeOptions } from './badge';
 

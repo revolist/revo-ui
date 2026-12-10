@@ -15,7 +15,7 @@ import { calculateTooltipPosition } from './tooltip-surface';
 import { TooltipSession } from './tooltip-session';
 import { calculateAnchoredPopoverPosition } from './anchored-popover';
 import { createControlId } from './control-id';
-import { inheritUiMotion } from './motion';
+import { inheritPortalContext } from './portal-context';
 import { ownsPopupTarget } from './popup-ownership';
 import {
   hideTopLayerPopup,
@@ -73,7 +73,7 @@ export class PopoverController {
     const originalHidden = content.hidden;
     const originalStyle = content.getAttribute('style');
     const originalPopover = content.getAttribute('popover');
-    const releaseMotion = inheritUiMotion(anchor, content);
+    const releaseMotion = inheritPortalContext(anchor, content);
     const position = () => {
       if (
         !anchor.isConnected ||

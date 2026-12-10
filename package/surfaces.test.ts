@@ -444,3 +444,21 @@ it('keeps a popover open while its own content scrolls and closes for outside sc
   document.dispatchEvent(new Event('scroll'));
   expect(controller.isOpen).toBe(false);
 });
+
+it('takes the dialog scheme from its opener and restores focus to the configured target', () => {
+  const opener = button('Open');
+  opener.dataset.rvColorScheme = 'dark';
+  const returnFocus = button('Done');
+  returnFocus.dataset.rvColorScheme = 'light';
+  opener.focus();
+  const controller = new DialogController(document);
+  disposers.push(() => controller.destroy());
+  const handle = controller.open({
+    title: 'Edit',
+    closeLabel: 'Close',
+    returnFocus,
+  });
+  expect(handle.root.dataset.rvColorScheme).toBe('dark');
+  handle.close();
+  expect(document.activeElement).toBe(returnFocus);
+});

@@ -1,5 +1,5 @@
 import { applyPopupPosition } from '../core/popup-position';
-import { inheritUiMotion } from '../core/motion';
+import { inheritPortalContext } from '../core/portal-context';
 import { statusFeedbackSize } from './placement';
 import { animateStatusFeedback } from './motion';
 import { statusFeedbackExit } from './exit-snapshot';
@@ -154,7 +154,7 @@ export class StatusFeedbackPopoverController {
     const width = size.width;
     panel.style.width = `${width}px`;
     panel.style.maxHeight = `${size.maxHeight}px`;
-    this.releaseMotion ??= inheritUiMotion(anchor, panel);
+    this.releaseMotion ??= inheritPortalContext(anchor, panel);
     // Native promotion can be lost silently when a host is reinserted.
     if (this.mode === 'popover' && !panel.matches(':popover-open'))
       this.mode = undefined;

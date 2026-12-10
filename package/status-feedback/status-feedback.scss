@@ -1,3 +1,4 @@
+@use '../styles/scheme';
 @use '../styles/motion';
 @keyframes rv-status-item-exit {
   to {
@@ -20,19 +21,10 @@
   line-height: 1.45;
   box-sizing: border-box;
 }
-:where(.dark, [data-theme^='dark'], revo-grid[theme^='dark'])
-  :is(.rv-status-feedback, .rv-status-badge) {
+:where(#{scheme.$dark}) :is(.rv-status-feedback, .rv-status-badge) {
   --rv-status-warning: var(--rv-ui-warning);
   --rv-status-danger: var(--rv-ui-danger);
   --rv-status-success: var(--rv-ui-success);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]):not(.dark)
-    :is(.rv-status-feedback, .rv-status-badge) {
-    --rv-status-warning: var(--rv-ui-warning);
-    --rv-status-danger: var(--rv-ui-danger);
-    --rv-status-success: var(--rv-ui-success);
-  }
 }
 .rv-status-feedback {
   container-type: inline-size;
@@ -217,7 +209,10 @@
 
 /* Floating feedback uses the browser top layer and keeps its DOM theme inheritance. */
 .rv-status-feedback {
-  box-shadow: var(--rv-status-shadow, 0 10px 24px -6px var(--rv-ui-shadow));
+  box-shadow: var(
+    --rv-status-shadow,
+    var(--rv-status-theme-shadow-offset, 0 10px 24px -6px) var(--rv-ui-shadow)
+  );
 }
 .rv-status-feedback--popover {
   position: fixed;
@@ -254,11 +249,6 @@
     margin: 0;
   }
 }
-:where(.dark, [data-theme^='dark'], revo-grid[theme^='dark'])
-  .rv-status-feedback {
-  --rv-status-shadow: 0 12px 32px -8px var(--rv-ui-shadow);
-}
-
 .rv-status-feedback__header > .rv-status-feedback__icon {
   margin-block-start: 0;
   &[data-tone='warning'] {

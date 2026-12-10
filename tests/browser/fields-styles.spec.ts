@@ -475,8 +475,8 @@ test('calendar periods and underlined tabs follow light and dark semantic colors
 }) => {
   await page.setContent(`
     <style>*, *::before, *::after { transition: none !important; animation: none !important; }</style>
-    <div data-theme="light" id="light"></div><div data-theme="dark" id="dark"></div>
-    <script>for (const host of document.querySelectorAll('[data-theme]')) host.innerHTML = \`
+    <div data-rv-color-scheme="light" id="light"></div><div data-rv-color-scheme="dark" id="dark"></div>
+    <script>for (const host of document.querySelectorAll('[data-rv-color-scheme]')) host.innerHTML = \`
       <div class="rv-segmented-switch rv-calendar-period-selector"><button class="rv-segmented-switch-item on">Period</button><button class="rv-segmented-switch-item">Other</button></div>
       <div class="rv-segmented-switch rv-tabs--underline"><button class="rv-segmented-switch-item on">Tab</button></div>
       <i class="surface" style="background:var(--rv-ui-surface)"></i><i class="hover" style="background:var(--rv-ui-surface-hover)"></i>

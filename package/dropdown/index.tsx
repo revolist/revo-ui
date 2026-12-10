@@ -122,6 +122,7 @@ function DropdownSelect<T = any>({
     ariaDescribedBy,
     popupClassName,
     maxHeight,
+    theme,
   } = config;
 
   // Refs
@@ -154,7 +155,6 @@ function DropdownSelect<T = any>({
     !disabled && (autoOpen || !!config.autoFocus),
   );
   const previousAutoOpen = useRef(autoOpen);
-  const theme = config.theme ?? 'default';
 
   useEffect(() => {
     if (autoOpen && !previousAutoOpen.current && !disabled) {

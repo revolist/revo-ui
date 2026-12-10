@@ -14,8 +14,18 @@
   );
 }
 
+@mixin rv-ui-dark-segmented-tokens {
+  --rv-segmented-theme-active-bg: var(--rv-ui-surface-elevated);
+  --rv-segmented-theme-active-border: transparent;
+  --rv-segmented-theme-focus-outline: var(--rv-ui-surface-elevated);
+}
+
 @mixin rv-ui-light-tokens($apply-color-scheme: true) {
   --rv-ui-color-scheme: light;
+  --rv-segmented-theme-active-bg: initial;
+  --rv-segmented-theme-active-border: initial;
+  --rv-segmented-theme-focus-outline: initial;
+  --rv-status-theme-shadow-offset: 0 10px 24px -6px;
   @if $apply-color-scheme {
     color-scheme: light;
   }
@@ -136,6 +146,8 @@
 
 @mixin rv-ui-dark-tokens($apply-color-scheme: true) {
   --rv-ui-color-scheme: dark;
+  @include rv-ui-dark-segmented-tokens;
+  --rv-status-theme-shadow-offset: 0 12px 32px -8px;
   --rv-ui-disabled-bg: var(--rv-ui-surface-sunken);
   --rv-ui-disabled-fg: var(--rv-ui-text-muted);
   --rv-ui-danger-surface: color-mix(

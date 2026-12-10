@@ -1,0 +1,5 @@
+// Core publishes the scheme of the active grid theme. Match the legacy theme
+// naming convention until the grid reflects its resolved scheme.
+$grid-dark-attributes: "[data-rg-theme-scheme='dark'], [theme*='dark']:not([data-rg-theme-scheme])";
+$root: "revo-grid, [data-rv-color-scheme='light'], [data-rv-color-scheme='dark']";
+$dark: "revo-grid:is(#{$grid-dark-attributes}), [data-rv-color-scheme='dark']:not(revo-grid)";

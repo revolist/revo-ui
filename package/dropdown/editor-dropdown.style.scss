@@ -1,3 +1,4 @@
+@use '../styles/scheme';
 @use '../styles/motion';
 @use '../styles/palette';
 @use '../styles/control';
@@ -17,14 +18,6 @@ revo-grid,
 .rv-formula-bar,
 .rv-native-controls,
 :root {
-  --rv-dropdown-container-tag-background: #{palette.$gray-eeeeee};
-  --rv-dropdown-placeholder-color: var(--rv-ui-text-muted);
-
-  &[theme*='dark'] {
-    --rv-dropdown-container-tag-background: #{palette.$gray-2b2b2b};
-    --rv-dropdown-placeholder-color: var(--rv-ui-text-muted);
-  }
-
   .revo-dropdown-container {
     display: block;
     height: calc(100% - 2px);
@@ -122,7 +115,10 @@ revo-grid,
     height: 18px;
     padding: 0 4px;
     border-radius: 9px;
-    background: var(--rv-dropdown-container-tag-background);
+    background: var(
+      --rv-dropdown-container-tag-background,
+      #{palette.$gray-eeeeee}
+    );
     font-size: 11px;
   }
 
@@ -171,7 +167,10 @@ revo-grid,
 
   .selected-tag {
     @include flex-center;
-    background-color: var(--rv-dropdown-container-tag-background);
+    background-color: var(
+      --rv-dropdown-container-tag-background,
+      #{palette.$gray-eeeeee}
+    );
     border-radius: 3px;
     padding: 2px 6px;
     padding-inline-end: 0;
@@ -195,7 +194,7 @@ revo-grid,
 
   .placeholder {
     box-sizing: border-box;
-    color: var(--rv-dropdown-placeholder-color);
+    color: var(--rv-dropdown-placeholder-color, var(--rv-ui-text-muted));
     flex: 1 1 0%;
     max-width: 100%;
     min-width: 0;
@@ -221,7 +220,7 @@ revo-grid,
   --rv-dropdown-menu-max-height: min(70dvh, 640px);
   --rv-dropdown-menu-options-max-height: none;
 
-  [data-theme='dark'] &,
+  &:where(#{scheme.$dark}),
   &[data-theme^='dark'],
   &:has(.theme-darkMaterial),
   &:has(.theme-darkCompact),
@@ -411,7 +410,7 @@ revo-grid,
     font: inherit;
 
     &::placeholder {
-      color: var(--rv-dropdown-placeholder-color);
+      color: var(--rv-dropdown-placeholder-color, var(--rv-ui-text-muted));
     }
   }
 

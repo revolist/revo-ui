@@ -1,3 +1,4 @@
+@use './theme';
 @use './motion';
 @use './loading';
 @use './control';
@@ -743,18 +744,8 @@ label.rv-switch-label {
   box-shadow: none;
 }
 
-:where(.dark, [data-theme^='dark'], revo-grid[theme^='dark'])
-  .rv-segmented-switch,
-.rv-segmented-switch[data-theme^='dark'] {
-  --rv-segmented-theme-bg: var(--rv-ui-surface-sunken);
-  --rv-segmented-theme-border: var(--rv-ui-border);
-  --rv-segmented-theme-item-color: var(--rv-ui-text-muted);
-  --rv-segmented-theme-item-hover-bg: transparent;
-  --rv-segmented-theme-item-hover-color: var(--rv-ui-text);
-  --rv-segmented-theme-active-bg: var(--rv-ui-surface-elevated);
-  --rv-segmented-theme-active-border: transparent;
-  --rv-segmented-theme-active-color: var(--rv-ui-accent-text);
-  --rv-segmented-theme-focus-outline: var(--rv-ui-surface-elevated);
+.rv-segmented-switch[data-theme^='dark']:not([data-rv-color-scheme='light']) {
+  @include theme.rv-ui-dark-segmented-tokens;
 }
 
 .rv-segmented-switch-item {
