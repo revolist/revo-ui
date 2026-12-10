@@ -35,19 +35,13 @@ it('ignores the OS preference and document-level dark markers', () => {
   expect(resolveColorScheme(document.body)).toBe('light');
 });
 
-it('takes the scheme from the grid theme, data-color-scheme or a scope', () => {
+it('uses a legacy grid theme until Core resolves it, and respects explicit UI scopes', () => {
   expect(
     resolveColorScheme(gridWithButton({ theme: 'darkCompact' }).button),
   ).toBe('dark');
   expect(
-    resolveColorScheme(gridWithButton({ 'data-color-scheme': 'dark' }).button),
+    resolveColorScheme(gridWithButton({ theme: 'compact-dark' }).button),
   ).toBe('dark');
-  expect(
-    resolveColorScheme(
-      gridWithButton({ theme: 'darkMaterial', 'data-color-scheme': 'light' })
-        .button,
-    ),
-  ).toBe('light');
   const scope = document.createElement('section');
   scope.dataset.rvColorScheme = 'dark';
   const { grid, button } = gridWithButton();
@@ -58,6 +52,34 @@ it('takes the scheme from the grid theme, data-color-scheme or a scope', () => {
   expect(resolveColorScheme(scope)).toBe('dark');
   expect(colorSchemeOfTheme('auto')).toBeUndefined();
   expect(colorSchemeOfTheme('material')).toBe('light');
+});
+
+it('uses the resolved Core scheme for custom and legacy grid theme names', () => {
+  const { grid, button } = gridWithButton({
+    theme: 'twilight',
+    'data-rg-theme-scheme': 'dark',
+  });
+  expect(resolveColorScheme(button)).toBe('dark');
+  grid.setAttribute('theme', 'darkCompact');
+  grid.setAttribute('data-rg-theme-scheme', 'light');
+  expect(resolveColorScheme(button)).toBe('light');
+});
+
+it('updates an open portal when Core resolves the same theme name differently', async () => {
+  const { grid, button } = gridWithButton({
+    theme: 'twilight',
+    'data-rg-theme-scheme': 'light',
+  });
+  const portal = document.createElement('div');
+  const release = inheritColorScheme(button, portal);
+  expect(portal.dataset.rvColorScheme).toBe('light');
+
+  grid.setAttribute('data-rg-theme-scheme', 'dark');
+  await flush();
+  expect(portal.dataset.rvColorScheme).toBe('dark');
+
+  release();
+  expect(portal.hasAttribute('data-rv-color-scheme')).toBe(false);
 });
 
 it('copies the opener grid scheme onto a portal and follows theme changes', async () => {

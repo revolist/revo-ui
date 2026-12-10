@@ -1,17 +1,18 @@
 /**
  * Explicit colour-scheme ownership. The library never reads the OS preference
  * or document-level markers: a scheme comes from the nearest `revo-grid`
- * (`theme` or `data-color-scheme`) or from a library-owned
- * `data-rv-color-scheme` scope, and defaults to light.
+ * (its resolved Core theme) or a `data-rv-color-scheme` scope, and defaults
+ * to light.
  */
 import { composedAncestors } from './ancestors';
 
 export type UiColorScheme = 'light' | 'dark';
 
 export const UI_COLOR_SCHEME_ATTRIBUTE = 'data-rv-color-scheme';
-const GRID_SCHEME_ATTRIBUTES = ['theme', 'data-color-scheme'];
+const GRID_COLOR_SCHEME_ATTRIBUTE = 'data-rg-theme-scheme';
 const OBSERVED_ATTRIBUTES = [
-  ...GRID_SCHEME_ATTRIBUTES,
+  GRID_COLOR_SCHEME_ATTRIBUTE,
+  'theme',
   UI_COLOR_SCHEME_ATTRIBUTE,
 ];
 
@@ -28,11 +29,12 @@ export function colorSchemeOfTheme(
 }
 
 function gridScheme(grid: Element): UiColorScheme {
-  return (
-    asScheme(grid.getAttribute('data-color-scheme')) ??
-    colorSchemeOfTheme(grid.getAttribute('theme')) ??
-    'light'
-  );
+  const resolved = asScheme(grid.getAttribute(GRID_COLOR_SCHEME_ATTRIBUTE));
+  if (resolved) {
+    return resolved;
+  }
+  // Match Core's legacy CSS-only theme convention before hydration.
+  return grid.getAttribute('theme')?.includes('dark') ? 'dark' : 'light';
 }
 
 /** Nearest element that decides the scheme for `source`, if any. */

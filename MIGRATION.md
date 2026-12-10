@@ -4,7 +4,7 @@
 
 The shared styles no longer follow the OS colour scheme or document-level markers. `@media (prefers-color-scheme: dark)`, `:root.dark`, `.dark` and `[data-theme^='dark']` ancestors no longer switch tokens, and tokens are no longer defined on `:root`. Native controls with `data-theme="auto"` render light.
 
-Set `data-rv-color-scheme="light"` or `"dark"` on your app root (or on any container that hosts UI components), or set `theme="darkCompact"` / `data-color-scheme="dark"` on a `revo-grid`. See [Theme and customization](COLORS.md#theme-and-customization).
+Set `data-rv-color-scheme="light"` or `"dark"` on your app root (or on any container that hosts UI components), or choose a dark Core theme such as `theme="darkCompact"` on a `revo-grid`. See [Theme and customization](COLORS.md#theme-and-customization).
 
 This change removes compatibility-only component names, CSS hooks and forwarding modules. Native mounting APIs (`createPreactElement`, `mountColorPicker`, native controls and dialogs) and React, Vue, Angular and Svelte adapters remain supported.
 

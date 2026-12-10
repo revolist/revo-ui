@@ -124,6 +124,32 @@ it('owns a portalled search field outside the semantic listbox', async () => {
   }
 });
 
+it('follows the opener scheme while an unthemed dropdown is open', async () => {
+  const grid = document.createElement('revo-grid');
+  grid.setAttribute('data-rg-theme-scheme', 'dark');
+  document.body.append(grid);
+  try {
+    await act(async () =>
+      render(
+        <Dropdown
+          source={[{ value: 'a', label: 'Office' }]}
+          config={{ autoOpen: true, portalTarget: document.body }}
+        />,
+        grid,
+      ),
+    );
+    const popup = document.querySelector<HTMLElement>('.revo-dropdown-menu')!;
+    expect(popup.dataset.rvColorScheme).toBe('dark');
+
+    grid.setAttribute('data-rg-theme-scheme', 'light');
+    await vi.waitFor(() => expect(popup.dataset.rvColorScheme).toBe('light'));
+    expect(popup.isConnected).toBe(true);
+  } finally {
+    act(() => render(null, grid));
+    grid.remove();
+  }
+});
+
 it('only references a listbox while its popup is mounted', async () => {
   const host = document.createElement('div');
   document.body.append(host);

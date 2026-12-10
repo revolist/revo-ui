@@ -16,7 +16,7 @@ Component-specific button, badge, switch, and group variables remain supported. 
 
 Import UI styles once at the host. Tokens are defined only inside a colour-scheme scope; the library does not follow `prefers-color-scheme`, `:root`/`.dark` classes or `data-theme` on ancestors.
 
-- A `revo-grid` is a scope. It is light unless its `theme` starts with `dark` (`darkCompact`, `darkMaterial`) or it has `data-color-scheme="dark"`. `data-color-scheme="light"` overrides a dark theme name.
+- A `revo-grid` takes its scheme from its resolved Core theme. Set `theme="darkCompact"` or `theme="darkMaterial"` for a built-in dark theme. For a custom theme, set `colorScheme` in the grid's `themeDefinitions`.
 - Any other container opts in with `data-rv-color-scheme="light"` or `data-rv-color-scheme="dark"`. Standalone UI apps set it on their root element.
 - Detached overlays (dropdowns, popovers, tooltips, dialogs) copy the scheme of the grid or scope that opened them through `inheritPortalContext`. `resolveColorScheme(element)` returns the scheme an element would get.
 

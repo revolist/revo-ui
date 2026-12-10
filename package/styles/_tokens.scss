@@ -13,16 +13,7 @@
   @include theme.rv-ui-dark-tokens(false);
 }
 
-:where(#{scheme.$light}) {
-  @include theme.rv-ui-light-tokens(false);
-}
-
-/* Grid-owned native scrollbars follow the grid's own scheme. */
+// Native controls on older grids use the same fallback as shared tokens.
 revo-grid {
-  color-scheme: light;
-}
-revo-grid:where([theme^='dark'], [data-color-scheme='dark']):not(
-    [data-color-scheme='light']
-  ) {
-  color-scheme: dark;
+  color-scheme: var(--rv-ui-color-scheme);
 }
