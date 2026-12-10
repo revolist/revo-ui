@@ -1,39 +1,28 @@
 @use './theme';
-:root {
+@use './scheme';
+
+// Zero-specificity scopes keep every `--rv-ui-*` token overridable by a plain
+// consumer selector such as `revo-grid { --rv-ui-surface: ... }`. Scopes do not
+// set `color-scheme`: controls read `--rv-ui-color-scheme`, so opting a page
+// root in never changes the host page's native rendering.
+:where(#{scheme.$root}) {
   @include theme.rv-ui-light-tokens(false);
 }
 
-.light:not(:root),
-[data-theme^='light']:not(:root),
-revo-grid[theme^='light'] {
+:where(#{scheme.$dark}) {
+  @include theme.rv-ui-dark-tokens(false);
+}
+
+:where(#{scheme.$light}) {
   @include theme.rv-ui-light-tokens(false);
 }
 
-/* Explicit dark selectors */
-[data-theme^='dark']:not(:root),
-.dark:not(:root),
-revo-grid[theme^='dark'] {
-  @include theme.rv-ui-dark-tokens(false);
-}
-
-:root.dark,
-:root[data-theme^='dark'] {
-  @include theme.rv-ui-dark-tokens(false);
-}
-
-/* OS-level dark preference (only when no explicit class overrides) */
-@media (prefers-color-scheme: dark) {
-  :root:not(.light):not([data-theme^='light']) {
-    @include theme.rv-ui-dark-tokens(false);
-  }
-}
-
-/* ─── Base button placeholder ─────────────────────────────────────────────── */
-
-/* Grid-owned native scrollbars follow the grid's explicit theme. */
-revo-grid[theme^='light'] {
+/* Grid-owned native scrollbars follow the grid's own scheme. */
+revo-grid {
   color-scheme: light;
 }
-revo-grid[theme^='dark'] {
+revo-grid:where([theme^='dark'], [data-color-scheme='dark']):not(
+    [data-color-scheme='light']
+  ) {
   color-scheme: dark;
 }

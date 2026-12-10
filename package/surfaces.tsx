@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { createPreactElement, releasePreactElement } from './preact-mount';
-import { inheritUiMotion } from './core/motion';
+import { inheritPortalContext } from './core/portal-context';
 import {
   hideTopLayerPopup,
   showTopLayerPopup,
@@ -98,7 +98,7 @@ export class DialogController {
     const elements = createDialogElements(document, options, close);
     const handle = { ...elements, close };
     this.environment.beforeMount?.(elements.root);
-    releaseMotion = inheritUiMotion(
+    releaseMotion = inheritPortalContext(
       options.returnFocus ?? previous,
       elements.root,
     );

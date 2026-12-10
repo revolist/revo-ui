@@ -20,11 +20,7 @@ $include-history-controls: true !default;
   @include meta.load-css('./form');
   @include meta.load-css('./checkbox/checkbox');
 }
-.rv-native-controls[data-theme^='dark'] {
+.rv-native-controls[data-theme^='dark'],
+.rv-native-controls[data-rv-color-scheme='dark'] {
   @include theme.rv-ui-dark-tokens;
-}
-@media (prefers-color-scheme: dark) {
-  .rv-native-controls[data-theme='auto'] {
-    @include theme.rv-ui-dark-tokens;
-  }
 }

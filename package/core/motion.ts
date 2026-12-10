@@ -1,19 +1,7 @@
 /** Shared motion policy for CSS transitions, overlays and Web Animations. */
-export type UiMotionTiming = 'fast' | 'normal' | 'enter' | 'exit';
+import { composedAncestors as ancestors } from './ancestors';
 
-function ancestors(element?: Element | null): Element[] {
-  const result: Element[] = [];
-  for (let current = element; current; ) {
-    result.push(current);
-    const root = current.getRootNode();
-    current =
-      current.parentElement ??
-      (root.nodeType === 11 && 'host' in root
-        ? (root as ShadowRoot).host
-        : null);
-  }
-  return result;
-}
+export type UiMotionTiming = 'fast' | 'normal' | 'enter' | 'exit';
 
 export function isUiMotionEnabled(element?: Element | null): boolean {
   if (!element) return true;

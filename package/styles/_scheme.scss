@@ -1,0 +1,8 @@
+// Colour-scheme scopes. The library never follows `prefers-color-scheme` or
+// document-level markers (`:root`, `.dark`, `[data-theme]` ancestors): the
+// grid decides through `theme` / `data-color-scheme`, and surfaces rendered
+// outside it carry `data-rv-color-scheme`, copied from their opener.
+$root: 'revo-grid, [data-rv-color-scheme]';
+$dark: "revo-grid[theme^='dark'], revo-grid[data-color-scheme='dark'], [data-rv-color-scheme='dark']";
+// An explicit light attribute beats a dark grid theme name.
+$light: "revo-grid[data-color-scheme='light'], [data-rv-color-scheme='light']";

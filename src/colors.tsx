@@ -33,6 +33,7 @@ function ThemePalette({
       ref={root}
       class="colors-theme"
       data-theme={theme}
+      data-rv-color-scheme={theme}
       role="group"
       aria-label={`${theme} color palette`}
     >

@@ -14,9 +14,13 @@ Component-specific button, badge, switch, and group variables remain supported. 
 
 ## Theme and customization
 
-Import UI styles once at the host. Select the theme with `data-theme="light"` or `data-theme="dark"`; native controls use the same theme definitions. Detached overlays must receive the originating theme and custom properties through the shared overlay mounting lifecycle.
+Import UI styles once at the host. Tokens are defined only inside a colour-scheme scope; the library does not follow `prefers-color-scheme`, `:root`/`.dark` classes or `data-theme` on ancestors.
 
-Set custom properties on the themed host after the theme declarations. Customize `--rv-ui-accent`, `--rv-ui-accent-hover`, and `--rv-ui-accent-fg` together and verify contrast; accent text and focus indicators derive from the accent. Explicit light/dark scopes define their own tokens, so apply overrides within each scope that needs them.
+- A `revo-grid` is a scope. It is light unless its `theme` starts with `dark` (`darkCompact`, `darkMaterial`) or it has `data-color-scheme="dark"`. `data-color-scheme="light"` overrides a dark theme name.
+- Any other container opts in with `data-rv-color-scheme="light"` or `data-rv-color-scheme="dark"`. Standalone UI apps set it on their root element.
+- Detached overlays (dropdowns, popovers, tooltips, dialogs) copy the scheme of the grid or scope that opened them through `inheritPortalContext`. `resolveColorScheme(element)` returns the scheme an element would get.
+
+Token scopes have zero specificity, so a plain selector such as `revo-grid { --rv-ui-surface: #fff; }` overrides any `--rv-ui-*` variable without `!important`. Customize `--rv-ui-accent`, `--rv-ui-accent-hover`, and `--rv-ui-accent-fg` together and verify contrast; accent text and focus indicators derive from the accent. Light and dark scopes define their own tokens, so apply overrides within each scope that needs them.
 
 Keep established product override variables at the consumer boundary, resolving them before the shared default:
 

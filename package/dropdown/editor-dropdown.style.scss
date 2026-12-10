@@ -1,3 +1,4 @@
+@use '../styles/scheme';
 @use '../styles/motion';
 @use '../styles/palette';
 @use '../styles/control';
@@ -221,7 +222,7 @@ revo-grid,
   --rv-dropdown-menu-max-height: min(70dvh, 640px);
   --rv-dropdown-menu-options-max-height: none;
 
-  [data-theme='dark'] &,
+  &:where(#{scheme.$dark}),
   &[data-theme^='dark'],
   &:has(.theme-darkMaterial),
   &:has(.theme-darkCompact),

@@ -220,7 +220,8 @@
   font-family: inherit;
   line-height: 1.5;
   font-size: 13px;
-  &[data-theme^='dark'] {
+  &[data-theme^='dark'],
+  &[data-rv-color-scheme='dark'] {
     --rv-dropdown-menu-background: var(--rv-ui-surface);
     --rv-dropdown-menu-border: var(--rv-ui-border);
     --rv-dropdown-menu-option-color: var(--rv-ui-text);

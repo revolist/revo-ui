@@ -1,3 +1,4 @@
+@use '../styles/scheme';
 @use '../styles/motion';
 @keyframes rv-status-item-exit {
   to {
@@ -20,19 +21,10 @@
   line-height: 1.45;
   box-sizing: border-box;
 }
-:where(.dark, [data-theme^='dark'], revo-grid[theme^='dark'])
-  :is(.rv-status-feedback, .rv-status-badge) {
+:where(#{scheme.$dark}) :is(.rv-status-feedback, .rv-status-badge) {
   --rv-status-warning: var(--rv-ui-warning);
   --rv-status-danger: var(--rv-ui-danger);
   --rv-status-success: var(--rv-ui-success);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]):not(.dark)
-    :is(.rv-status-feedback, .rv-status-badge) {
-    --rv-status-warning: var(--rv-ui-warning);
-    --rv-status-danger: var(--rv-ui-danger);
-    --rv-status-success: var(--rv-ui-success);
-  }
 }
 .rv-status-feedback {
   container-type: inline-size;
@@ -254,8 +246,7 @@
     margin: 0;
   }
 }
-:where(.dark, [data-theme^='dark'], revo-grid[theme^='dark'])
-  .rv-status-feedback {
+:where(#{scheme.$dark}) .rv-status-feedback {
   --rv-status-shadow: 0 12px 32px -8px var(--rv-ui-shadow);
 }
 
