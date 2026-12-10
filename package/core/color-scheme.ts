@@ -75,17 +75,22 @@ export function inheritColorScheme(
       pinned ?? resolveColorScheme(source),
     );
   update();
-  const owner = pinned ? undefined : findColorSchemeOwner(source);
   const view = target.ownerDocument.defaultView;
   const observer =
-    owner && owner !== target && view?.MutationObserver
+    !pinned && view?.MutationObserver
       ? new view.MutationObserver(update)
       : undefined;
-  if (owner)
-    observer?.observe(owner, {
-      attributes: true,
-      attributeFilter: OBSERVED_ATTRIBUTES,
-    });
+  if (observer) {
+    for (const ancestor of composedAncestors(source)) {
+      if (ancestor === target) {
+        continue;
+      }
+      observer.observe(ancestor, {
+        attributes: true,
+        attributeFilter: OBSERVED_ATTRIBUTES,
+      });
+    }
+  }
   return () => {
     observer?.disconnect();
     if (original === null) target.removeAttribute(UI_COLOR_SCHEME_ATTRIBUTE);

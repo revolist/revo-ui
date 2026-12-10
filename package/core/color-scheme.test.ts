@@ -4,6 +4,7 @@ import {
   colorSchemeOfTheme,
   inheritColorScheme,
   resolveColorScheme,
+  UI_COLOR_SCHEME_ATTRIBUTE,
 } from './color-scheme';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -104,4 +105,29 @@ it('keeps a scheme the surface declares and honours a pinned theme', () => {
   const pinned = document.createElement('div');
   inheritColorScheme(button, pinned, 'compact');
   expect(pinned.dataset.rvColorScheme).toBe('light');
+});
+
+it('tracks ancestors that become the scheme owner while a portal is open', async () => {
+  const outer = document.createElement('section');
+  outer.dataset.rvColorScheme = 'light';
+  const inner = document.createElement('section');
+  inner.dataset.rvColorScheme = 'dark';
+  outer.append(inner);
+  document.body.append(outer);
+
+  const popup = document.createElement('div');
+  const release = inheritColorScheme(inner, popup);
+  expect(popup.dataset.rvColorScheme).toBe('dark');
+  inner.removeAttribute(UI_COLOR_SCHEME_ATTRIBUTE);
+  await flush();
+  expect(popup.dataset.rvColorScheme).toBe('light');
+  outer.dataset.rvColorScheme = 'dark';
+  await flush();
+  expect(popup.dataset.rvColorScheme).toBe('dark');
+
+  inner.dataset.rvColorScheme = 'light';
+  await flush();
+  expect(popup.dataset.rvColorScheme).toBe('light');
+  release();
+  expect(popup.hasAttribute(UI_COLOR_SCHEME_ATTRIBUTE)).toBe(false);
 });

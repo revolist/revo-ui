@@ -6,6 +6,10 @@ The shared styles no longer follow the OS colour scheme or document-level marker
 
 Set `data-rv-color-scheme="light"` or `"dark"` on your app root (or on any container that hosts UI components), or choose a dark Core theme such as `theme="darkCompact"` on a `revo-grid`. See [Theme and customization](COLORS.md#theme-and-customization).
 
+The self-contained `.rv-native-controls` palette is scoped to the control
+host. Set `data-rv-color-scheme="dark"` on that host when it should render
+dark inside an app-level dark scope.
+
 This change removes compatibility-only component names, CSS hooks and forwarding modules. Native mounting APIs (`createPreactElement`, `mountColorPicker`, native controls and dialogs) and React, Vue, Angular and Svelte adapters remain supported.
 
 ## Component names
