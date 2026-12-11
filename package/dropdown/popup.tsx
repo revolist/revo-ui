@@ -274,7 +274,7 @@ export function DropdownPopup({
       (typeof document !== 'undefined' ? document : undefined);
     if (!ownerDocument) return;
 
-    const handleClickOutside = (event: MouseEvent) => {
+    const handlePressOutside = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (!target) return;
       if (ownsPopupTarget(dropdownRef.current, target)) return;
@@ -282,7 +282,8 @@ export function DropdownPopup({
       onClose();
     };
 
-    ownerDocument.addEventListener('mousedown', handleClickOutside);
+    // Pointer gestures can stop bubbling or suppress the compatibility mouse event.
+    ownerDocument.addEventListener('pointerdown', handlePressOutside, true);
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (dropdownRef.current?.querySelector('[aria-expanded="true"]')) return;
@@ -302,7 +303,11 @@ export function DropdownPopup({
     };
     ownerDocument.addEventListener('keydown', handleEscape);
     return () => {
-      ownerDocument.removeEventListener('mousedown', handleClickOutside);
+      ownerDocument.removeEventListener(
+        'pointerdown',
+        handlePressOutside,
+        true,
+      );
       ownerDocument.removeEventListener('keydown', handleEscape);
     };
   }, [closeOnClickOutside, onClose, portalTarget, triggerRef]);
