@@ -21,10 +21,24 @@ export interface ParseDurationOptions {
   readonly allowElapsed?: boolean;
 }
 
+/** Unit text by plural category, such as `{ one: 'Tag', other: 'Tage' }`. */
+export type DurationUnitLabel = Partial<Record<Intl.LDMLPluralRule, string>> & {
+  readonly other: string;
+};
+
 export interface FormatDurationValueOptions {
   readonly elapsed?: boolean;
   /** Maximum digits shown after the decimal separator. Defaults to 1. */
   readonly maximumFractionDigits?: number;
+  /**
+   * BCP 47 locale for the number and plural rules. Without it, numbers use
+   * plain `String()` output and English singular/plural selection.
+   */
+  readonly locale?: string;
+  /** Translated unit text; missing units fall back to English. */
+  readonly unitLabels?: Partial<Record<DurationUnit, DurationUnitLabel>>;
+  /** Word placed before the unit for elapsed durations. Defaults to `elapsed`. */
+  readonly elapsedLabel?: string;
 }
 
 const UNIT_ALIASES: Readonly<Record<string, DurationUnit>> = {
@@ -133,17 +147,61 @@ function roundedDuration(value: number, maximumFractionDigits: number): number {
   );
 }
 
+const numberFormats = new Map<string, Intl.NumberFormat>();
+const pluralRules = new Map<string, Intl.PluralRules>();
+
+function cached<T>(cache: Map<string, T>, key: string, create: () => T): T {
+  let value = cache.get(key);
+  if (!value) {
+    value = create();
+    cache.set(key, value);
+  }
+  return value;
+}
+
+function formatLocalizedNumber(
+  value: number,
+  locale: string,
+  maximumFractionDigits: number,
+): string {
+  const digits = resolveMaximumFractionDigits(maximumFractionDigits);
+  return cached(numberFormats, `${locale}|${digits}`, () =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: digits }),
+  ).format(value);
+}
+
+function resolveUnitLabel(
+  value: number,
+  unit: DurationUnit,
+  options: FormatDurationValueOptions | undefined,
+): string {
+  const english = UNIT_LABELS[unit];
+  const isOne = Math.abs(Math.abs(value) - 1) < 1e-9;
+  const translated = options?.unitLabels?.[unit];
+  if (!translated) return isOne ? english[0] : english[1];
+  const category = options?.locale
+    ? cached(pluralRules, options.locale, () =>
+        new Intl.PluralRules(options.locale),
+      ).select(value)
+    : isOne
+      ? 'one'
+      : 'other';
+  return translated[category] ?? translated.other;
+}
+
 export function formatDurationValue(
   value: number,
   unit: DurationUnit,
   options?: FormatDurationValueOptions,
 ): string {
-  const normalized = roundedDuration(
-    value,
-    options?.maximumFractionDigits ?? 1,
-  );
-  const labels = UNIT_LABELS[unit];
-  const label =
-    Math.abs(Math.abs(normalized) - 1) < 1e-9 ? labels[0] : labels[1];
-  return `${normalized} ${options?.elapsed ? 'elapsed ' : ''}${label}`;
+  const fractionDigits = options?.maximumFractionDigits ?? 1;
+  const normalized = roundedDuration(value, fractionDigits);
+  const label = resolveUnitLabel(normalized, unit, options);
+  const number = options?.locale
+    ? formatLocalizedNumber(normalized, options.locale, fractionDigits)
+    : String(normalized);
+  const elapsed = options?.elapsed
+    ? `${options.elapsedLabel ?? 'elapsed'} `
+    : '';
+  return `${number} ${elapsed}${label}`;
 }
