@@ -56,3 +56,39 @@ describe('duration input values', () => {
     );
   });
 });
+
+describe('localized duration formatting', () => {
+  const germanDays = { one: 'Tag', other: 'Tage' };
+
+  it('formats numbers and plural units for the given locale', () => {
+    const options = { locale: 'de-DE', unitLabels: { day: germanDays } };
+    expect(formatDurationValue(56.625, 'day', options)).toBe('56,6 Tage');
+    expect(formatDurationValue(1, 'day', options)).toBe('1 Tag');
+    expect(formatDurationValue(1234, 'day', options)).toBe('1.234 Tage');
+  });
+
+  it('selects few and many plural forms', () => {
+    const unitLabels = {
+      day: { one: 'dzień', few: 'dni', many: 'dni', other: 'dnia' },
+      hour: { one: 'godzina', few: 'godziny', many: 'godzin', other: 'godziny' },
+    };
+    const options = { locale: 'pl-PL', unitLabels };
+    expect(formatDurationValue(2, 'hour', options)).toBe('2 godziny');
+    expect(formatDurationValue(5, 'hour', options)).toBe('5 godzin');
+    expect(formatDurationValue(1.5, 'hour', options)).toBe('1,5 godziny');
+  });
+
+  it('places a translated elapsed word and falls back to English units', () => {
+    expect(
+      formatDurationValue(3, 'day', {
+        locale: 'fr-FR',
+        elapsed: true,
+        elapsedLabel: 'écoulés',
+        unitLabels: { day: { one: 'jour', other: 'jours' } },
+      }),
+    ).toBe('3 écoulés jours');
+    expect(formatDurationValue(3, 'week', { locale: 'fr-FR' })).toBe(
+      '3 weeks',
+    );
+  });
+});
