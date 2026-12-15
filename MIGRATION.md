@@ -2,9 +2,9 @@
 
 ## Colour scheme (breaking)
 
-The shared styles no longer follow the OS colour scheme or document-level markers. `@media (prefers-color-scheme: dark)`, `:root.dark`, `.dark` and `[data-theme^='dark']` ancestors no longer switch tokens, and tokens are no longer defined on `:root`. Native controls with `data-theme="auto"` render light.
+The shared styles default to light and use explicit Revo UI scopes in place of `prefers-color-scheme`, `.dark` classes, and `data-theme` on ancestors. Native controls with `data-theme="auto"` render light.
 
-Set `data-rv-color-scheme="light"` or `"dark"` on your app root (or on any container that hosts UI components), or choose a dark Core theme such as `theme="darkCompact"` on a `revo-grid`. See [Theme and customization](COLORS.md#theme-and-customization).
+Set `data-rv-color-scheme="dark"` on your app root or a container to use dark UI styles, or choose a dark Core theme such as `theme="darkCompact"` on a `revo-grid`. See [Theme and customization](COLORS.md#theme-and-customization).
 
 The self-contained `.rv-native-controls` palette is scoped to the control
 host. Set `data-rv-color-scheme="dark"` on that host when it should render

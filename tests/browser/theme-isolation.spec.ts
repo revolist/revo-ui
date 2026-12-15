@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 const css = compile(resolve(process.cwd(), 'package/styles.scss')).css;
 
-test('theme tokens ignore the OS and page markers and keep the host color scheme', async ({
+test('standalone controls default to light while explicit scopes keep their scheme', async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -21,20 +21,26 @@ test('theme tokens ignore the OS and page markers and keep the host color scheme
   await expect(outside).toHaveCSS('color-scheme', 'normal');
   await expect(page.locator('#light')).toHaveCSS('color-scheme', 'normal');
   await expect(page.locator('#dark')).toHaveCSS('color-scheme', 'normal');
-  await expect(page.locator('#light input')).toHaveCSS('color-scheme', 'light');
+  const lightControl = page.locator('#light input');
+  const unscopedControl = page.locator('#unscoped input');
+  await expect(lightControl).toHaveCSS('color-scheme', 'light');
   await expect(page.locator('#dark input')).toHaveCSS('color-scheme', 'dark');
-  // Neither the OS preference nor an ancestor `data-theme` defines tokens.
-  await expect(page.locator('#unscoped')).toHaveCSS('--rv-ui-color-scheme', '');
+  await expect(unscopedControl).toHaveCSS('color-scheme', 'light');
+  const lightBackground = await lightControl.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await expect(unscopedControl).toHaveCSS('background-color', lightBackground);
   await root.evaluate((el) => el.classList.add('dark'));
   await expect(root).toHaveCSS('color-scheme', 'normal');
-  await expect(root).toHaveCSS('--rv-ui-color-scheme', '');
+  await expect(unscopedControl).toHaveCSS('color-scheme', 'light');
   await root.evaluate((el) => {
     el.classList.remove('dark');
     el.setAttribute('data-rv-color-scheme', 'dark');
   });
   await expect(root).toHaveCSS('color-scheme', 'normal');
   await expect(outside).toHaveCSS('color-scheme', 'normal');
-  await expect(root).toHaveCSS('--rv-ui-color-scheme', 'dark');
+  await expect(unscopedControl).toHaveCSS('color-scheme', 'dark');
+  await expect(lightControl).toHaveCSS('color-scheme', 'light');
 });
 
 test('styles feedback, dropdown tags and segmented switches by their nearest scope', async ({

@@ -1,11 +1,10 @@
 @use './theme';
 @use './scheme';
 
-// Zero-specificity scopes keep every `--rv-ui-*` token overridable by a plain
-// consumer selector such as `revo-grid { --rv-ui-surface: ... }`. Scopes do not
-// set `color-scheme`: controls read `--rv-ui-color-scheme`, so opting a page
-// root in never changes the host page's native rendering.
-:where(#{scheme.$root}) {
+// The document provides light defaults for standalone controls. Zero
+// specificity lets ordinary consumer rules override the tokens. Controls
+// apply their own `color-scheme` and the page retains its native rendering.
+:where(:root, #{scheme.$root}) {
   @include theme.rv-ui-light-tokens(false);
 }
 

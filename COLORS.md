@@ -14,10 +14,10 @@ Component-specific button, badge, switch, and group variables remain supported. 
 
 ## Theme and customization
 
-Import UI styles once at the host. Tokens are defined only inside a colour-scheme scope; the library does not follow `prefers-color-scheme`, `:root`/`.dark` classes or `data-theme` on ancestors.
+Import UI styles once at the host. Standalone controls use light tokens by default. Theme selection uses explicit Revo UI scopes and is independent of the OS preference, `.dark` classes, and `data-theme` on ancestors.
 
 - A `revo-grid` takes its scheme from its resolved Core theme. Set `theme="darkCompact"` or `theme="darkMaterial"` for a built-in dark theme. For a custom theme, set `colorScheme` in the grid's `themeDefinitions`.
-- Any other container opts in with `data-rv-color-scheme="light"` or `data-rv-color-scheme="dark"`. Standalone UI apps set it on their root element.
+- Set `data-rv-color-scheme="dark"` on the app root or any container to use the dark palette there. Set `data-rv-color-scheme="light"` to restore the light palette inside a dark scope.
 - Detached overlays (dropdowns, popovers, tooltips, dialogs) copy the scheme of the grid or scope that opened them through `inheritPortalContext`. `resolveColorScheme(element)` returns the scheme an element would get.
 
 Token scopes have zero specificity, so a plain selector such as `revo-grid { --rv-ui-surface: #fff; }` overrides any `--rv-ui-*` variable without `!important`. Customize `--rv-ui-accent`, `--rv-ui-accent-hover`, and `--rv-ui-accent-fg` together and verify contrast; accent text and focus indicators derive from the accent. Light and dark scopes define their own tokens, so apply overrides within each scope that needs them.
