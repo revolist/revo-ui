@@ -1,6 +1,6 @@
 {
   "name": "@revolist/ui-dates",
-  "version": "4.8.1",
+  "version": "4.9.2",
   "private": true,
   "type": "module",
   "description": "Framework-independent date, time, and duration input utilities",

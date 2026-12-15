@@ -1,6 +1,6 @@
 {
   "name": "@revolist/ui-chart-utils",
-  "version": "4.8.1",
+  "version": "4.9.2",
   "private": true,
   "type": "module",
   "exports": {
