@@ -15,8 +15,8 @@ importers:
         specifier: 6.0.1
         version: 6.0.1(@refinedev/core@5.0.12(@tanstack/react-query@5.107.1(@types/react@19.2.2)(react@19.2.5))(@types/react-dom@19.2.3(@types/react@19.2.2))(@types/react@19.2.2)(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(debug@4.4.3)
       '@revolist/ui':
-        specifier: 4.9.2
-        version: 4.9.2(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
+        specifier: 4.11.1
+        version: 4.11.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       next:
         specifier: 16.4.6
         version: 16.4.6(@types/node@22.19.17)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
@@ -296,8 +296,8 @@ packages:
     peerDependencies:
       '@refinedev/core': ^5.0.0
 
-  '@revolist/ui@4.9.2':
-    resolution: {integrity: sha512-MTCpviuHNcLcBQ4Ql+sSu9ukxBQdqzEmo8fvWg8OXjN+1srThaldAK8vhI6ZfJQS+R+G2H8t5jGEi3wWrMad6Q==}
+  '@revolist/ui@4.11.1':
+    resolution: {integrity: sha512-5ZRDK6krvN7Gf+70gs8kN9AY3cAmzBM1uPhmDJHNBFUwvJUWWBmdT+oVgH5AuOvzEPdUXQnnKC2v6VNRHhB9yA==}
     peerDependencies:
       '@angular/core': '>=20'
       pdfjs-dist: ^6.4.299
@@ -818,7 +818,7 @@ snapshots:
       - debug
       - supports-color
 
-  '@revolist/ui@4.9.2(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
+  '@revolist/ui@4.11.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
     optionalDependencies:
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)

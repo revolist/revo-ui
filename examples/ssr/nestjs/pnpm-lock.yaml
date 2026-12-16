@@ -18,8 +18,8 @@ importers:
         specifier: ^11.1.0
         version: 11.2.10(@nestjs/common@11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.10)
       '@revolist/ui':
-        specifier: 4.9.2
-        version: 4.9.2
+        specifier: 4.11.1
+        version: 4.11.1
       hbs:
         specifier: ^4.2.0
         version: 4.4.0
@@ -242,8 +242,8 @@ packages:
       '@nestjs/common': ^11.0.0
       '@nestjs/core': ^11.0.0
 
-  '@revolist/ui@4.9.2':
-    resolution: {integrity: sha512-MTCpviuHNcLcBQ4Ql+sSu9ukxBQdqzEmo8fvWg8OXjN+1srThaldAK8vhI6ZfJQS+R+G2H8t5jGEi3wWrMad6Q==}
+  '@revolist/ui@4.11.1':
+    resolution: {integrity: sha512-5ZRDK6krvN7Gf+70gs8kN9AY3cAmzBM1uPhmDJHNBFUwvJUWWBmdT+oVgH5AuOvzEPdUXQnnKC2v6VNRHhB9yA==}
     peerDependencies:
       '@angular/core': '>=20'
       pdfjs-dist: ^6.4.299
@@ -785,7 +785,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@revolist/ui@4.9.2': {}
+  '@revolist/ui@4.11.1': {}
 
   '@tokenizer/inflate@0.4.1':
     dependencies:

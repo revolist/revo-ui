@@ -15,8 +15,8 @@ importers:
         specifier: 8.5.1
         version: 8.5.1(react-router@8.5.1(@types/react-dom@19.2.3(@types/react@19.2.2))(@types/react@19.2.2)(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(typescript@6.0.3)
       '@revolist/ui':
-        specifier: 4.9.2
-        version: 4.9.2(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
+        specifier: 4.11.1
+        version: 4.11.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       isbot:
         specifier: 5.2.3
         version: 5.2.3
@@ -211,8 +211,8 @@ packages:
   '@remix-run/route-pattern@0.22.1':
     resolution: {integrity: sha512-czdGJWh09Lapvcqt7Vb09KlrU2PhRJ8xQaI+AItTuD9aDJ5MAgxnS38lnys6Ll+6RJEqPiaUqTwIQhVLwFvv+w==}
 
-  '@revolist/ui@4.9.2':
-    resolution: {integrity: sha512-MTCpviuHNcLcBQ4Ql+sSu9ukxBQdqzEmo8fvWg8OXjN+1srThaldAK8vhI6ZfJQS+R+G2H8t5jGEi3wWrMad6Q==}
+  '@revolist/ui@4.11.1':
+    resolution: {integrity: sha512-5ZRDK6krvN7Gf+70gs8kN9AY3cAmzBM1uPhmDJHNBFUwvJUWWBmdT+oVgH5AuOvzEPdUXQnnKC2v6VNRHhB9yA==}
     peerDependencies:
       '@angular/core': '>=20'
       pdfjs-dist: ^6.4.299
@@ -1209,7 +1209,7 @@ snapshots:
 
   '@remix-run/route-pattern@0.22.1': {}
 
-  '@revolist/ui@4.9.2(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
+  '@revolist/ui@4.11.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
     optionalDependencies:
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)

@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@revolist/ui':
-        specifier: 4.9.2
-        version: 4.9.2(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
+        specifier: 4.11.1
+        version: 4.11.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@tanstack/react-router':
         specifier: 1.170.46
         version: 1.170.46(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
@@ -166,8 +166,8 @@ packages:
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
 
-  '@revolist/ui@4.9.2':
-    resolution: {integrity: sha512-MTCpviuHNcLcBQ4Ql+sSu9ukxBQdqzEmo8fvWg8OXjN+1srThaldAK8vhI6ZfJQS+R+G2H8t5jGEi3wWrMad6Q==}
+  '@revolist/ui@4.11.1':
+    resolution: {integrity: sha512-5ZRDK6krvN7Gf+70gs8kN9AY3cAmzBM1uPhmDJHNBFUwvJUWWBmdT+oVgH5AuOvzEPdUXQnnKC2v6VNRHhB9yA==}
     peerDependencies:
       '@angular/core': '>=20'
       pdfjs-dist: ^6.4.299
@@ -1053,7 +1053,7 @@ snapshots:
 
   '@oxc-project/types@0.156.0': {}
 
-  '@revolist/ui@4.9.2(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
+  '@revolist/ui@4.11.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
     optionalDependencies:
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)

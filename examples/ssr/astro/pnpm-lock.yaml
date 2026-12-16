@@ -15,8 +15,8 @@ importers:
         specifier: 7.1.6
         version: 7.1.6(astro@7.4.12(yaml@2.9.1))(vue@3.5.45(typescript@6.0.3))(yaml@2.9.1)
       '@revolist/ui':
-        specifier: 4.9.2
-        version: 4.9.2(vue@3.5.45(typescript@6.0.3))
+        specifier: 4.11.1
+        version: 4.11.1(vue@3.5.45(typescript@6.0.3))
       astro:
         specifier: 7.4.12
         version: 7.4.12(yaml@2.9.1)
@@ -635,8 +635,8 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@revolist/ui@4.9.2':
-    resolution: {integrity: sha512-MTCpviuHNcLcBQ4Ql+sSu9ukxBQdqzEmo8fvWg8OXjN+1srThaldAK8vhI6ZfJQS+R+G2H8t5jGEi3wWrMad6Q==}
+  '@revolist/ui@4.11.1':
+    resolution: {integrity: sha512-5ZRDK6krvN7Gf+70gs8kN9AY3cAmzBM1uPhmDJHNBFUwvJUWWBmdT+oVgH5AuOvzEPdUXQnnKC2v6VNRHhB9yA==}
     peerDependencies:
       '@angular/core': '>=20'
       pdfjs-dist: ^6.4.299
@@ -2814,7 +2814,7 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@revolist/ui@4.9.2(vue@3.5.45(typescript@6.0.3))':
+  '@revolist/ui@4.11.1(vue@3.5.45(typescript@6.0.3))':
     optionalDependencies:
       vue: 3.5.45(typescript@6.0.3)
 
