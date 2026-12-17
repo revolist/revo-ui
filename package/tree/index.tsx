@@ -2,6 +2,8 @@ import { h } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type { ClassPreset } from '../presets/types';
 import { SvgIcon, chevronDownIcon } from '../icons';
+import { optionIndexForKey } from '../option-list/navigation';
+import { createTypeahead } from '../option-list/typeahead';
 
 /** One uniquely identified node in a tree. Children are provided by the host. */
 export interface TreeNode {
@@ -54,7 +56,7 @@ export function Tree({
   const selected = value ?? localValue;
   const [focusId, setFocusId] = useState<string>();
   const refs = useRef(new Map<string, HTMLDivElement>());
-  const typeahead = useRef({ text: '', time: 0 });
+  const [typeahead] = useState(() => createTypeahead());
   const visible: {
     node: TreeNode;
     parent?: string;
@@ -81,6 +83,7 @@ export function Tree({
   };
   visit(nodes, 1);
   const enabled = visible.filter(({ node }) => !node.disabled);
+  const enabledNodes = enabled.map(({ node }) => node);
   const activeId = enabled.some(({ node }) => node.id === focusId)
     ? focusId
     : (enabled.find(({ node }) => node.id === selected)?.node.id ??
@@ -143,14 +146,13 @@ export function Tree({
                 (item) => item.node.id === node.id,
               );
               if (index < 0) return;
+              const next =
+                optionIndexForKey(event.key, enabledNodes, index, false) ??
+                typeahead(event, enabledNodes, index, (item) => item.label);
               let target: string | undefined;
-              if (event.key === 'ArrowDown')
-                target = enabled[index + 1]?.node.id;
-              else if (event.key === 'ArrowUp')
-                target = enabled[index - 1]?.node.id;
-              else if (event.key === 'Home') target = enabled[0]?.node.id;
-              else if (event.key === 'End') target = enabled.at(-1)?.node.id;
-              else if (event.key === 'ArrowRight' && branch) {
+              if (next !== undefined) {
+                target = enabledNodes[next].id;
+              } else if (event.key === 'ArrowRight' && branch) {
                 if (!open.includes(node.id)) toggle(node.id, true);
                 else
                   target =
@@ -172,29 +174,7 @@ export function Tree({
                 }
               } else if (event.key === 'Enter' || event.key === ' ')
                 select(node);
-              else if (
-                event.key.length === 1 &&
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.altKey
-              ) {
-                const now = Date.now();
-                const previous =
-                  now - typeahead.current.time < 700
-                    ? typeahead.current.text
-                    : '';
-                const character = event.key.toLocaleLowerCase();
-                const query =
-                  previous === character ? character : previous + character;
-                typeahead.current = { text: query, time: now };
-                const candidates = [
-                  ...enabled.slice(index + 1),
-                  ...enabled.slice(0, index + 1),
-                ];
-                target = candidates.find((item) =>
-                  item.node.label.toLocaleLowerCase().startsWith(query),
-                )?.node.id;
-              } else return;
+              else return;
               event.preventDefault();
               if (target) focus(target);
             }}

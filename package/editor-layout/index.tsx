@@ -3,7 +3,10 @@ import type { ClassPreset } from '../presets/types';
 import { h, type ComponentChildren, type JSX, type Ref } from 'preact';
 import './style.scss';
 import { useSelectionListTooltips } from '../core/selection-list-tooltips';
-import { useCallback } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { optionIndexForKey } from '../option-list/navigation';
+import { createTypeahead } from '../option-list/typeahead';
+import { keepTabStop } from './tab-stop';
 
 type ShellProps = {
   readonly children: ComponentChildren;
@@ -49,6 +52,9 @@ export interface EditorListProps extends ShellProps {
   /** Additional room around icon/description rows. */
   readonly spacing?: 'default' | 'comfortable';
 }
+const optionLabel = (option: HTMLElement) =>
+  (option.querySelector('[data-part="label"]') ?? option).textContent ?? '';
+
 /** Single-selection listbox with one keyboard/focus owner across editors. */
 export function EditorList({
   children,
@@ -61,14 +67,41 @@ export function EditorList({
   spacing = 'default',
 }: EditorListProps) {
   const tooltipRef = useSelectionListTooltips();
+  const root = useRef<HTMLDivElement | null>(null);
+  const [typeahead] = useState(() => createTypeahead());
   const ref = useCallback(
     (element: HTMLDivElement | null) => {
+      root.current = element;
       tooltipRef(element);
       if (typeof listRef === 'function') listRef(element);
       else if (listRef) listRef.current = element;
     },
     [tooltipRef, listRef],
   );
+  useLayoutEffect(() => keepTabStop(root.current!), []);
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const options = Array.from(
+      root.current!.querySelectorAll<HTMLButtonElement>('[data-editor-value]'),
+    );
+    const current = options.indexOf(
+      (event.target as Element).closest<HTMLButtonElement>(
+        '[data-editor-value]',
+      )!,
+    );
+    const index =
+      optionIndexForKey(event.key, options, current) ??
+      typeahead(event, options, current, optionLabel);
+    const option = index === undefined ? undefined : options[index];
+    if (!option) {
+      return;
+    }
+    event.preventDefault();
+    if (index !== current) {
+      option.focus();
+      onSelect(option.dataset.editorValue!);
+    }
+  };
   return (
     <div
       ref={ref}
@@ -76,32 +109,7 @@ export function EditorList({
       data-part="root"
       role="listbox"
       aria-label={label}
-      onKeyDown={(event) => {
-        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key))
-          return;
-        const items = Array.from(
-          event.currentTarget.querySelectorAll<HTMLButtonElement>(
-            '[data-editor-value]:not(:disabled)',
-          ),
-        );
-        if (!items.length) return;
-        const current = Math.max(
-          0,
-          items.indexOf(event.target as HTMLButtonElement),
-        );
-        const index =
-          event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? items.length - 1
-              : (current +
-                  (event.key === 'ArrowDown' ? 1 : -1) +
-                  items.length) %
-                items.length;
-        event.preventDefault();
-        items[index].focus();
-        onSelect(items[index].dataset.editorValue!);
-      }}
+      onKeyDown={handleKeyDown}
     >
       {children}
     </div>

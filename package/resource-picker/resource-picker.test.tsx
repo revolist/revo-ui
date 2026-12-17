@@ -574,11 +574,13 @@ describe('SharedResourcePicker', () => {
       '.rv-resource-picker__option',
     );
     const targetOption = options.item(5);
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(targetOption, 'scrollIntoView', {
-      configurable: true,
-      value: scrollIntoView,
-    });
+    const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 200, 100),
+    );
+    vi.spyOn(targetOption, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 200, 200, 40),
+    );
     const search = document.querySelector<HTMLInputElement>(
       '.rv-resource-picker__search',
     );
@@ -597,7 +599,7 @@ describe('SharedResourcePicker', () => {
     expect(
       targetOption.classList.contains('rv-resource-picker__option--focused'),
     ).toBe(true);
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(list.scrollTop).toBe(140);
   });
 
   it('does not scroll an option into view when pointer hover changes focus', () => {
@@ -631,15 +633,17 @@ describe('SharedResourcePicker', () => {
     const targetOption = document
       .querySelectorAll<HTMLElement>('.rv-resource-picker__option')
       .item(5);
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(targetOption, 'scrollIntoView', {
-      configurable: true,
-      value: scrollIntoView,
-    });
+    const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 200, 100),
+    );
+    vi.spyOn(targetOption, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 200, 200, 40),
+    );
 
     act(() => {
       targetOption.dispatchEvent(
-        new MouseEvent('mouseenter', {
+        new MouseEvent('mousemove', {
           bubbles: true,
         }),
       );
@@ -648,7 +652,7 @@ describe('SharedResourcePicker', () => {
     expect(
       targetOption.classList.contains('rv-resource-picker__option--focused'),
     ).toBe(true);
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(list.scrollTop).toBe(0);
   });
 });
 
@@ -824,4 +828,79 @@ it('supports an independent Unassigned checkbox without clearing resource select
   expect(onUnassigned).toHaveBeenCalledWith(false);
   expect(onChange).not.toHaveBeenCalled();
   expect(host.querySelectorAll('input[data-person]:checked')).toHaveLength(2);
+});
+
+describe('dropdown keyboard selection', () => {
+  function open(
+    props: Partial<Parameters<typeof SharedResourcePicker<string>>[0]>,
+  ) {
+    const host = document.body.appendChild(document.createElement('div'));
+    const onChange = vi.fn();
+    act(() =>
+      render(
+        <SharedResourcePicker
+          resources={[
+            { id: 'ada', name: 'Ada' },
+            { id: 'bea', name: 'Bea' },
+            { id: 'cal', name: 'Cal' },
+          ]}
+          selectedResourceIds={['gone', 'ada'] as readonly string[]}
+          presentation="dropdown"
+          text={{
+            groupAriaLabel: 'People',
+            searchPlaceholder: 'Search',
+            searchAriaLabel: 'Search',
+            emptyResources: 'None',
+            emptySearch: 'No matches',
+          }}
+          onChange={onChange}
+          {...props}
+        />,
+        host,
+      ),
+    );
+    act(() => host.querySelector<HTMLElement>('[role="combobox"]')!.click());
+    const search = document.querySelector<HTMLInputElement>(
+      '.rv-resource-picker__search',
+    )!;
+    const press = (key: string) =>
+      act(() => {
+        search.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true }),
+        );
+      });
+    const type = (value: string) =>
+      act(() => {
+        search.value = value;
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    const active = () =>
+      document.getElementById(search.getAttribute('aria-activedescendant')!);
+    return { onChange, press, type, active };
+  }
+
+  it('skips disabled resources and keeps unknown selected ids', () => {
+    const { onChange, press, active } = open({
+      isResourceDisabled: (resource) => resource.id === 'bea',
+    });
+    expect(active()?.querySelector('strong')?.textContent).toBe('Ada');
+    press('ArrowDown');
+    expect(active()?.querySelector('strong')?.textContent).toBe('Cal');
+    press('Enter');
+    expect(onChange).toHaveBeenLastCalledWith(['gone', 'ada', 'cal']);
+  });
+
+  it('reaches Unassigned by arrow key, never by a search without matches', () => {
+    const { onChange, press, type, active } = open({
+      unassigned: { label: 'Unassigned' },
+    });
+    type('zzz');
+    press('Enter');
+    expect(onChange).not.toHaveBeenCalled();
+    type('');
+    press('ArrowUp');
+    expect(active()?.querySelector('strong')?.textContent).toBe('Unassigned');
+    press('Enter');
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
 });

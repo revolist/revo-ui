@@ -106,11 +106,37 @@ export function ResourcePickerOption<
           }}
         />
       )}
-      <ResourcePickerAvatar
+      <ResourcePickerIdentity
         resource={resource}
-        className={classNames?.avatar}
-        color={getAvatarColor?.(resource)}
+        classNames={classNames}
+        getAvatarColor={getAvatarColor}
       />
+    </label>
+  );
+}
+
+/** The avatar, name and role shown by inline and dropdown rows. */
+export function ResourcePickerIdentity<
+  Id extends ResourcePickerId,
+  Resource extends ResourcePickerItem<Id>,
+>({
+  resource,
+  classNames,
+  getAvatarColor,
+}: Pick<
+  ResourcePickerOptionProps<Id, Resource>,
+  'resource' | 'classNames' | 'getAvatarColor'
+>) {
+  return (
+    <>
+      {/* The name beside it already says who this is. */}
+      <span class="rv-resource-picker__identity-avatar" aria-hidden="true">
+        <ResourcePickerAvatar
+          resource={resource}
+          className={classNames?.avatar}
+          color={getAvatarColor?.(resource)}
+        />
+      </span>
       <span
         class={resourcePickerClasses(
           'rv-resource-picker__details',
@@ -120,6 +146,6 @@ export function ResourcePickerOption<
         <strong>{resource.name}</strong>
         {resource.role ? <em>{resource.role}</em> : null}
       </span>
-    </label>
+    </>
   );
 }

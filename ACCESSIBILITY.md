@@ -11,7 +11,7 @@ We use [WCAG 2.2 Level A and AA](https://www.w3.org/TR/WCAG22/) to guide compone
 - Enter and Space activate controls according to their interaction pattern.
 - Escape dismisses tooltips and popups. Nested overlays close one layer at a time.
 - Dialogs keep keyboard focus within the active dialog and return focus to the opening control when closed.
-- Dropdowns support keyboard opening, search, option navigation and selection.
+- Dropdowns support keyboard opening, search, option navigation and selection. [Dropdowns, resource pickers and listboxes share one set of keys](docs/component-reference.md#accessibility-and-localization).
 - Active options are brought into view as users navigate.
 - Timeline events and resize controls provide keyboard interactions.
 

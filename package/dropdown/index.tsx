@@ -6,13 +6,20 @@ import { h } from 'preact';
 import { renderPreactInto } from '../preact-mount';
 
 import './editor-dropdown.style.scss';
-import { useEffect, useRef, useMemo, useState } from 'preact/hooks';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useState,
+} from 'preact/hooks';
 import { DropdownPopup } from './popup';
 import { DropdownPopupContent } from './content';
 import type { DropdownOption, DropdownProps } from './dropdown.types';
 import { MultiselectCount, MultiselectValue } from './values';
 import { AutocompleteDropdown } from './autocomplete';
 import { chevronDownIcon } from '../icons';
+import { opensOptionList } from '../option-list/opening-keys';
 
 export * from './dropdown.types';
 export { DropdownPopup } from './popup';
@@ -234,6 +241,60 @@ function DropdownSelect<T = any>({
     });
   };
 
+  /** Closes from the keyboard. The host may still move focus in onClose. */
+  const returnToTrigger = () => {
+    triggerRef.current?.focus({ preventScroll: true });
+    closeDropdown();
+  };
+
+  // A host that opens an editor by itself also decides where Tab leads.
+  const leavesOnTab =
+    config.nativeTabNavigation ?? !(config.closeOnTab || autoOpen);
+
+  // Home, End and typing open the list and then act on it once it is mounted.
+  const openingKey = useRef<KeyboardEvent>();
+  useLayoutEffect(() => {
+    const event = openingKey.current;
+    openingKey.current = undefined;
+    if (isOpen && event) {
+      popupKeyHandler.current?.(event);
+    }
+  }, [isOpen]);
+
+  const handleOpenTriggerKey = (event: KeyboardEvent) => {
+    if (popupKeyHandler.current) {
+      popupKeyHandler.current(event);
+    } else if (event.key === 'Tab' && leavesOnTab) {
+      event.stopPropagation();
+      closeDropdown();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeDropdown();
+    }
+  };
+
+  const handleTriggerKeyDown = (event: KeyboardEvent) => {
+    // Embedded remove buttons retain their native keyboard activation.
+    if (disabled || event.target !== event.currentTarget) {
+      return;
+    }
+    if (isOpen) {
+      handleOpenTriggerKey(event);
+      return;
+    }
+    const opening = opensOptionList(
+      event,
+      search || !!dataSource || !!renderContent,
+    );
+    if (opening) {
+      event.preventDefault();
+      event.stopPropagation();
+      openingKey.current = opening === 'move' ? event : undefined;
+      toggleDropdown();
+    }
+  };
+
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -384,7 +445,11 @@ function DropdownSelect<T = any>({
         maxHeight={maxHeight}
       >
         {renderContent ? (
-          renderContent({ id: listboxId, close: closeDropdown })
+          renderContent({
+            id: listboxId,
+            close: (focusNext) =>
+              focusNext ? closeDropdown(true) : returnToTrigger(),
+          })
         ) : (
           <DropdownPopupContent
             triggerKeyHandler={popupKeyHandler}
@@ -414,6 +479,7 @@ function DropdownSelect<T = any>({
             config={{
               ...config,
               autoFocus: config.autoFocus || focusOnOpen,
+              nativeTabNavigation: leavesOnTab,
             }}
             multiSelect={multiSelect}
             search={!!dataSource || search}
@@ -423,10 +489,8 @@ function DropdownSelect<T = any>({
             renderOption={renderOption}
             renderNoResults={renderNoResults}
             onClose={closeDropdown}
-            onTabNavigation={() => {
-              closeDropdown();
-              triggerRef.current?.focus();
-            }}
+            onDismiss={returnToTrigger}
+            onTabNavigation={returnToTrigger}
             theme={theme}
           />
         )}
@@ -465,40 +529,7 @@ function DropdownSelect<T = any>({
         aria-describedby={ariaDescribedBy}
         tabIndex={disabled ? -1 : 0}
         onClick={disabled ? undefined : toggleDropdown}
-        onKeyDown={(e) => {
-          // Embedded remove buttons retain their native keyboard activation.
-          if (disabled || e.target !== e.currentTarget) return;
-
-          if (
-            isOpen &&
-            !renderContent &&
-            ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)
-          ) {
-            popupKeyHandler.current?.(e);
-            return;
-          }
-
-          if (isOpen && e.key === 'Tab' && config.nativeTabNavigation) {
-            e.stopPropagation();
-            closeDropdown();
-            return;
-          }
-
-          if (isOpen && e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            closeDropdown();
-            return;
-          }
-          if (
-            !isOpen &&
-            (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')
-          ) {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleDropdown();
-          }
-        }}
+        onKeyDown={handleTriggerKeyDown}
       >
         {renderTriggerContent()}
       </div>

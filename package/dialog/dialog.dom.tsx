@@ -2,6 +2,7 @@ import { VIEWPORT_POPUP_STYLE } from '../core/popup-position';
 import { h } from 'preact';
 import { createPreactElement } from '../preact-mount';
 import { ButtonControl } from '../native-control';
+import { getFocusableElements as getDialogFocusableElements } from '../core/focusable';
 import {
   DialogHeader,
   DialogBody,
@@ -120,6 +121,8 @@ export function createDialogButton(
   );
 }
 
+export { getDialogFocusableElements };
+
 let dialogTitleId = 0;
 
 function nextDialogTitleId(): string {
@@ -146,22 +149,4 @@ export function trapDialogFocus(root: HTMLElement, event: KeyboardEvent): void {
         : (currentIndex + 1) % focusable.length;
   event.preventDefault();
   focusable[nextIndex].focus();
-}
-
-export function getDialogFocusableElements(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], area[href], button:not([disabled]), ' +
-        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
-        'textarea:not([disabled]), iframe, object, embed, ' +
-        'summary, audio[controls], video[controls], ' +
-        '[contenteditable]:not([contenteditable="false"]), ' +
-        '[tabindex]:not([tabindex="-1"])',
-    ),
-  ).filter(
-    (element) =>
-      !element.hidden &&
-      !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
-      !element.matches('[tabindex="-1"], :disabled, input[type="hidden"]'),
-  );
 }

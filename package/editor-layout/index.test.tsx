@@ -176,3 +176,59 @@ it('exposes composed list item content within the item preset scope', () => {
     'Item',
   );
 });
+
+it('keeps exactly one option reachable by Tab without an enabled selection', async () => {
+  const draw = (selected?: string) =>
+    render(
+      <EditorList label="Formats" onSelect={() => {}}>
+        {['locked', 'first', 'second'].map((value) => (
+          <EditorListItem
+            key={value}
+            value={value}
+            selected={value === selected}
+            disabled={value === 'locked'}
+          >
+            {value}
+          </EditorListItem>
+        ))}
+      </EditorList>,
+      document.body,
+    );
+  const tabStops = () =>
+    [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        '[role="option"]:not(:disabled)',
+      ),
+    ]
+      .filter((option) => option.tabIndex === 0)
+      .map((option) => option.dataset.editorValue);
+  draw();
+  expect(tabStops()).toEqual(['first']);
+  draw('second');
+  await vi.waitFor(() => expect(tabStops()).toEqual(['second']));
+  draw('locked');
+  await vi.waitFor(() => expect(tabStops()).toEqual(['first']));
+  draw('first');
+  draw('second');
+  await vi.waitFor(() => expect(tabStops()).toEqual(['second']));
+});
+
+it('finds options by their label and leaves unmatched typing alone', () => {
+  const select = vi.fn();
+  render(
+    <EditorList label="Formats" onSelect={select}>
+      <EditorListItem value="a" selected label="Text" icon={<i>N</i>} />
+      <EditorListItem value="b" selected={false} label="Number" />
+    </EditorList>,
+    document.body,
+  );
+  const press = (key: string) =>
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true }),
+    );
+  document.querySelector<HTMLElement>('[data-editor-value="a"]')!.focus();
+  press('x');
+  expect(select).not.toHaveBeenCalled();
+  press('Escape');
+  render(null, document.body);
+});

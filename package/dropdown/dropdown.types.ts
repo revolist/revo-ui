@@ -81,7 +81,10 @@ export type DropdownConfig<T = any> = {
   initialSearch?: string;
   /** Close the dropdown when Tab is pressed inside the open popup. */
   closeOnTab?: boolean;
-  /** Dismiss then let the browser Tab from the trigger (standalone fields). */
+  /**
+   * Dismiss, then let the browser Tab from the trigger. On by default, unless
+   * `closeOnTab` or `autoOpen` says that the host decides where Tab leads.
+   */
   nativeTabNavigation?: boolean;
 
   // Portal configuration

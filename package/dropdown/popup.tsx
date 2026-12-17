@@ -93,7 +93,7 @@ export function DropdownPopup({
       const popup = dropdownRef.current;
       if (!popup) return;
       const triggerRect = trigger.getBoundingClientRect();
-      const optionList = popup.querySelector<HTMLElement>('.dropdown-options');
+      const optionList = popup.querySelector<HTMLElement>('[role="listbox"]');
       const optionScrollTop = optionList?.scrollTop ?? 0;
       const optionScrollLeft = optionList?.scrollLeft ?? 0;
       const viewport = getPopupViewport(ownerWindow);

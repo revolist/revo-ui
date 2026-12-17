@@ -40,6 +40,10 @@ export class DropdownPopupContent extends AngularComponentAdapter<never> {
     'DropdownPopupContent',
     'onClose'
   >;
+  @NgInput() declare 'onDismiss'?: AngularInput<
+    'DropdownPopupContent',
+    'onDismiss'
+  >;
   @NgInput() declare 'onTabNavigation'?: AngularInput<
     'DropdownPopupContent',
     'onTabNavigation'
@@ -92,6 +96,11 @@ export class DropdownPopupContent extends AngularComponentAdapter<never> {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'DropdownPopupContent', 'onClose'>>
     >('onClose');
+  }
+  @Output() get dismiss() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'DropdownPopupContent', 'onDismiss'>>
+    >('onDismiss');
   }
   @Output() get tabNavigation() {
     return this.rvOutput<

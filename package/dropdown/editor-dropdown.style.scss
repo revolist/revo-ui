@@ -2,6 +2,7 @@
 @use '../styles/motion';
 @use '../styles/palette';
 @use '../styles/control';
+@use '../styles/option-row';
 
 // Mixins
 @mixin focus-style {
@@ -283,45 +284,25 @@ revo-grid,
     background-color: var(--rv-dropdown-menu-background);
 
     .dropdown-option {
-      box-sizing: border-box;
-      display: flex;
-      min-height: 38px;
-      min-width: 0;
-      overflow-wrap: anywhere;
-      align-items: center;
-      border-radius: 8px;
-      color: var(--rv-dropdown-menu-option-color);
-      font-size: 14px;
-      font-weight: 400;
-      list-style: none;
-      padding: 8px 10px;
-      cursor: pointer;
-      user-select: none;
-      margin: 1px 0;
-      transition:
-        background-color var(--rv-ui-motion-fast, 120ms)
-          var(--rv-ui-motion-ease, ease-out),
-        color var(--rv-ui-motion-fast, 120ms) var(--rv-ui-motion-ease, ease-out);
-
+      // Declared first, so the shared selected color still wins.
       &[class*='theme-dark'] {
         color: var(--rv-ui-text);
       }
 
-      &:hover,
-      &.focused {
-        background-color: var(--rv-dropdown-container-hover-background);
-      }
-
-      &.selected {
-        background-color: var(--rv-dropdown-container-selected-background);
-        color: var(--rv-ui-selected-fg);
-        font-weight: 400;
-      }
-
-      &.disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
+      @include option-row.option-row(
+        $active-bg: var(--rv-dropdown-container-hover-background),
+        $selected-bg: var(--rv-dropdown-container-selected-background)
+      );
+      display: flex;
+      min-height: 38px;
+      overflow-wrap: anywhere;
+      border-radius: 8px;
+      color: var(--rv-dropdown-menu-option-color);
+      font-size: 14px;
+      font-weight: 400;
+      padding: 8px 10px;
+      user-select: none;
+      margin: 1px 0;
     }
 
     .option-content {
@@ -371,10 +352,23 @@ revo-grid,
     background: var(--rv-ui-surface-sunken);
     color: var(--rv-ui-text);
     &:focus-visible {
-      outline: 2px solid var(--rv-ui-accent);
+      outline: 2px solid var(--rv-ui-accent-text);
       outline-offset: 1px;
     }
   }
+}
+
+// Without a field border the trigger has no other sign of focus. A grid draws
+// its own around the cell.
+.dropdown-container:not(
+    .rv-select,
+    .rv-combobox,
+    .rv-multi-select,
+    .rv-assignee-editor,
+    revo-grid *
+  )
+  > .dropdown-trigger:focus-visible:focus-visible {
+  @include option-row.focus-ring;
 }
 
 // Standalone controls own the padding once; grid editors retain their compact insets.
@@ -421,7 +415,7 @@ revo-grid,
   }
 
   &:has(> .dropdown-autocomplete-input:focus-visible) {
-    outline: 2px solid var(--rv-ui-accent);
+    outline: 2px solid var(--rv-ui-accent-text);
     outline-offset: 1px;
   }
 }

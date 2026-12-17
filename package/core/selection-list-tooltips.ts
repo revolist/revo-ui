@@ -3,6 +3,15 @@ import { releasePreactElement } from '../preact-mount';
 import { createTooltipElement } from './popover-controller';
 import { TooltipSession } from './tooltip-session';
 
+const NAVIGATION_KEYS = [
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+];
+
 /** One delegated binding per list, including options rendered by custom templates. */
 export function useSelectionListTooltips(optionSelector = '[role="option"]') {
   const cleanup = useRef<(() => void) | undefined>(undefined);
@@ -70,8 +79,9 @@ export function useSelectionListTooltips(optionSelector = '[role="option"]') {
         }
       };
       const keyup = (event: KeyboardEvent) => {
-        if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key))
+        if (!NAVIGATION_KEYS.includes(event.key)) {
           return;
+        }
         // Composite pickers keep focus in a search input beside the list.
         const navigationOwner = root.hasAttribute('aria-activedescendant')
           ? root

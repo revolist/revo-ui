@@ -326,7 +326,6 @@ test('editable popup matches a wide field while respecting explicit CSS and view
 test('listbox focus uses the active option', async ({ page }) => {
   await mount(page, { selectedValue: 3 });
   const list = page.getByRole('listbox');
-  await page.keyboard.press('Tab');
   await list.focus();
   await expect(list).toBeFocused();
   await page.keyboard.press('ArrowDown');

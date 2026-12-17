@@ -12,8 +12,22 @@ import {
   useState,
 } from 'preact/hooks';
 
+import { focusBesideRemoved } from '../core/focusable';
+import {
+  closesOptionList,
+  isComposing,
+  isTextFieldKey,
+  optionIndexForKey,
+} from '../option-list/navigation';
+import { opensOptionList } from '../option-list/opening-keys';
+import { createTypeahead } from '../option-list/typeahead';
 import { SearchInput } from '../search-input';
 import { ResourcePickerAvatar } from './resource-picker-avatar';
+import {
+  ResourcePickerList,
+  UnassignedIdentity,
+  type ResourcePickerRow,
+} from './resource-picker-list';
 import { ResourcePickerOption } from './resource-picker-option';
 import { ResourcePickerPopup } from './resource-picker-popup';
 import type {
@@ -25,6 +39,7 @@ import {
   resourcePickerClasses,
   resourcePickerDataAttribute,
   resourcePickerIdKey,
+  uniqueResourcePickerIds,
 } from './resource-picker.utils';
 import './resource-picker.scss';
 
@@ -60,19 +75,32 @@ export function SharedResourcePicker<
   const rootRef = useRef<HTMLDivElement>(null);
   const controlRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const tooltipRef = useSelectionListTooltips('.rv-resource-picker__option');
-  const keyboardFocusActiveRef = useRef(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [typeahead] = useState(() => createTypeahead());
   const [listboxId] = useState(() => createControlId('rv-resource-list'));
   const popupId = `${listboxId}-popup`;
   const dropdown = presentation === 'dropdown';
+  const tooltipRef = useSelectionListTooltips(
+    dropdown ? '[role="option"]' : '.rv-resource-picker__option',
+  );
   const [open, setOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
-  const [focusedIndex, setFocusedIndex] = useState(0);
+  const [focusedIndex, setFocusedIndexState] = useState(0);
+  // Keys can arrive faster than renders, so they read the latest highlight.
+  const focusedIndexRef = useRef(focusedIndex);
+  const setFocusedIndex = useCallback((index: number) => {
+    focusedIndexRef.current = index;
+    setFocusedIndexState(index);
+  }, []);
   const closeDropdown = useCallback(() => {
     setOpen(false);
     setSearchText('');
   }, []);
+  /** The popup is removed with the focus it holds, so hand that back first. */
+  const returnToControl = useCallback(() => {
+    controlRef.current?.focus({ preventScroll: true });
+    closeDropdown();
+  }, [closeDropdown]);
   const selectedKeys = new Set(selectedResourceIds.map(resourcePickerIdKey));
   const orderedResources = useMemo(
     () =>
@@ -105,8 +133,24 @@ export function SharedResourcePicker<
       .map((resourceId) => resourcesById.get(resourcePickerIdKey(resourceId)))
       .filter((resource): resource is Resource => !!resource);
   }, [resources, selectedResourceIds]);
+  const showUnassigned = !!unassigned && !readOnly;
+  const unassignedSelected =
+    unassigned?.checked ?? selectedResourceIds.length === 0;
+  const rows: ResourcePickerRow<Resource>[] = filteredResources.map(
+    (resource) => {
+      const selected = selectedKeys.has(resourcePickerIdKey(resource.id));
+      return {
+        resource,
+        selected,
+        // A disabled resource can still be removed; read-only rows never dim.
+        disabled:
+          !readOnly && !selected && isResourceDisabled?.(resource) === true,
+      };
+    },
+  );
+  if (showUnassigned) rows.unshift({ selected: unassignedSelected });
   const activeOptionId =
-    dropdown && focusedIndex >= 0 && focusedIndex < filteredResources.length
+    dropdown && focusedIndex >= 0 && focusedIndex < rows.length
       ? `${listboxId}-option-${focusedIndex}`
       : undefined;
 
@@ -119,18 +163,26 @@ export function SharedResourcePicker<
         closeDropdown();
       }
     };
+    const closeWithAnchor = () => {
+      const popup = rootRef.current?.ownerDocument.getElementById(popupId);
+      if (popup?.contains(popup.ownerDocument.activeElement)) {
+        returnToControl();
+      } else {
+        closeDropdown();
+      }
+    };
     const handleAncestorScroll = (event: Event) => {
       const popup = rootRef.current?.ownerDocument.getElementById(popupId);
       const target = event.target;
       if (target instanceof Node && popup?.contains(target)) return;
-      closeDropdown();
+      closeWithAnchor();
     };
-    const handleViewportResize = () => closeDropdown();
+    const handleViewportResize = () => closeWithAnchor();
     document.addEventListener('pointerdown', handleOutsidePointer);
     document.addEventListener('scroll', handleAncestorScroll, true);
     window.addEventListener('resize', handleViewportResize);
     const frame = window.requestAnimationFrame(() =>
-      searchRef.current?.focus(),
+      (searchRef.current ?? listRef.current)?.focus({ preventScroll: true }),
     );
     return () => {
       document.removeEventListener('pointerdown', handleOutsidePointer);
@@ -138,76 +190,94 @@ export function SharedResourcePicker<
       window.removeEventListener('resize', handleViewportResize);
       window.cancelAnimationFrame(frame);
     };
-  }, [closeDropdown, dropdown, open, popupId]);
+  }, [closeDropdown, returnToControl, dropdown, open, popupId]);
 
   useEffect(() => {
-    setFocusedIndex(filteredResources.length > 0 ? 0 : -1);
-  }, [filteredResources]);
-
-  useEffect(() => {
-    if (
-      !open ||
-      !activeOptionId ||
-      !listRef.current ||
-      !keyboardFocusActiveRef.current
-    )
-      return;
-    const activeOption =
-      listRef.current.ownerDocument.getElementById(activeOptionId);
-    if (!activeOption || !listRef.current.contains(activeOption)) return;
-    activeOption
-      .closest<HTMLElement>('.rv-resource-picker__option')
-      ?.scrollIntoView?.({ block: 'nearest' });
-  }, [activeOptionId, open]);
+    // Start on a resource, never on "unassigned": Enter after a search without
+    // matches must not clear the selection. Arrow keys still reach that row.
+    setFocusedIndex(rows.findIndex((row) => row.resource && !row.disabled));
+  }, [filteredResources, showUnassigned]);
 
   const updateSelection = (resourceIds: readonly Id[]) => {
     if (readOnly) return;
     onChange(resourceIds);
     if (!multiple && dropdown) {
       closeDropdown();
+      controlRef.current?.focus({ preventScroll: true });
     }
   };
-  const toggleFocusedResource = () => {
-    const resource = filteredResources[focusedIndex];
-    if (!resource) return;
-    const key = resourcePickerIdKey(resource.id);
-    if (isResourceDisabled?.(resource) && !selectedKeys.has(key)) return;
-    updateSelection(
-      selectedKeys.has(key)
-        ? selectedResourceIds.filter((id) => resourcePickerIdKey(id) !== key)
-        : multiple
-          ? uniqueIds([...selectedResourceIds, resource.id])
-          : [resource.id],
-    );
+  const toggleRow = (row: ResourcePickerRow<Resource> | undefined) => {
+    if (!row || row.disabled || disabled || readOnly) return;
+    if (!row.resource) {
+      if (unassigned?.onChange) unassigned.onChange(!row.selected);
+      else onChange([]);
+      return;
+    }
+    const { id } = row.resource;
+    if (row.selected) {
+      const key = resourcePickerIdKey(id);
+      updateSelection(
+        selectedResourceIds.filter((item) => resourcePickerIdKey(item) !== key),
+      );
+    } else {
+      updateSelection(
+        multiple ? uniqueResourcePickerIds([...selectedResourceIds, id]) : [id],
+      );
+    }
+  };
+  const rowLabel = ({ resource }: ResourcePickerRow<Resource>) =>
+    resource?.name ?? unassigned?.label ?? '';
+  const moveHighlight = (event: KeyboardEvent) => {
+    const current = focusedIndexRef.current;
+    const next = isTextFieldKey(event)
+      ? undefined
+      : (optionIndexForKey(event.key, rows, current) ??
+        typeahead(event, rows, current, rowLabel));
+    if (next === undefined) {
+      return false;
+    }
+    setFocusedIndex(next);
+    return true;
   };
   const handleDropdownKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeDropdown();
-      controlRef.current?.focus();
+    if (isComposing(event)) {
       return;
     }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!filteredResources.length) return;
-      keyboardFocusActiveRef.current = true;
-      setFocusedIndex((current) =>
-        event.key === 'ArrowDown'
-          ? current >= filteredResources.length - 1
-            ? 0
-            : current + 1
-          : current <= 0
-            ? filteredResources.length - 1
-            : current - 1,
-      );
+    if (event.key === 'Tab') {
+      // The browser continues from the control, not from the detached popup.
+      returnToControl();
       return;
     }
-    if (event.key === 'Enter') {
+    if (closesOptionList(event)) {
+      returnToControl();
+    } else if (!moveHighlight(event)) {
+      const chooses =
+        event.key === 'Enter' ||
+        (event.key === ' ' && event.target !== searchRef.current);
+      if (!chooses) {
+        return;
+      }
+      toggleRow(rows[focusedIndexRef.current]);
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const handleControlKeyDown = (event: KeyboardEvent) => {
+    // Chip remove buttons keep their own keys.
+    if (disabled || event.target !== event.currentTarget) {
+      return;
+    }
+    if (open) {
+      handleDropdownKeyDown(event);
+      return;
+    }
+    const opening = opensOptionList(event, showSearch);
+    if (opening) {
       event.preventDefault();
-      event.stopPropagation();
-      toggleFocusedResource();
+      setOpen(true);
+    }
+    if (opening === 'move') {
+      moveHighlight(event);
     }
   };
   const popupPortalTarget =
@@ -215,6 +285,12 @@ export function SharedResourcePicker<
       ? null
       : (rootRef.current?.closest<HTMLElement>('dialog, .rv-dialog-overlay') ??
         document.body);
+  const emptyText = resources.length ? text.emptySearch : text.emptyResources;
+  const showEmpty =
+    !filteredResources.length && (resources.length > 0 || !showUnassigned);
+  const emptyMessage = showEmpty ? (
+    <ResourcePickerEmpty className={classNames?.muted} text={emptyText} />
+  ) : undefined;
   const popover = (
     <div
       ref={tooltipRef}
@@ -235,90 +311,86 @@ export function SharedResourcePicker<
           disabled={disabled}
           placeholder={text.searchPlaceholder}
           aria-label={text.searchAriaLabel}
+          aria-controls={dropdown ? listboxId : undefined}
+          aria-activedescendant={activeOptionId}
           onValueChange={setSearchText}
         />
       )}
-      <div
-        ref={listRef}
-        class={resourcePickerClasses(
-          'rv-resource-picker__list',
-          classNames?.list,
-        )}
-        role={dropdown ? 'listbox' : 'group'}
-        id={dropdown ? listboxId : undefined}
-        aria-multiselectable={dropdown ? multiple : undefined}
-        aria-activedescendant={activeOptionId}
-        aria-label={text.groupAriaLabel}
-      >
-        {unassigned && !readOnly ? (
-          <label
-            class={resourcePickerClasses(
-              'rv-resource-picker__option rv-resource-picker__option--unassigned',
-              classNames?.option,
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={unassigned.checked ?? selectedResourceIds.length === 0}
-              disabled={disabled}
-              {...resourcePickerDataAttribute(unassigned.dataAttribute, '')}
-              onChange={(event) =>
-                unassigned.onChange
-                  ? unassigned.onChange(event.currentTarget.checked)
-                  : onChange([])
-              }
-            />
-            <span
-              class="rv-resource-picker__avatar-spacer"
-              aria-hidden="true"
-            />
-            <span
+      {dropdown ? (
+        // Keep focus in the search field while rows are clicked.
+        <div
+          class="rv-resource-picker__results"
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <ResourcePickerList
+            id={listboxId}
+            label={text.groupAriaLabel}
+            listRef={listRef}
+            rows={rows}
+            activeIndex={focusedIndex}
+            multiple={multiple}
+            readOnly={readOnly}
+            unassigned={unassigned}
+            classNames={classNames}
+            resourceDataAttribute={resourceDataAttribute}
+            getAvatarColor={getAvatarColor}
+            onSelect={toggleRow}
+            onActiveChange={setFocusedIndex}
+          />
+          {emptyMessage}
+        </div>
+      ) : (
+        <div
+          class={resourcePickerClasses(
+            'rv-resource-picker__list',
+            classNames?.list,
+          )}
+          role="group"
+          aria-label={text.groupAriaLabel}
+        >
+          {showUnassigned ? (
+            <label
               class={resourcePickerClasses(
-                'rv-resource-picker__details',
-                classNames?.details,
+                'rv-resource-picker__option rv-resource-picker__option--unassigned',
+                classNames?.option,
               )}
             >
-              <strong>{unassigned.label}</strong>
-            </span>
-          </label>
-        ) : null}
-        {resources.length === 0 &&
-        unassigned &&
-        !readOnly ? null : resources.length === 0 ? (
-          <ResourcePickerEmpty
-            className={classNames?.muted}
-            text={text.emptyResources}
-          />
-        ) : filteredResources.length === 0 ? (
-          <ResourcePickerEmpty
-            className={classNames?.muted}
-            text={text.emptySearch}
-          />
-        ) : (
-          filteredResources.map((resource, index) => (
-            <ResourcePickerOption
-              key={resourcePickerIdKey(resource.id)}
-              resource={resource}
-              selected={selectedKeys.has(resourcePickerIdKey(resource.id))}
-              selectedResourceIds={selectedResourceIds}
-              disabled={disabled}
-              readOnly={readOnly}
-              multiple={multiple}
-              resourceDataAttribute={resourceDataAttribute}
-              classNames={classNames}
-              isResourceDisabled={isResourceDisabled}
-              getAvatarColor={getAvatarColor}
-              optionId={dropdown ? `${listboxId}-option-${index}` : undefined}
-              focused={dropdown && focusedIndex === index}
-              onFocus={() => {
-                keyboardFocusActiveRef.current = false;
-                setFocusedIndex(index);
-              }}
-              onChange={updateSelection}
-            />
-          ))
-        )}
-      </div>
+              <input
+                type="checkbox"
+                checked={unassignedSelected}
+                disabled={disabled}
+                {...resourcePickerDataAttribute(unassigned.dataAttribute, '')}
+                onChange={(event) =>
+                  unassigned.onChange
+                    ? unassigned.onChange(event.currentTarget.checked)
+                    : onChange([])
+                }
+              />
+              <UnassignedIdentity
+                label={unassigned.label}
+                className={classNames?.details}
+              />
+            </label>
+          ) : null}
+          {emptyMessage ??
+            filteredResources.map((resource) => (
+              <ResourcePickerOption
+                key={resourcePickerIdKey(resource.id)}
+                resource={resource}
+                selected={selectedKeys.has(resourcePickerIdKey(resource.id))}
+                selectedResourceIds={selectedResourceIds}
+                disabled={disabled}
+                readOnly={readOnly}
+                multiple={multiple}
+                resourceDataAttribute={resourceDataAttribute}
+                classNames={classNames}
+                isResourceDisabled={isResourceDisabled}
+                getAvatarColor={getAvatarColor}
+                onChange={updateSelection}
+              />
+            ))}
+        </div>
+      )}
     </div>
   );
 
@@ -340,7 +412,9 @@ export function SharedResourcePicker<
           class="rv-resource-picker__control"
           role="combobox"
           aria-expanded={open}
-          aria-controls={listboxId}
+          aria-controls={open ? listboxId : undefined}
+          aria-disabled={disabled || undefined}
+          aria-readonly={readOnly || undefined}
           aria-haspopup="listbox"
           aria-label={text.groupAriaLabel}
           tabIndex={disabled ? -1 : 0}
@@ -355,17 +429,7 @@ export function SharedResourcePicker<
             }
             setOpen(true);
           }}
-          onKeyDown={(event) => {
-            if (disabled || event.target !== event.currentTarget) return;
-            if (
-              event.key === 'Enter' ||
-              event.key === ' ' ||
-              event.key === 'ArrowDown'
-            ) {
-              event.preventDefault();
-              setOpen(true);
-            }
-          }}
+          onKeyDown={handleControlKeyDown}
         >
           <div class="rv-resource-picker__chips">
             {selectedResources.length ? (
@@ -389,6 +453,10 @@ export function SharedResourcePicker<
                       aria-label={`Remove ${resource.name}`}
                       onClick={(event) => {
                         event.stopPropagation();
+                        focusBesideRemoved(
+                          event.currentTarget,
+                          controlRef.current!,
+                        );
                         onChange(
                           selectedResourceIds.filter(
                             (id) =>
@@ -434,12 +502,6 @@ export function SharedResourcePicker<
   );
 }
 
-function uniqueIds<Id extends ResourcePickerId>(
-  ids: readonly Id[],
-): readonly Id[] {
-  return [...new Map(ids.map((id) => [resourcePickerIdKey(id), id])).values()];
-}
-
 function ResourcePickerEmpty({
   className,
   text,
@@ -448,7 +510,10 @@ function ResourcePickerEmpty({
   readonly text: string;
 }) {
   return (
-    <span class={resourcePickerClasses('rv-resource-picker__empty', className)}>
+    <span
+      role="status"
+      class={resourcePickerClasses('rv-resource-picker__empty', className)}
+    >
       {text}
     </span>
   );
