@@ -1,5 +1,7 @@
 /** @jsxImportSource preact */
 import { h } from 'preact';
+import type { DropdownEnvironment } from '../../dropdown/dropdown.types';
+import { Select } from '../../select';
 import { ColorPalette } from '../color-palette';
 import type { ColorPaletteOption, ColorPaletteValue } from '../palette';
 import type { AreaAxes } from './area-background';
@@ -208,24 +210,34 @@ function PickerInputs(props: PickerContentProps) {
   );
 }
 
+/** Like a native select, keep focus on the field when its list is dismissed. */
+const RETURN_FOCUS: DropdownEnvironment = {
+  onOpen: (trigger) => () => {
+    const { activeElement, body } = trigger.ownerDocument;
+    if (!activeElement || activeElement === body) {
+      trigger.focus({ preventScroll: true });
+    }
+  },
+};
+
 function FormatSelect({ field, format, onFormatChange }: PickerContentProps) {
   const { labels } = field;
   return (
-    <select
-      class="rv-control rv-color-picker__format"
-      data-part="format-select"
-      aria-label={labels.format}
-      value={format}
-      disabled={field.disabled}
-      onChange={(event) =>
-        onFormatChange(event.currentTarget.value as ColorFormat)
-      }
-    >
-      {FORMATS.map((option) => (
-        <option key={option} value={option}>
-          {labels.formats[option]}
-        </option>
-      ))}
-    </select>
+    <div data-part="format-select">
+      <Select
+        className="rv-color-picker__format"
+        aria-label={labels.format}
+        value={format}
+        disabled={field.disabled}
+        environment={RETURN_FOCUS}
+        onValueChange={(value) => onFormatChange(value as ColorFormat)}
+      >
+        {FORMATS.map((option) => (
+          <option key={option} value={option}>
+            {labels.formats[option]}
+          </option>
+        ))}
+      </Select>
+    </div>
   );
 }

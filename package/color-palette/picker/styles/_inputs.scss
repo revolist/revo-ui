@@ -1,5 +1,7 @@
 // Channel text fields, their rows and the format select.
 
+@use '../../../styles/control';
+
 .rv-color-picker__inputs {
   display: grid;
   gap: 8px;
@@ -33,6 +35,32 @@
   text-transform: uppercase;
 }
 
-.rv-color-picker__format {
-  min-height: 32px;
+// The shared Select, drawn like the text fields below it.
+.rv-color-picker .rv-color-picker__format.dropdown-container {
+  .dropdown-trigger {
+    @include control.field;
+    @include control.select-caret;
+    min-height: 32px;
+    cursor: default;
+
+    &:focus-visible {
+      outline: 2px solid var(--rv-color-picker-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .dropdown-arrow {
+    display: none;
+  }
+
+  &.disabled {
+    // A div has no :disabled state, so keep its border from reacting to hover.
+    --rv-ui-border-strong: var(--rv-control-border, var(--rv-ui-border));
+
+    opacity: var(--rv-control-disabled-opacity, 0.55);
+
+    .dropdown-trigger {
+      cursor: not-allowed;
+    }
+  }
 }

@@ -37,8 +37,7 @@
 
 .rv-color-picker__trigger:focus-visible,
 .rv-color-eye-dropper:focus-visible,
-.rv-color-input:focus-visible,
-.rv-color-picker__format:focus-visible {
+.rv-color-input:focus-visible {
   outline: 2px solid var(--rv-color-picker-focus);
   outline-offset: 2px;
 }

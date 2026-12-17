@@ -9,7 +9,7 @@ export interface PopoverOptions {
 }
 
 const FOCUSABLE =
-  '[role="slider"][tabindex="0"], input:not([type="hidden"]):not(:disabled), select:not(:disabled), button:not(:disabled)';
+  '[role="slider"][tabindex="0"], input:not([type="hidden"]):not(:disabled), [role="combobox"][tabindex="0"], button:not(:disabled)';
 
 /**
  * Drives a native `popover="auto"` element: the browser owns light dismiss,
@@ -50,10 +50,14 @@ export function usePopover(options: PopoverOptions) {
 
   /**
    * Escape closes this popover before an enclosing dialog sees the key. A
-   * field with unsaved text handles Escape itself by discarding the text.
+   * field with unsaved text discards the text instead, and an open select
+   * closes only its own list.
    */
   const onKeyDownCapture = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !isOpen() || isInDirtyField(event)) {
+    if (event.key !== 'Escape' || !isOpen()) {
+      return;
+    }
+    if (isInDirtyField(event) || hasOpenSelect(ref.current)) {
       return;
     }
     event.preventDefault();
@@ -73,4 +77,10 @@ function focusFirstControl(popover: HTMLElement | null) {
 function isInDirtyField(event: Event) {
   const target = event.target as Element | null;
   return Boolean(target?.closest?.('[data-dirty]'));
+}
+
+function hasOpenSelect(popover: HTMLElement | null) {
+  return Boolean(
+    popover?.querySelector('[role="combobox"][aria-expanded="true"]'),
+  );
 }

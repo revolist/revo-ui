@@ -7,6 +7,7 @@ import { ColorPicker, type ColorPickerProps } from '../color-picker';
 import { meetsContrast } from './color-contrast';
 import { areaKeyColor } from './color-area';
 import { parseColor } from './color-format';
+import { chooseDropdownValue } from '../../../tests/helpers/dropdown.mjs';
 
 afterEach(() => {
   render(null, document.body);
@@ -280,7 +281,7 @@ describe('picker variant', () => {
     expect(hue.getAttribute('aria-valuetext')).toBe('120°');
   });
 
-  it('switches the text fields with the format select', () => {
+  it('switches the text fields with the format select', async () => {
     const onFormatChange = vi.fn();
     const host = mount({
       inline: true,
@@ -288,17 +289,30 @@ describe('picker variant', () => {
       defaultValue: '#10B981',
       onFormatChange,
     });
-    const select = host.querySelector<HTMLSelectElement>(
-      '[data-part="format-select"]',
+    const select = host.querySelector<HTMLElement>(
+      '[data-part="format-select"] [role="combobox"]',
     )!;
+    expect(host.querySelector('select')).toBeNull();
     expect(select.getAttribute('aria-label')).toBe('Color format');
     expect(host.querySelector('[data-row="rgba"]')).not.toBeNull();
-    act(() => {
-      select.value = 'hsla';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await chooseDropdownValue(select, 'hsla');
     expect(onFormatChange).toHaveBeenCalledWith('hsla');
     expect(host.querySelector('[data-row="hsla"]')).not.toBeNull();
+  });
+
+  it('closes an open format list with Escape before the popover', () => {
+    const host = mount({ formatSelect: true });
+    const popover = host.querySelector<HTMLElement>('[popover]')!;
+    popover.hidePopover = vi.fn();
+    popover.matches = (selector: string) => selector === ':popover-open';
+    const select = popover.querySelector<HTMLElement>('[role="combobox"]')!;
+    act(() => select.click());
+    expect(select.getAttribute('aria-expanded')).toBe('true');
+    key(select, { key: 'Escape' });
+    expect(select.getAttribute('aria-expanded')).toBe('false');
+    expect(popover.hidePopover).not.toHaveBeenCalled();
+    key(select, { key: 'Escape' });
+    expect(popover.hidePopover).toHaveBeenCalled();
   });
 
   it('keeps the palette variant as the default', () => {
