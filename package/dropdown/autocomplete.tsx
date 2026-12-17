@@ -130,6 +130,7 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
       setCreated((current) => [...current, option]);
       onCreateOption?.(option);
     },
+    open,
   );
   const activeId =
     open &&
