@@ -140,7 +140,10 @@ export function useDropdownService<T = any>(
   }, [config.tags, searchValue, options, remote?.loading]);
 
   // Captured on open, so that toggling multi-select options does not move them.
-  const valueOnOpen = useMemo(() => value, [open]);
+  const valueOnOpen = useMemo(
+    () => (selectedFirst ? value : undefined),
+    [open, selectedFirst],
+  );
 
   // Keep filtering/selection shared by select-only and editable fields.
   const filteredOptions = useMemo(() => {
@@ -176,6 +179,14 @@ export function useDropdownService<T = any>(
     userNavigatedRef.current = false;
     setSearchValue(initialSearch);
   }, [initialSearch]);
+
+  // A new order makes the previous focused index point to another option.
+  useLayoutEffect(() => {
+    if (selectedFirst) {
+      userNavigatedRef.current = false;
+      setFocusedIndex(-1);
+    }
+  }, [valueOnOpen, selectedFirst]);
 
   useLayoutEffect(() => {
     if (!filteredOptions.length) {

@@ -76,3 +76,29 @@ it('uses the latest value each time an editable field opens', () => {
   act(() => host.querySelector<HTMLElement>('input')!.click());
   expect(labels()[0]).toBe('Bravo');
 });
+
+it('focuses a selected option after reopening an editable multi-select', () => {
+  const config = { selectedFirst: true, autocomplete: true, multiSelect: true };
+  const input = () => host.querySelector<HTMLInputElement>('input')!;
+  const press = (key: string) =>
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true }),
+      );
+    });
+  draw(['charlie'], config);
+  act(() => input().click());
+  press('ArrowUp');
+  expect(
+    document.querySelector('.dropdown-option.focused')?.textContent,
+  ).toContain('Bravo');
+  draw(['charlie', 'bravo'], config);
+  press('Escape');
+  expect(labels()).toEqual([]);
+
+  act(() => input().click());
+  expect(labels()).toEqual(['Charlie', 'Bravo', 'Delta', 'Alpha']);
+  expect(
+    document.querySelector('.dropdown-option.focused')?.textContent,
+  ).toContain('Charlie');
+});
