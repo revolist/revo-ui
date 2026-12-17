@@ -57,6 +57,12 @@ export type DropdownConfig<T = any> = {
   // Sorting configuration
   sortDirection?: SortDirection;
   sortFunction?: SortFunction<T>;
+  /**
+   * List the options selected when the popup opens before the others, after
+   * sorting and search. The order stays fixed until the popup is reopened.
+   * Defaults to false. Has no effect with a remote `dataSource`.
+   */
+  selectedFirst?: boolean;
 
   // Behavior configuration
   closeOnClickOutside?: boolean;

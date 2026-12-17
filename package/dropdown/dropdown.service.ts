@@ -53,6 +53,22 @@ export function getSelectedOptions<T>(
   return selected ? [selected] : [];
 }
 
+/** Moves the options with the given values to the front; both parts keep their order. */
+function placeSelectedFirst<T>(
+  options: DropdownOption<T>[],
+  selected: DropdownOption<T>[],
+) {
+  const selectedKeys = new Set(
+    selected.map((option) => JSON.stringify(option.value)),
+  );
+  const isSelected = (option: DropdownOption<T>) =>
+    selectedKeys.has(JSON.stringify(option.value));
+  return [
+    ...options.filter(isSelected),
+    ...options.filter((option) => !isSelected(option)),
+  ];
+}
+
 export function useDropdownService<T = any>(
   options: DropdownOption<T>[],
   value: T | T[] | undefined,
@@ -65,6 +81,8 @@ export function useDropdownService<T = any>(
     loading?: boolean;
   },
   onCreateOption?: (option: DropdownOption<T>) => void,
+  /** Pass the popup state when the service outlives the popup. */
+  open = true,
 ) {
   // Default configuration
   const {
@@ -72,6 +90,7 @@ export function useDropdownService<T = any>(
     filterFunction = defaultFilterFunction,
     sortDirection = 'none',
     sortFunction = defaultSortFunction,
+    selectedFirst = false,
     multiSelect = false,
     autocomplete = false,
     initialSearch = '',
@@ -120,6 +139,12 @@ export function useDropdownService<T = any>(
     return candidate;
   }, [config.tags, searchValue, options, remote?.loading]);
 
+  // Captured on open, so that toggling multi-select options does not move them.
+  const valueOnOpen = useMemo(
+    () => (selectedFirst ? value : undefined),
+    [open, selectedFirst],
+  );
+
   // Keep filtering/selection shared by select-only and editable fields.
   const filteredOptions = useMemo(() => {
     let result = remote ? options : [...options];
@@ -129,6 +154,10 @@ export function useDropdownService<T = any>(
     }
     if (!remote && sortDirection !== 'none')
       result.sort((a, b) => sortFunction(a, b, sortDirection));
+    if (!remote && selectedFirst) {
+      const selected = getSelectedOptions(result, valueOnOpen, multiSelect);
+      result = placeSelectedFirst(result, selected);
+    }
     return createOption ? [...result, createOption] : result;
   }, [
     options,
@@ -137,6 +166,9 @@ export function useDropdownService<T = any>(
     filterFunction,
     sortDirection,
     sortFunction,
+    selectedFirst,
+    valueOnOpen,
+    multiSelect,
     !!remote,
     config.tags,
     createOption,
@@ -147,6 +179,14 @@ export function useDropdownService<T = any>(
     userNavigatedRef.current = false;
     setSearchValue(initialSearch);
   }, [initialSearch]);
+
+  // A new order makes the previous focused index point to another option.
+  useLayoutEffect(() => {
+    if (selectedFirst) {
+      userNavigatedRef.current = false;
+      setFocusedIndex(-1);
+    }
+  }, [valueOnOpen, selectedFirst]);
 
   useLayoutEffect(() => {
     if (!filteredOptions.length) {
