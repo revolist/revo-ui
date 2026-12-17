@@ -56,3 +56,18 @@
       color-mix(in srgb, var(--rv-ui-danger) 20%, transparent);
   }
 }
+
+// The two-triangle caret of a select field.
+@mixin select-caret {
+  padding-inline-end: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: var(
+    --rv-select-caret-position,
+    calc(100% - 16px) 50%,
+    calc(100% - 11px) 50%
+  );
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+}
