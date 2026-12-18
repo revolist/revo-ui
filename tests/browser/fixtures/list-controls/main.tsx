@@ -7,6 +7,7 @@ import {
   Listbox,
   ListboxOption,
   MultiSelect,
+  Tree,
 } from '@revolist/ui/preact';
 import { SharedResourcePicker } from '@revolist/ui/resource-picker/index';
 import '@revolist/ui/styles.scss';
@@ -108,6 +109,20 @@ function App() {
       />
       <button>After Remote</button>
       <Choices />
+      <Tree
+        label="Folders"
+        nodes={[
+          {
+            id: 'docs',
+            label: 'Docs',
+            children: [
+              { id: 'notes', label: 'Notes' },
+              { id: 'plans', label: 'Plans' },
+            ],
+          },
+          { id: 'media', label: 'Media' },
+        ]}
+      />
       <CommandPalette
         inline
         label="Commands"

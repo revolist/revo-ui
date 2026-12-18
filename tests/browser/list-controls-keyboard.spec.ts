@@ -19,6 +19,13 @@ const popups = [
   'Crew picker',
 ];
 
+/** The row a focused list names as active. */
+function activeRow(list: Locator) {
+  return list.locator(
+    'xpath=//*[@id=string(ancestor-or-self::*[@aria-activedescendant][1]/@aria-activedescendant)]',
+  );
+}
+
 async function expectRing(option: Locator, visible = true) {
   await expect(option).toHaveCSS('outline-style', visible ? 'solid' : 'none');
 }
@@ -139,21 +146,62 @@ test('a listbox without a selection is reachable and marks its choice', async ({
   await after(page, 'Remote').focus();
   await page.keyboard.press('Tab');
   const list = page.getByRole('listbox', { name: 'Listbox', exact: true });
-  await expect(list.getByRole('option', { name: 'Alpha' })).toBeFocused();
+  // The list keeps focus and names its active option.
+  await expect(list).toBeFocused();
+  await expect(activeRow(list)).toHaveText('Alpha');
   await page.keyboard.press('g');
   const golf = list.getByRole('option', { name: 'Golf' });
-  await expect(golf).toBeFocused();
+  await expect(activeRow(list)).toHaveText('Golf');
   await expect(golf).toHaveAttribute('aria-selected', 'true');
   await expectRing(golf);
   expect(
     await golf.evaluate((e) => getComputedStyle(e, '::before').width),
   ).toBe('2px');
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('tree', { name: 'Folders' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(field(page, 'Search commands')).toBeFocused();
   await page.keyboard.press('PageDown');
   await expectRing(
     page.getByRole('option', { name: 'Lima', exact: true }).last(),
   );
+});
+
+test('a tree keeps focus, opens branches and announces positions', async ({
+  page,
+}) => {
+  const tree = page.getByRole('tree', { name: 'Folders' });
+  await tree.focus();
+  await expect(tree).toBeFocused();
+  const rows = () =>
+    tree
+      .getByRole('treeitem')
+      .evaluateAll((items) =>
+        items.map((item) =>
+          [
+            item.textContent,
+            item.getAttribute('aria-level'),
+            item.getAttribute('aria-posinset'),
+            item.getAttribute('aria-setsize'),
+          ].join(' '),
+        ),
+      );
+  expect(await rows()).toEqual(['Docs 1 1 2', 'Media 1 2 2']);
+  await page.keyboard.press('ArrowRight');
+  expect(await rows()).toEqual([
+    'Docs 1 1 2',
+    'Notes 2 1 2',
+    'Plans 2 2 2',
+    'Media 1 2 2',
+  ]);
+  await page.keyboard.press('ArrowRight');
+  await expect(activeRow(tree)).toHaveText('Notes');
+  await expectRing(activeRow(tree));
+  await page.keyboard.press('Enter');
+  await expect(activeRow(tree)).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await expect(activeRow(tree)).toHaveText('Docs');
+  await expect(tree).toBeFocused();
 });
 
 for (const theme of ['light', 'dark']) {

@@ -5,6 +5,12 @@ import { Tree } from './index';
 const host = document.createElement('div');
 document.body.append(host);
 afterEach(() => act(() => render(null, host)));
+// The tree keeps focus and names its active row.
+const activeRow = () =>
+  document.getElementById(
+    document.activeElement?.getAttribute('aria-activedescendant') ?? '',
+  );
+
 it('expands, navigates and selects nested nodes with the keyboard', () => {
   const change = vi.fn();
   act(() =>
@@ -21,33 +27,34 @@ it('expands, navigates and selects nested nodes with the keyboard', () => {
     ),
   );
   const folder = host.querySelector<HTMLElement>('[role=treeitem]')!;
+  const tree = host.querySelector<HTMLElement>('[role=tree]')!;
   expect(folder.getAttribute('aria-expanded')).toBe('false');
   act(() => {
-    folder.focus();
-    folder.dispatchEvent(
+    tree.focus();
+    tree.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     );
   });
   expect(folder.getAttribute('aria-expanded')).toBe('true');
   act(() =>
-    folder.dispatchEvent(
+    tree.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     ),
   );
-  expect(document.activeElement?.textContent).toContain('File');
+  expect(activeRow()?.textContent).toContain('File');
   act(() =>
     document.activeElement?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
     ),
   );
   expect(change).toHaveBeenCalledWith('b');
-  expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
+  expect(activeRow()?.getAttribute('aria-selected')).toBe('true');
   act(() =>
     document.activeElement?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
     ),
   );
-  expect(document.activeElement?.textContent).toContain('Folder');
+  expect(activeRow()?.textContent).toContain('Folder');
 });
 
 it('selects with Space right after typing a name', () => {
@@ -71,9 +78,9 @@ it('selects with Space right after typing a name', () => {
         new KeyboardEvent('keydown', { key, bubbles: true }),
       ),
     );
-  act(() => host.querySelector<HTMLElement>('[role=treeitem]')!.focus());
+  act(() => host.querySelector<HTMLElement>('[role=tree]')!.focus());
   press('b');
-  expect(document.activeElement?.textContent).toContain('Beta');
+  expect(activeRow()?.textContent).toContain('Beta');
   press(' ');
   expect(change).toHaveBeenCalledWith('b');
 });

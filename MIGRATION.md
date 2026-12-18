@@ -39,6 +39,12 @@ Tab now closes an open dropdown and moves to the next control. Set `config.nativ
 
 Rows of the resource picker's dropdown are `<li role="option">` elements. The checkbox in a row only shows its state, so select a row by clicking the row. The inline presentation still uses labels with native checkboxes.
 
+## Listbox and Tree focus
+
+Listbox and Tree are one Tab stop. Focus stays on the list or tree, and `aria-activedescendant` names the active row. Options and tree items no longer take focus. `ListboxOption` defaults to `tabindex="-1"`, and code that focused an option, or looked for the one with `tabindex="0"`, should focus the list instead. Screen readers announce the active row the same way, through the list.
+
+Listbox also takes its options as data: pass `options` (`value`, `label`, an optional `description` and `disabled`) and the selected `value` instead of `ListboxOption` children. Children remain supported, for icons and custom content.
+
 ## Styling
 
 `TimeGrid` and `BrushRange` no longer accept `legacyClassPrefix`. Use `rv-time-grid__*` and `brush-range__*` respectively. Slider endpoints use the shared `fromSlider` and `toSlider` classes. Product-owned filter headers, summaries and action controls retain their product-owned names.

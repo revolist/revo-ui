@@ -59,9 +59,7 @@ export function Cascader({
   useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() =>
-      panel.current
-        ?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')
-        ?.focus(),
+      panel.current?.querySelector<HTMLElement>('[role="tree"]')?.focus(),
     );
     return () => cancelAnimationFrame(frame);
   }, [open]);

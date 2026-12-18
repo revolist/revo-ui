@@ -20,6 +20,7 @@ export class EditorList extends AngularComponentAdapter<never> {
     return Control;
   }
   protected override readonly rvRequiredCallbacks = ['onSelect'];
+  @NgInput() declare 'autoFocus'?: AngularInput<'EditorList', 'autoFocus'>;
   @NgInput() declare 'className'?: AngularInput<'EditorList', 'className'>;
   @NgInput({ required: true }) declare 'label': AngularInput<
     'EditorList',
@@ -27,8 +28,10 @@ export class EditorList extends AngularComponentAdapter<never> {
   >;
   @NgInput() declare 'listRef'?: AngularInput<'EditorList', 'listRef'>;
   @NgInput() declare 'onSelect'?: AngularInput<'EditorList', 'onSelect'>;
+  @NgInput() declare 'options'?: AngularInput<'EditorList', 'options'>;
   @NgInput() declare 'preset'?: AngularInput<'EditorList', 'preset'>;
   @NgInput() declare 'spacing'?: AngularInput<'EditorList', 'spacing'>;
+  @NgInput() declare 'value'?: AngularInput<'EditorList', 'value'>;
   @NgInput() declare 'variant'?: AngularInput<'EditorList', 'variant'>;
   @Output() get selectEvent() {
     return this.rvOutput<

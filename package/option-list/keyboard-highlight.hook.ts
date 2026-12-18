@@ -27,19 +27,37 @@ export function useKeyboardHighlight(element: HTMLElement | null): boolean {
 
     // A text field matches :focus-visible even after a click, so it cannot
     // tell how the list was opened; releasing the key does.
-    const focused = ownerDocument.activeElement;
-    if (
+    const keyboardFocus = (focused: Element | null) =>
       drivesList(focused) &&
-      focused!.matches(':focus-visible:not(input, textarea)')
-    ) {
+      focused!.matches(':focus-visible:not(input, textarea)');
+    if (keyboardFocus(ownerDocument.activeElement)) {
       setKeyboard(true);
     }
-    for (const type of INPUT_EVENTS) {
-      ownerDocument.addEventListener(type, update, true);
+    // A popup may focus its list a frame after it opens from the keyboard.
+    // Chrome also calls focus that a click moves by script :focus-visible,
+    // so focus that arrives while a pointer is down does not count.
+    let pointerDown = false;
+    const press = (event: Event) => {
+      pointerDown = event.type === 'pointerdown';
+    };
+    const focusIn = (event: Event) => {
+      if (!pointerDown && keyboardFocus(event.target as Element)) {
+        setKeyboard(true);
+      }
+    };
+    const listeners: [string, (event: Event) => void][] = [
+      ...INPUT_EVENTS.map((type) => [type, update] as [string, typeof update]),
+      ['pointerdown', press],
+      ['pointerup', press],
+      ['pointercancel', press],
+      ['focusin', focusIn],
+    ];
+    for (const [type, listener] of listeners) {
+      ownerDocument.addEventListener(type, listener, true);
     }
     return () => {
-      for (const type of INPUT_EVENTS) {
-        ownerDocument.removeEventListener(type, update, true);
+      for (const [type, listener] of listeners) {
+        ownerDocument.removeEventListener(type, listener, true);
       }
     };
   }, [element]);

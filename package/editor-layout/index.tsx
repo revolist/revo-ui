@@ -3,10 +3,11 @@ import type { ClassPreset } from '../presets/types';
 import { h, type ComponentChildren, type JSX, type Ref } from 'preact';
 import './style.scss';
 import { useSelectionListTooltips } from '../core/selection-list-tooltips';
-import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { optionIndexForKey } from '../option-list/navigation';
-import { createTypeahead } from '../option-list/typeahead';
-import { keepTabStop } from './tab-stop';
+import { useCallback } from 'preact/hooks';
+import { useListboxChildren } from './listbox-children';
+import { ListboxOptions, type ListboxItem } from './listbox-options';
+
+export type { ListboxItem } from './listbox-options';
 
 type ShellProps = {
   readonly children: ComponentChildren;
@@ -43,7 +44,7 @@ export function EditorPane({
     </section>
   );
 }
-export interface EditorListProps extends ShellProps {
+export interface EditorListProps extends Omit<ShellProps, 'children'> {
   readonly label: string;
   readonly onSelect: (value: string) => void;
   readonly listRef?: Ref<HTMLDivElement>;
@@ -51,9 +52,37 @@ export interface EditorListProps extends ShellProps {
   readonly variant?: 'default' | 'plain';
   /** Additional room around icon/description rows. */
   readonly spacing?: 'default' | 'comfortable';
+  /**
+   * Options as data, drawn by the shared list view. Use either this or
+   * `ListboxOption` children.
+   */
+  readonly options?: readonly ListboxItem[];
+  /** The selected option's value when `options` is used. */
+  readonly value?: string;
+  /** Focus the list when a surrounding popup opens. */
+  readonly autoFocus?: boolean;
+  readonly children?: ComponentChildren;
 }
-const optionLabel = (option: HTMLElement) =>
-  (option.querySelector('[data-part="label"]') ?? option).textContent ?? '';
+
+const listClasses = (
+  variant: EditorListProps['variant'],
+  spacing: EditorListProps['spacing'],
+  preset: ClassPreset | undefined,
+  className: string,
+) =>
+  `rv-editor-list${variant === 'plain' ? ' rv-editor-list--plain' : ''}${spacing === 'comfortable' ? ' rv-editor-list--comfortable' : ''} ${preset?.className ?? ''} ${className}`;
+
+/** A plain label reads like ListboxOption text children. */
+const itemContent = (item: ListboxItem) =>
+  item.description === undefined ? (
+    item.label
+  ) : (
+    <EditorListItemContent
+      inheritPresetScope
+      label={item.label}
+      description={item.description}
+    />
+  );
 
 /** Single-selection listbox with one keyboard/focus owner across editors. */
 export function EditorList({
@@ -65,51 +94,48 @@ export function EditorList({
   listRef,
   variant = 'default',
   spacing = 'default',
+  options,
+  value,
+  autoFocus,
 }: EditorListProps) {
   const tooltipRef = useSelectionListTooltips();
-  const root = useRef<HTMLDivElement | null>(null);
-  const [typeahead] = useState(() => createTypeahead());
+  const composed = useListboxChildren(onSelect);
   const ref = useCallback(
-    (element: HTMLDivElement | null) => {
-      root.current = element;
+    (element: HTMLElement | null) => {
       tooltipRef(element);
-      if (typeof listRef === 'function') listRef(element);
-      else if (listRef) listRef.current = element;
+      composed.setList(element);
+      if (typeof listRef === 'function') listRef(element as HTMLDivElement);
+      else if (listRef) listRef.current = element as HTMLDivElement;
     },
     [tooltipRef, listRef],
   );
-  useLayoutEffect(() => keepTabStop(root.current!), []);
-
-  const handleKeyDown = (event: KeyboardEvent) => {
-    const options = Array.from(
-      root.current!.querySelectorAll<HTMLButtonElement>('[data-editor-value]'),
+  const classes = listClasses(variant, spacing, preset, className);
+  if (options) {
+    return (
+      <ListboxOptions
+        options={options}
+        value={value}
+        label={label}
+        className={classes}
+        autoFocus={autoFocus}
+        listRef={ref}
+        onSelect={onSelect}
+        renderContent={itemContent}
+      />
     );
-    const current = options.indexOf(
-      (event.target as Element).closest<HTMLButtonElement>(
-        '[data-editor-value]',
-      )!,
-    );
-    const index =
-      optionIndexForKey(event.key, options, current) ??
-      typeahead(event, options, current, optionLabel);
-    const option = index === undefined ? undefined : options[index];
-    if (!option) {
-      return;
-    }
-    event.preventDefault();
-    if (index !== current) {
-      option.focus();
-      onSelect(option.dataset.editorValue!);
-    }
-  };
+  }
   return (
     <div
       ref={ref}
-      class={`rv-editor-list${variant === 'plain' ? ' rv-editor-list--plain' : ''}${spacing === 'comfortable' ? ' rv-editor-list--comfortable' : ''} ${preset?.className ?? ''} ${className}`}
+      class={classes}
       data-part="root"
+      data-autofocus={autoFocus ? '' : undefined}
       role="listbox"
       aria-label={label}
-      onKeyDown={handleKeyDown}
+      // The list is the Tab stop and names the active option.
+      tabIndex={0}
+      onKeyDown={composed.onKeyDown}
+      onMouseDown={composed.onMouseDown}
     >
       {children}
     </div>
@@ -147,7 +173,8 @@ export function EditorListItem({
       role="option"
       data-editor-value={value}
       aria-selected={selected}
-      tabIndex={props.tabIndex ?? (selected ? 0 : -1)}
+      // The list is the Tab stop; options never take focus.
+      tabIndex={props.tabIndex ?? -1}
       class={`rv-editor-list__item${selected ? ' rv-editor-list__item--selected' : ''} ${preset?.className ?? ''} ${className}`}
       data-part="root"
       data-state={selected ? 'selected' : 'unselected'}

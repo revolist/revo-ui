@@ -4,7 +4,7 @@ import type { ClassPreset } from './presets/types';
 import { Dialog } from './pickers';
 import { SearchInput } from './search-input';
 import { Button } from './controls';
-import { useKeyboardHighlight } from './option-list/keyboard-highlight.hook';
+import { OptionList, type ListRow } from './option-list/option-list';
 import {
   isComposing,
   optionIndexForKey,
@@ -125,16 +125,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [activeId, setActiveId] = useState<string>();
   const listId = useId();
-  const results = useRef<HTMLDivElement | null>(null);
-  // A dialog mounts the list after this component renders, so keep it in state.
-  const [resultsElement, setResultsElement] = useState<HTMLDivElement | null>(
-    null,
-  );
-  const setResults = useCallback((element: HTMLDivElement | null) => {
-    results.current = element;
-    setResultsElement(element);
-  }, []);
-  const keyboard = useKeyboardHighlight(resultsElement);
+  const results = useRef<HTMLElement | null>(null);
   const focusFrame = useRef<number>();
   const focusSearch = useCallback((element: HTMLInputElement | null) => {
     if (focusFrame.current !== undefined)
@@ -203,35 +194,14 @@ export function CommandPalette({
     }
   }
 
-  function renderOptions(entries: PaletteCommand[]) {
-    return entries.map((command) => (
-      <Button
-        key={command.id}
-        id={optionId(matches.indexOf(command))}
-        data-part="option"
-        role="option"
-        tabIndex={-1}
-        aria-selected={command === active}
-        aria-disabled={command.disabled || undefined}
-        variant="ghost"
-        className={keyboard && command === active ? 'focus-visible' : undefined}
-        disabled={command.disabled}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => execute(command)}
-      >
-        {command.icon && (
-          <span class="rv-command-icon" aria-hidden="true">
-            {command.icon}
-          </span>
-        )}
-        <span class="rv-command-copy">
-          {command.label}
-          {command.description && <small>{command.description}</small>}
-        </span>
-        {command.shortcut && <kbd class="rv-keycap">{command.shortcut}</kbd>}
-      </Button>
-    ));
-  }
+  const rows: ListRow<PaletteCommand>[] = matches.map((command) => ({
+    key: command.id,
+    data: command,
+    disabled: command.disabled,
+    // In a combobox the highlighted option is the selected one.
+    selected: command === active,
+    group: command.group || undefined,
+  }));
 
   const content = (
     <div
@@ -256,34 +226,57 @@ export function CommandPalette({
           setActiveId(undefined);
         }}
       />
-      <div
-        class="rv-command-list"
-        data-part="results"
+      <OptionList
         id={listId}
-        ref={setResults}
-        role="listbox"
-        aria-label={label}
-        // The field scrolls the list; browsers would add a Tab stop here.
-        tabIndex={-1}
-      >
-        {[...groups].map(([group, entries]) =>
-          group ? (
-            <div
-              class="rv-command-group"
-              key={group}
-              role="group"
-              aria-label={group}
-            >
-              <div class="rv-command-heading" aria-hidden="true">
-                {group}
-              </div>
-              {renderOptions(entries)}
+        tag="div"
+        rowElement={Button}
+        className="rv-command-list"
+        listRef={results}
+        label={label}
+        rows={rows}
+        activeIndex={active ? matches.indexOf(active) : -1}
+        hoverActivates={false}
+        containerAttributes={{ 'data-part': 'results' }}
+        onSelect={(row) => execute(row.data)}
+        onActiveChange={() => {}}
+        renderGroup={(group, options) => (
+          <div
+            class="rv-command-group"
+            key={group}
+            role="group"
+            aria-label={group}
+          >
+            <div class="rv-command-heading" aria-hidden="true">
+              {group}
             </div>
-          ) : (
-            renderOptions(entries)
-          ),
+            {options}
+          </div>
         )}
-      </div>
+        renderRow={({ data: command }) => ({
+          attributes: {
+            'data-part': 'option',
+            variant: 'ghost',
+            disabled: command.disabled,
+            onMouseDown: (event: MouseEvent) => event.preventDefault(),
+          },
+          content: (
+            <>
+              {command.icon && (
+                <span class="rv-command-icon" aria-hidden="true">
+                  {command.icon}
+                </span>
+              )}
+              <span class="rv-command-copy">
+                {command.label}
+                {command.description && <small>{command.description}</small>}
+              </span>
+              {command.shortcut && (
+                <kbd class="rv-keycap">{command.shortcut}</kbd>
+              )}
+            </>
+          ),
+        })}
+      />
       <p class="rv-command-status" role="status">
         {matches.length ? '' : emptyLabel}
       </p>
