@@ -50,8 +50,12 @@
     pointer-events: none;
   }
 }
-.rv-tree-item:focus-visible {
+.rv-tree-item:is(.focus-visible, :focus-visible) {
   @include option-row.focus-ring;
+}
+// The tree keeps focus; its active row shows the ring.
+.rv-tree:focus-visible {
+  outline: none;
 }
 .rv-tree-item[aria-disabled='true'] {
   opacity: 0.5;

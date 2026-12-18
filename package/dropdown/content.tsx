@@ -407,15 +407,19 @@ export function DropdownContent<T = any>({
         label={listboxLabel}
         className="dropdown-options"
         listRef={dropdownListRef}
-        options={filteredOptions}
+        rows={filteredOptions.map((option, index) => ({
+          key: `${option.label}-${index}`,
+          data: option,
+          disabled: option.disabled,
+          selected: isOptionSelected(option),
+        }))}
         activeIndex={focusedIndex}
         multiple={multiSelect}
         busy={loading}
-        optionKey={(option, index) => `${option.label}-${index}`}
-        isSelected={isOptionSelected}
-        onSelect={onSelect}
+        stateClasses
+        onSelect={(row) => onSelect(row.data)}
         onActiveChange={onFocusChange}
-        renderRow={(option, { selected }) => ({
+        renderRow={({ data: option }, { selected }) => ({
           className: theme
             ? `dropdown-option theme-${theme}`
             : 'dropdown-option',

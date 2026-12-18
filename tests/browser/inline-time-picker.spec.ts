@@ -24,7 +24,8 @@ test('standalone time picker changes time without an input or popup', async ({
   await expect(
     hours.getByRole('option', { name: '10', selected: true }),
   ).toBeVisible();
-  await minutes.getByRole('option', { name: '30', selected: true }).focus();
+  // The list keeps focus; its selected option starts as the active one.
+  await minutes.focus();
   await page.keyboard.press('ArrowDown');
   await expect(
     minutes.getByRole('option', { name: '31', selected: true }),

@@ -9,7 +9,7 @@ import {
 } from 'preact/hooks';
 import { Button } from '../controls';
 import { SvgIcon, chevronDownIcon } from '../icons';
-import { Listbox, ListboxOption } from '../selection-list';
+import { Listbox } from '../selection-list';
 import { TimeControl } from './time-control';
 import {
   timeSelectionChoices,
@@ -49,9 +49,10 @@ function TimeColumnList({
     const element = list.current;
     if (!element) return;
     const reveal = () => {
-      const item = element.querySelector<HTMLElement>(
-        '[aria-selected="true"], [tabindex="0"]',
-      );
+      const active = element.getAttribute('aria-activedescendant');
+      const item =
+        element.querySelector<HTMLElement>('[aria-selected="true"]') ??
+        (active ? element.ownerDocument.getElementById(active) : null);
       if (item && element.clientHeight)
         element.scrollTop =
           item.offsetTop - (element.clientHeight - item.clientHeight) / 2;
@@ -75,21 +76,14 @@ function TimeColumnList({
         variant="plain"
         className="rv-time-selection__list"
         onSelect={choose}
-      >
-        {values.map((value) => (
-          <ListboxOption
-            key={value}
-            value={String(value)}
-            selected={selected === value && selectedAvailable}
-            disabled={!choices.has(value)}
-            tabIndex={value === entry ? 0 : -1}
-            data-autofocus={focusEntry && value === entry ? '' : undefined}
-            onClick={() => choose(String(value))}
-          >
-            {display(value)}
-          </ListboxOption>
-        ))}
-      </Listbox>
+        value={selectedAvailable ? String(selected) : undefined}
+        autoFocus={focusEntry}
+        options={values.map((value) => ({
+          value: String(value),
+          label: display(value),
+          disabled: !choices.has(value),
+        }))}
+      />
     </div>
   );
 }
