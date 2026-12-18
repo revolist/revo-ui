@@ -1,4 +1,3 @@
-import { useTitleTooltip } from '../core/title-tooltip';
 /** @jsxImportSource preact */
 import { ownsPopupTarget } from '../core/popup-ownership';
 import { useRemoteDropdown } from './remote-hook';
@@ -20,6 +19,7 @@ import { MultiselectCount, MultiselectValue } from './values';
 import { AutocompleteDropdown } from './autocomplete';
 import { chevronDownIcon } from '../icons';
 import { opensOptionList } from '../option-list/opening-keys';
+import { useTriggerTooltip } from './trigger-tooltip';
 
 export * from './dropdown.types';
 export { DropdownPopup } from './popup';
@@ -132,11 +132,16 @@ function DropdownSelect<T = any>({
     theme,
   } = config;
 
+  // Simple state for closed dropdown
+  const [isOpen, setIsOpen] = useState(autoOpen && !disabled);
+
   // Refs
   const { title: hintTitle, ...triggerProps } = triggerAttributes ?? {};
-  const triggerRef = useTitleTooltip<HTMLDivElement>(
-    typeof hintTitle === 'string' ? hintTitle : undefined,
-  );
+  const triggerRef = useTriggerTooltip<HTMLDivElement>({
+    hint: typeof hintTitle === 'string' ? hintTitle : undefined,
+    overflow: config.overflowTooltip,
+    open: isOpen,
+  });
   const portalTarget =
     requestedPortalTarget ??
     (config.topLayer
@@ -156,8 +161,6 @@ function DropdownSelect<T = any>({
   const searchId = `${uniqueId}-search`;
   const dropdownMenuId = `${uniqueId}-menu`;
 
-  // Simple state for closed dropdown
-  const [isOpen, setIsOpen] = useState(autoOpen && !disabled);
   const [focusOnOpen, setFocusOnOpen] = useState(
     !disabled && (autoOpen || !!config.autoFocus),
   );

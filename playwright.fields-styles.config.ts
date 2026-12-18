@@ -6,6 +6,7 @@ export default defineConfig({
     'overlay-scroll.spec.ts',
     'dropdown-long-text.spec.ts',
     'dropdown-height.spec.ts',
+    'dropdown-overflow-tooltip.spec.ts',
   ],
   outputDir: './test-results/fields-styles',
   workers: 1,

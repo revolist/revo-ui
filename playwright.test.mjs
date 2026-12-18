@@ -84,6 +84,7 @@ test('fixture suites retain dedicated, disjoint browser ownership', () => {
         'overlay-scroll.spec.ts',
         'dropdown-long-text.spec.ts',
         'dropdown-height.spec.ts',
+        'dropdown-overflow-tooltip.spec.ts',
       ],
     ],
   ];
