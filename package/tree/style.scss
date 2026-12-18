@@ -114,3 +114,8 @@
   border: 0;
   background: transparent;
 }
+
+// Long lists render a window of rows between spacers.
+.rv-option-list__spacer {
+  @include option-row.spacer;
+}

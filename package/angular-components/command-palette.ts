@@ -46,6 +46,10 @@ export class CommandPalette extends AngularComponentAdapter<never> {
     'CommandPalette',
     'searchLabel'
   >;
+  @NgInput() declare 'virtualScroll'?: AngularInput<
+    'CommandPalette',
+    'virtualScroll'
+  >;
   @Output() get closeEvent() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'CommandPalette', 'onClose'>>

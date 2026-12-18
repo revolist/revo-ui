@@ -1,7 +1,33 @@
 /** Shorter lists render every row, so they look and scroll exactly as before. */
 export const VIRTUAL_MIN_ROWS = 100;
 /** Rows rendered beyond each edge of the visible window. */
-const OVERSCAN = 6;
+export const VIRTUAL_OVERSCAN = 6;
+
+/** How a long list renders only the rows in view. */
+export interface VirtualScrollOptions {
+  /** Lists with fewer rows render every row. Defaults to 100. */
+  readonly minRows?: number;
+  /** Rows rendered beyond each edge of the view. Defaults to 6. */
+  readonly overscan?: number;
+}
+
+/**
+ * `false` renders every row; `true` or omitted windows lists of 100 rows or
+ * more; options tune when and how much.
+ */
+export type VirtualScroll = boolean | VirtualScrollOptions;
+
+/** The row count where windowing starts and the overscan, or undefined when it is off. */
+export function virtualScrollSettings(setting: VirtualScroll | undefined) {
+  if (setting === false) {
+    return undefined;
+  }
+  const options = typeof setting === 'object' ? setting : {};
+  return {
+    minRows: Math.max(1, options.minRows ?? VIRTUAL_MIN_ROWS),
+    overscan: Math.max(0, options.overscan ?? VIRTUAL_OVERSCAN),
+  };
+}
 /** Rows rendered before the list has a size to measure, such as in tests. */
 export const UNMEASURED_ROWS = 30;
 
@@ -39,6 +65,7 @@ export function windowSpan(
   count: number,
   geometry: RowGeometry | undefined,
   band: VisibleBand | undefined,
+  overscan = VIRTUAL_OVERSCAN,
 ): RowSpan {
   if (count <= 0) {
     return { start: 0, end: 0 };
@@ -54,8 +81,8 @@ export function windowSpan(
     count,
   );
   return {
-    start: Math.max(0, first - OVERSCAN),
-    end: Math.min(count, last + OVERSCAN),
+    start: Math.max(0, first - overscan),
+    end: Math.min(count, last + overscan),
   };
 }
 

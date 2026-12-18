@@ -35,6 +35,7 @@ export class Tree extends AngularComponentAdapter<never> {
   @NgInput() declare 'onValueChange'?: AngularInput<'Tree', 'onValueChange'>;
   @NgInput() declare 'preset'?: AngularInput<'Tree', 'preset'>;
   @NgInput() declare 'value'?: AngularInput<'Tree', 'value'>;
+  @NgInput() declare 'virtualScroll'?: AngularInput<'Tree', 'virtualScroll'>;
   @Output() get expandedChange() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'Tree', 'onExpandedChange'>>

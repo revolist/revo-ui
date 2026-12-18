@@ -140,3 +140,8 @@
   font-size: 11px;
   color: var(--rv-ui-text-muted);
 }
+
+// Long lists render a window of rows between spacers.
+.rv-option-list__spacer {
+  @include option-row.spacer;
+}

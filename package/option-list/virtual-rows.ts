@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
-  VIRTUAL_MIN_ROWS,
   revealTop,
   spacerHeight,
   visibleSpans,
@@ -112,6 +111,7 @@ function nextState(
   list: HTMLElement,
   count: number,
   state: WindowState,
+  overscan: number,
 ): WindowState {
   const { box, band } = viewportOf(list);
   const rows = renderedRows(list);
@@ -127,7 +127,7 @@ function nextState(
   ) {
     geometry = measureGeometry(list, rows[0], box);
   }
-  const window = windowSpan(count, geometry, band);
+  const window = windowSpan(count, geometry, band, overscan);
   if (
     geometry === state.geometry &&
     window.start === state.window.start &&
@@ -160,8 +160,11 @@ function revealIndex(list: HTMLElement, index: number, geometry: RowGeometry) {
 export interface VirtualRowsOptions {
   readonly list: HTMLElement | null;
   readonly count: number;
-  /** Lists with headings between rows have no even spacing to window. */
-  readonly enabled: boolean;
+  /**
+   * When to window, from the host's `virtualScroll`; undefined renders every
+   * row. Lists with headings between rows have no even spacing to window.
+   */
+  readonly settings?: { readonly minRows: number; readonly overscan: number };
   /** The active row, which stays rendered; -1 for none. */
   readonly active: number;
 }
@@ -183,14 +186,15 @@ const INITIAL: WindowState = { window: windowSpan(0, undefined, undefined) };
 export function useVirtualRows(
   options: VirtualRowsOptions,
 ): VirtualRows | undefined {
-  const { list, count, active } = options;
+  const { list, count, active, settings } = options;
   const [state, setState] = useState(INITIAL);
-  const on =
-    options.enabled && count >= VIRTUAL_MIN_ROWS && state.mixedAt !== count;
-  const measured =
-    options.enabled && count >= VIRTUAL_MIN_ROWS / 2 && state.mixedAt !== count;
-  const latest = useRef({ state, count, active, measured });
-  latest.current = { state, count, active, measured };
+  const minRows = settings?.minRows ?? Infinity;
+  const overscan = settings?.overscan ?? 0;
+  const usable = !!settings && state.mixedAt !== count;
+  const on = usable && count >= minRows;
+  const measured = usable && count >= minRows / 2;
+  const latest = useRef({ state, count, active, measured, minRows, overscan });
+  latest.current = { state, count, active, measured, minRows, overscan };
   // Until rows are measured the spacers have no height, so a host that
   // revealed the active row on open scrolled to the wrong place. Once the
   // spacers have their height, the active row is revealed again.
@@ -205,22 +209,22 @@ export function useVirtualRows(
     }
     if (
       revealPending.current &&
-      now.count >= VIRTUAL_MIN_ROWS &&
+      now.count >= now.minRows &&
       now.state.geometry &&
       now.active >= 0
     ) {
       revealPending.current = false;
       revealIndex(list, now.active, now.state.geometry);
     }
-    const next = nextState(list, now.count, now.state);
+    const next = nextState(list, now.count, now.state, now.overscan);
     if (next !== now.state) {
       revealPending.current ||=
-        now.count >= VIRTUAL_MIN_ROWS && !now.state.geometry && !!next.geometry;
+        now.count >= now.minRows && !now.state.geometry && !!next.geometry;
       setState(next);
     }
   };
 
-  useLayoutEffect(update, [list, on, count, active, state]);
+  useLayoutEffect(update, [list, on, measured, count, active, overscan, state]);
   useScrollUpdates(list, on, update);
 
   if (!on) {

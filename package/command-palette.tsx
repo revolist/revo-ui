@@ -4,6 +4,7 @@ import type { ClassPreset } from './presets/types';
 import { Dialog } from './pickers';
 import { SearchInput } from './search-input';
 import { Button } from './controls';
+import type { VirtualScroll } from './option-list/virtual-geometry';
 import { OptionList, type ListRow } from './option-list/option-list';
 import {
   isComposing,
@@ -31,6 +32,11 @@ export interface PaletteCommand {
   shortcut?: string;
 }
 
+export type {
+  VirtualScroll,
+  VirtualScrollOptions,
+} from './option-list/virtual-geometry';
+
 export interface CommandPaletteProps {
   /** Whether the dialog is open. */
   open?: boolean;
@@ -54,6 +60,12 @@ export interface CommandPaletteProps {
   onExecute: (id: string) => void;
   /** Optional presentation preset. */
   preset?: ClassPreset;
+  /**
+   * Long lists without groups render only the rows in view. `false` renders every row;
+   * `{ minRows, overscan }` sets where windowing starts (100 rows by
+   * default) and how many extra rows render beyond the view (6).
+   */
+  virtualScroll?: VirtualScroll;
 }
 
 const CONTROL_KEYS: Record<string, string> = {
@@ -121,6 +133,7 @@ export function CommandPalette({
   onClose,
   onExecute,
   preset,
+  virtualScroll,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [activeId, setActiveId] = useState<string>();
@@ -228,6 +241,7 @@ export function CommandPalette({
       />
       <OptionList
         id={listId}
+        virtualScroll={virtualScroll}
         tag="div"
         rowElement={Button}
         className="rv-command-list"

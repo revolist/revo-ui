@@ -224,6 +224,16 @@ test('a list that grows past the threshold while scrolled keeps its place', asyn
   expect(middle).toMatch(/^Item 00[4-5]\d$/);
 });
 
+test('virtualScroll: false in a dropdown config renders every option', async ({
+  page,
+}) => {
+  await page.goto(`${fixture}?case=off`);
+  await page.getByRole('combobox', { name: 'Full dropdown' }).click();
+  const menu = page.locator('.revo-dropdown-menu:visible .dropdown-options');
+  await expect(menu.getByRole('option')).toHaveCount(5000);
+  await expect(menu.locator('[data-spacer]')).toHaveCount(0);
+});
+
 for (const theme of ['light', 'dark']) {
   test(`long lists have no axe violations in ${theme}`, async ({ page }) => {
     await page.goto(`${fixture}?theme=${theme}`);

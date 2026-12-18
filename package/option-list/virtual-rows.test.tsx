@@ -4,11 +4,12 @@ import { useState } from 'preact/hooks';
 import { act } from 'preact/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EditorList } from '../editor-layout/index';
-import { Tree, type TreeNode } from '../tree/index';
+import { Tree, type TreeNode, type VirtualScroll } from '../tree/index';
 import {
   VIRTUAL_MIN_ROWS,
   revealTop,
   spacerHeight,
+  virtualScrollSettings,
   visibleSpans,
   windowSpan,
 } from './virtual-geometry';
@@ -52,6 +53,32 @@ describe('windowSpan', () => {
   });
 });
 
+describe('virtualScrollSettings', () => {
+  it('windows from 100 rows by default and can be turned off or tuned', () => {
+    expect(virtualScrollSettings(undefined)).toEqual({
+      minRows: 100,
+      overscan: 6,
+    });
+    expect(virtualScrollSettings(true)).toEqual({ minRows: 100, overscan: 6 });
+    expect(virtualScrollSettings(false)).toBeUndefined();
+    expect(virtualScrollSettings({ minRows: 20, overscan: 2 })).toEqual({
+      minRows: 20,
+      overscan: 2,
+    });
+    expect(virtualScrollSettings({ minRows: 0, overscan: -3 })).toEqual({
+      minRows: 1,
+      overscan: 0,
+    });
+  });
+
+  it('renders as many extra rows beyond the view as asked', () => {
+    expect(windowSpan(5000, geometry, band(3004), 0)).toEqual({
+      start: 100,
+      end: 110,
+    });
+  });
+});
+
 describe('visibleSpans', () => {
   const window = { start: 94, end: 116 };
 
@@ -91,14 +118,18 @@ const ITEMS = Array.from({ length: 5000 }, (_, index) => ({
 }));
 ITEMS[3210] = { value: '3210', label: 'Zebra' };
 
-function LongList() {
+function LongList(props: {
+  items?: typeof ITEMS;
+  virtualScroll?: VirtualScroll;
+}) {
   const [value, setValue] = useState<string>();
   return (
     <EditorList
       label="Items"
       value={value}
       onSelect={setValue}
-      options={ITEMS}
+      options={props.items ?? ITEMS}
+      virtualScroll={props.virtualScroll}
     />
   );
 }
@@ -151,6 +182,36 @@ describe('a very long list', () => {
     expect(list().textContent).not.toContain('Zebra');
     press('z');
     expect(position(active())).toEqual(['Zebra', '3211', '5000']);
+  });
+});
+
+describe('the virtualScroll option', () => {
+  it('renders every row when it is false', () => {
+    render(<LongList virtualScroll={false} />, document.body);
+    expect(rendered().length).toBe(5000);
+  });
+
+  it('moves where windowing starts', () => {
+    render(<LongList virtualScroll={{ minRows: 6000 }} />, document.body);
+    expect(rendered().length).toBe(5000);
+    render(null, document.body);
+    render(
+      <LongList items={ITEMS.slice(0, 60)} virtualScroll={{ minRows: 50 }} />,
+      document.body,
+    );
+    expect(rendered().length).toBeLessThan(60);
+  });
+
+  it('reaches Tree too', () => {
+    const nodes = Array.from({ length: 300 }, (_, index) => ({
+      id: String(index),
+      label: `Node ${index}`,
+    }));
+    render(
+      <Tree label="Nodes" nodes={nodes} virtualScroll={false} />,
+      document.body,
+    );
+    expect(document.querySelectorAll('[role="treeitem"]').length).toBe(300);
   });
 });
 

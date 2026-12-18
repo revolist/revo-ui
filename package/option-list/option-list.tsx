@@ -11,6 +11,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useKeyboardHighlight } from './keyboard-highlight.hook';
 import { revealOption } from './navigation';
 import type { ListRow } from './rows';
+import { virtualScrollSettings, type VirtualScroll } from './virtual-geometry';
 import { useVirtualRows, type VirtualRows } from './virtual-rows';
 
 export type { ListRow } from './rows';
@@ -54,6 +55,8 @@ export interface OptionListProps<T> {
   readonly stateClasses?: boolean;
   readonly multiple?: boolean;
   readonly busy?: boolean;
+  /** Render only the rows in view for long lists; see `VirtualScroll`. */
+  readonly virtualScroll?: VirtualScroll;
   readonly containerAttributes?: JSX.HTMLAttributes<HTMLElement> &
     Record<string, unknown>;
   readonly onKeyDown?: (event: KeyboardEvent) => void;
@@ -126,7 +129,11 @@ export function OptionList<T>(props: OptionListProps<T>) {
   const virtual = useVirtualRows({
     list: element,
     count: rows.length,
-    enabled: !(props.renderGroup && rows.some((row) => row.group)),
+    // Headings between grouped rows break the even spacing a window needs.
+    settings:
+      props.renderGroup && rows.some((row) => row.group)
+        ? undefined
+        : virtualScrollSettings(props.virtualScroll),
     active: activeIndex,
   });
 
@@ -192,14 +199,8 @@ function spacer(key: string, height: number, tag: 'ul' | 'div' | undefined) {
     role: 'presentation',
     'aria-hidden': 'true',
     'data-spacer': '',
-    style: {
-      display: 'block',
-      height: `${height}px`,
-      margin: 0,
-      padding: 0,
-      border: 0,
-      minHeight: 0,
-    },
+    className: 'rv-option-list__spacer',
+    style: { height: `${height}px` },
   });
 }
 

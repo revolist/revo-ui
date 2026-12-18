@@ -110,7 +110,20 @@ function GrowingList() {
   );
 }
 
+function UnwindowedDropdown() {
+  const [chosen, setChosen] = useState<unknown>('2');
+  return (
+    <Dropdown
+      source={items}
+      value={chosen}
+      onChange={setChosen}
+      config={{ ariaLabel: 'Full dropdown', virtualScroll: false }}
+    />
+  );
+}
+
 const cases: Record<string, () => preact.JSX.Element> = {
+  off: UnwindowedDropdown,
   page: PageList,
   mixed: MixedList,
   grow: GrowingList,

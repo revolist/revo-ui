@@ -33,6 +33,7 @@ export class Listbox extends AngularComponentAdapter<never> {
   @NgInput() declare 'spacing'?: AngularInput<'Listbox', 'spacing'>;
   @NgInput() declare 'value'?: AngularInput<'Listbox', 'value'>;
   @NgInput() declare 'variant'?: AngularInput<'Listbox', 'variant'>;
+  @NgInput() declare 'virtualScroll'?: AngularInput<'Listbox', 'virtualScroll'>;
   @Output() get selectEvent() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'Listbox', 'onSelect'>>

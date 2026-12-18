@@ -5,6 +5,13 @@
   outline-offset: -2px;
 }
 
+// Stands for the rows a long list does not render; its height is set inline
+// because it changes as the list scrolls. A flex list must not shrink it.
+@mixin spacer {
+  display: block;
+  flex: none;
+}
+
 // One row presentation for option lists. States come from the ARIA attributes
 // every option has. Hosts add their own layout and may override the colors.
 @mixin option-row(

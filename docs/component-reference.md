@@ -536,6 +536,8 @@ Dropdowns, resource pickers and listboxes share one set of keys:
 
 Lists of 100 rows or more render only the rows in view, plus the active row, between spacers that keep the full scroll height. Keys and typing reach every row, and screen readers still hear each row's position, such as 3,211 of 5,000. When its rows differ in height, such as with wrapped labels, the list renders every row. CommandPalette lists with groups always render every row.
 
+Each list control takes `virtualScroll` to control this: as a prop on `Listbox` (with `options`), `Tree`, `SharedResourcePicker` and `CommandPalette`, and in `config` on `Dropdown`, `Combobox` and `MultiSelect`. `false` always renders every row; `{ minRows: 500, overscan: 10 }` starts windowing at 500 rows and renders 10 extra rows beyond each edge of the view.
+
 ## RevoGrid products
 
 | Product   | Website                                                 | Documentation                                              |

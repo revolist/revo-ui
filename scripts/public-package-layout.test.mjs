@@ -112,8 +112,10 @@ test('public package stays below the unpacked footprint budget with named APIs',
   // Stepper and timeline layouts, including their connector and indicator
   // variants, ship in standalone bundles and modular style families.
   assert(bytes < 12_450_000, `unpacked public package is ${bytes} bytes`);
+  // Shared list rows, the Listbox options mode, windowed long lists and the
+  // `virtualScroll` option on every list control add their own types.
   assert(
-    declarations < 1_610_000,
+    declarations < 1_630_000,
     `public declarations are ${declarations} bytes`,
   );
   const manifest = JSON.parse(
