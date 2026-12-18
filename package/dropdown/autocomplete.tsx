@@ -9,7 +9,7 @@ import {
   useState,
 } from 'preact/hooks';
 import { ownsPopupTarget } from '../core/popup-ownership';
-import { useTitleTooltip } from '../core/title-tooltip';
+import { useTriggerTooltip } from './trigger-tooltip';
 import { useSelectionListTooltips } from '../core/selection-list-tooltips';
 import { chevronDownIcon } from '../icons';
 import { closesOptionList, isComposing } from '../option-list/navigation';
@@ -44,9 +44,12 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
   currentProps.current = props;
   const multiSelect = !!config.multiSelect;
   const { title, ...triggerAttributes } = props.triggerAttributes ?? {};
-  const trigger = useTitleTooltip<HTMLDivElement>(
-    typeof title === 'string' ? title : undefined,
-  );
+  const [open, setOpen] = useState(!!config.autoOpen && !disabled);
+  const trigger = useTriggerTooltip<HTMLDivElement>({
+    hint: typeof title === 'string' ? title : undefined,
+    overflow: config.overflowTooltip,
+    open,
+  });
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const revealActive = useRef(true);
@@ -57,7 +60,6 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
   const id = props.id ?? generatedId;
   const listboxId = `${id}-listbox`;
   const menuId = `${id}-menu`;
-  const [open, setOpen] = useState(!!config.autoOpen && !disabled);
   const openRef = useRef(open);
   const previousAutoOpen = useRef(config.autoOpen);
   const initialQuery = useRef(config.initialSearch ?? '');
