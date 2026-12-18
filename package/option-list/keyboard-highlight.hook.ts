@@ -1,4 +1,3 @@
-import type { RefObject } from 'preact';
 import { useLayoutEffect, useState } from 'preact/hooks';
 
 const INPUT_EVENTS = ['keydown', 'keyup', 'pointermove', 'pointerdown'];
@@ -8,12 +7,12 @@ const INPUT_EVENTS = ['keydown', 'keyup', 'pointermove', 'pointerdown'];
  * a focus ring: its background alone is too faint to show focus (WCAG 1.4.11).
  * A ring that followed the pointer would only be noise.
  */
-export function useKeyboardHighlight(list: RefObject<HTMLElement>): boolean {
+export function useKeyboardHighlight(element: HTMLElement | null): boolean {
   const [keyboard, setKeyboard] = useState(false);
 
   useLayoutEffect(() => {
-    const element = list.current;
     if (!element) {
+      setKeyboard(false);
       return;
     }
     const { ownerDocument } = element;
@@ -43,7 +42,7 @@ export function useKeyboardHighlight(list: RefObject<HTMLElement>): boolean {
         ownerDocument.removeEventListener(type, update, true);
       }
     };
-  }, [list]);
+  }, [element]);
 
   return keyboard;
 }

@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import type { ComponentChildren, JSX, RefObject } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useKeyboardHighlight } from './keyboard-highlight.hook';
 import { revealOption, type ListOption } from './navigation';
 
@@ -32,6 +32,19 @@ export interface OptionListProps<Option extends ListOption> {
   ) => OptionListRow;
 }
 
+/** The list element as state, so hooks see it once it mounts. */
+function useMountedElement(ref: RefObject<HTMLUListElement>) {
+  const [element, setElement] = useState<HTMLUListElement | null>(null);
+  const setRef = useCallback(
+    (list: HTMLUListElement | null) => {
+      ref.current = list;
+      setElement(list);
+    },
+    [ref],
+  );
+  return [element, setRef] as const;
+}
+
 const joinClasses = (...names: (string | false | undefined)[]) =>
   names.filter(Boolean).join(' ');
 
@@ -45,7 +58,8 @@ export function OptionList<Option extends ListOption>(
   const { id, activeIndex } = props;
   const ownRef = useRef<HTMLUListElement>(null);
   const listRef = props.listRef ?? ownRef;
-  const keyboard = useKeyboardHighlight(listRef);
+  const [element, setListRef] = useMountedElement(listRef);
+  const keyboard = useKeyboardHighlight(element);
   const activeId = activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined;
 
   // Following the pointer as well would scroll rows away from under it.
@@ -57,7 +71,7 @@ export function OptionList<Option extends ListOption>(
 
   return (
     <ul
-      ref={listRef}
+      ref={setListRef}
       className={props.className}
       role="listbox"
       id={id}

@@ -146,6 +146,12 @@ export function Tree({
                 (item) => item.node.id === node.id,
               );
               if (index < 0) return;
+              // Space selects even right after typing, before type-ahead sees it.
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                select(node);
+                return;
+              }
               const next =
                 optionIndexForKey(event.key, enabledNodes, index, false) ??
                 typeahead(event, enabledNodes, index, (item) => item.label);
@@ -172,9 +178,7 @@ export function Tree({
                   }
                   target = ancestor;
                 }
-              } else if (event.key === 'Enter' || event.key === ' ')
-                select(node);
-              else return;
+              } else return;
               event.preventDefault();
               if (target) focus(target);
             }}

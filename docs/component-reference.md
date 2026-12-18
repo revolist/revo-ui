@@ -524,15 +524,15 @@ Motion follows the system's reduced-motion preference. `data-rv-ui-motion="off"`
 
 Dropdowns, resource pickers and listboxes share one set of keys:
 
-| Keys               | Closed dropdown or picker                    | Open list, or a `Listbox`                                           |
-| ------------------ | -------------------------------------------- | ------------------------------------------------------------------- |
-| Up, Down           | Open                                         | Move by one, skipping disabled options                              |
-| Page Up, Page Down |                                              | Move by ten                                                         |
-| Home, End          | Open and move, unless the popup has a search | Move to the first or last option; in a search field, move the caret |
-| Typing a name      | Open and move, unless the popup has a search | Move to the matching option; in a search field, filter              |
-| Enter, Space       | Open                                         | Choose; in a search field, Space types                              |
-| Escape, Alt+Up     |                                              | Close a popup and return focus to its field                         |
-| Tab, Shift+Tab     | Next or previous control                     | Reach Retry or Load more, then close the popup and move on          |
+| Keys               | Closed dropdown or picker                    | Open list, or a `Listbox`                                                               |
+| ------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Up, Down           | Open                                         | Move by one, skipping disabled options                                                  |
+| Page Up, Page Down |                                              | Move by ten                                                                             |
+| Home, End          | Open and move, unless the popup has a search | Move to the first or last option; in a search field, move the caret                     |
+| Typing a name      | Open and move, unless the popup has a search | Move to the matching option; in a search field, filter                                  |
+| Enter, Space       | Open                                         | Choose; Space right after typing a name continues it, and in a search field Space types |
+| Escape, Alt+Up     |                                              | Close a popup and return focus to its field                                             |
+| Tab, Shift+Tab     | Next or previous control                     | Reach Retry or Load more, then close the popup and move on                              |
 
 ## RevoGrid products
 

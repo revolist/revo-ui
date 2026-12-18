@@ -17,7 +17,8 @@ export function keepTabStop(list: HTMLElement): () => void {
         option.tabIndex === 0 && (option !== added || isSelected(option)),
     );
     const next = hasOwn ? undefined : options[0];
-    if (next === added) {
+    // A rerender may have reset the same option, so check its tab index too.
+    if (next === added && (!next || next.tabIndex === 0)) {
       return;
     }
     if (added && !isSelected(added)) {

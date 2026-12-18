@@ -211,6 +211,13 @@ it('keeps exactly one option reachable by Tab without an enabled selection', asy
   draw('first');
   draw('second');
   await vi.waitFor(() => expect(tabStops()).toEqual(['second']));
+  // Selecting the fallback stop and clearing it before the observer runs
+  // resets that option to -1; the list must still keep a stop.
+  draw();
+  await vi.waitFor(() => expect(tabStops()).toEqual(['first']));
+  draw('first');
+  draw();
+  await vi.waitFor(() => expect(tabStops()).toEqual(['first']));
 });
 
 it('finds options by their label and leaves unmatched typing alone', () => {

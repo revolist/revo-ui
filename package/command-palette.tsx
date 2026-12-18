@@ -97,7 +97,12 @@ function groupMatches(
     ];
     if (terms.some((term) => term.toLocaleLowerCase().includes(needle))) {
       const key = command.group ?? '';
-      groups.set(key, [...(groups.get(key) ?? []), command]);
+      const entries = groups.get(key);
+      if (entries) {
+        entries.push(command);
+      } else {
+        groups.set(key, [command]);
+      }
     }
   }
   return groups;
@@ -120,8 +125,16 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [activeId, setActiveId] = useState<string>();
   const listId = useId();
-  const results = useRef<HTMLDivElement>(null);
-  const keyboard = useKeyboardHighlight(results);
+  const results = useRef<HTMLDivElement | null>(null);
+  // A dialog mounts the list after this component renders, so keep it in state.
+  const [resultsElement, setResultsElement] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const setResults = useCallback((element: HTMLDivElement | null) => {
+    results.current = element;
+    setResultsElement(element);
+  }, []);
+  const keyboard = useKeyboardHighlight(resultsElement);
   const focusFrame = useRef<number>();
   const focusSearch = useCallback((element: HTMLInputElement | null) => {
     if (focusFrame.current !== undefined)
@@ -247,7 +260,7 @@ export function CommandPalette({
         class="rv-command-list"
         data-part="results"
         id={listId}
-        ref={results}
+        ref={setResults}
         role="listbox"
         aria-label={label}
         // The field scrolls the list; browsers would add a Tab stop here.
