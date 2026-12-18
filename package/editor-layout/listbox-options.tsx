@@ -2,6 +2,7 @@
 import { h, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { optionIndexForKey } from '../option-list/navigation';
+import type { VirtualScroll } from '../option-list/virtual-geometry';
 import { OptionList } from '../option-list/option-list';
 import { activeRowIndex, type ListRow } from '../option-list/rows';
 import { createTypeahead } from '../option-list/typeahead';
@@ -22,6 +23,7 @@ export interface ListboxItem {
 
 export interface ListboxOptionsProps {
   readonly options: readonly ListboxItem[];
+  readonly virtualScroll?: VirtualScroll;
   readonly value?: string;
   readonly label: string;
   readonly className: string;
@@ -82,6 +84,7 @@ export function ListboxOptions(props: ListboxOptionsProps) {
   return (
     <OptionList
       id={id}
+      virtualScroll={props.virtualScroll}
       tag="div"
       rowElement="button"
       label={props.label}

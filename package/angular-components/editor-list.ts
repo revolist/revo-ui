@@ -33,6 +33,10 @@ export class EditorList extends AngularComponentAdapter<never> {
   @NgInput() declare 'spacing'?: AngularInput<'EditorList', 'spacing'>;
   @NgInput() declare 'value'?: AngularInput<'EditorList', 'value'>;
   @NgInput() declare 'variant'?: AngularInput<'EditorList', 'variant'>;
+  @NgInput() declare 'virtualScroll'?: AngularInput<
+    'EditorList',
+    'virtualScroll'
+  >;
   @Output() get selectEvent() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'EditorList', 'onSelect'>>

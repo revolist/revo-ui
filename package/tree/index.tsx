@@ -5,11 +5,17 @@ import type { ClassPreset } from '../presets/types';
 import { SvgIcon, chevronDownIcon } from '../icons';
 import { optionIndexForKey } from '../option-list/navigation';
 import { OptionList } from '../option-list/option-list';
+import type { VirtualScroll } from '../option-list/virtual-geometry';
 import { activeRowIndex, type ListRow } from '../option-list/rows';
 import { createTypeahead } from '../option-list/typeahead';
 import { createControlId } from '../core/control-id';
 
 /** One uniquely identified node in a tree. Children are provided by the host. */
+export type {
+  VirtualScroll,
+  VirtualScrollOptions,
+} from '../option-list/virtual-geometry';
+
 export interface TreeNode {
   id: string;
   label: string;
@@ -38,6 +44,12 @@ export interface TreeProps {
   preset?: ClassPreset;
   /** Additional root class names. */
   className?: string;
+  /**
+   * Long lists render only the rows in view. `false` renders every row;
+   * `{ minRows, overscan }` sets where windowing starts (100 rows by
+   * default) and how many extra rows render beyond the view (6).
+   */
+  virtualScroll?: VirtualScroll;
 }
 
 interface TreeRowData {
@@ -95,6 +107,7 @@ export function Tree({
   onExpandedChange,
   preset,
   className = '',
+  virtualScroll,
 }: TreeProps) {
   const [id] = useState(() => createControlId('rv-tree'));
   const [localValue, setLocalValue] = useState(defaultValue);
@@ -165,6 +178,7 @@ export function Tree({
   return (
     <OptionList
       id={id}
+      virtualScroll={virtualScroll}
       role="tree"
       tag="div"
       label={label}

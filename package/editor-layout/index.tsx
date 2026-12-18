@@ -6,6 +6,11 @@ import { useSelectionListTooltips } from '../core/selection-list-tooltips';
 import { useCallback } from 'preact/hooks';
 import { useListboxChildren } from './listbox-children';
 import { ListboxOptions, type ListboxItem } from './listbox-options';
+import type { VirtualScroll } from '../option-list/virtual-geometry';
+export type {
+  VirtualScroll,
+  VirtualScrollOptions,
+} from '../option-list/virtual-geometry';
 
 export type { ListboxItem } from './listbox-options';
 
@@ -61,6 +66,12 @@ export interface EditorListProps extends Omit<ShellProps, 'children'> {
   readonly value?: string;
   /** Focus the list when a surrounding popup opens. */
   readonly autoFocus?: boolean;
+  /**
+   * With `options`, long lists render only the rows in view. `false` renders every row;
+   * `{ minRows, overscan }` sets where windowing starts (100 rows by
+   * default) and how many extra rows render beyond the view (6).
+   */
+  readonly virtualScroll?: VirtualScroll;
   readonly children?: ComponentChildren;
 }
 
@@ -97,6 +108,7 @@ export function EditorList({
   options,
   value,
   autoFocus,
+  virtualScroll,
 }: EditorListProps) {
   const tooltipRef = useSelectionListTooltips();
   const composed = useListboxChildren(onSelect);
@@ -114,6 +126,7 @@ export function EditorList({
     return (
       <ListboxOptions
         options={options}
+        virtualScroll={virtualScroll}
         value={value}
         label={label}
         className={classes}

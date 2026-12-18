@@ -31,7 +31,11 @@ type PickerProps<
   Resource extends ResourcePickerItem<Id>,
 > = Pick<
   SharedResourcePickerProps<Id, Resource>,
-  'classNames' | 'readOnly' | 'resourceDataAttribute' | 'getAvatarColor'
+  | 'classNames'
+  | 'readOnly'
+  | 'resourceDataAttribute'
+  | 'getAvatarColor'
+  | 'virtualScroll'
 >;
 
 export interface ResourcePickerListProps<
@@ -131,6 +135,7 @@ export function ResourcePickerList<
         classNames?.list,
       )}
       listRef={props.listRef}
+      virtualScroll={props.virtualScroll}
       rows={props.rows.map(toListRow)}
       activeIndex={props.activeIndex}
       multiple={props.multiple}

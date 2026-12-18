@@ -16,19 +16,20 @@ Angular/Svelte: pass `component="CommandPalette"` to the framework's `UiComponen
 
 The table lists library-declared props. Standard inherited HTML attributes are omitted to keep the reference focused. Callback and generic types follow the installed package declarations.
 
-| Prop          | Type                        | Required | Description                                                                   |
-| ------------- | --------------------------- | -------- | ----------------------------------------------------------------------------- |
-| `open`        | `boolean \| undefined`      | No       | Whether the dialog is open.                                                   |
-| `label`       | `string`                    | Yes      | Localized dialog or inline palette title.                                     |
-| `searchLabel` | `string`                    | Yes      | Localized search label and placeholder.                                       |
-| `closeLabel`  | `string \| undefined`       | No       | Localized close action.                                                       |
-| `emptyLabel`  | `string`                    | Yes      | Localized empty-results message.                                              |
-| `commands`    | `readonly PaletteCommand[]` | Yes      | Commands in display order. Commands with the same group appear together.      |
-| `inline`      | `boolean \| undefined`      | No       | Show a persistent inline command list. Dialog props are ignored in this mode. |
-| `loop`        | `boolean \| undefined`      | No       | Wrap arrow navigation at the beginning and end of the results.                |
-| `onClose`     | `(() => void) \| undefined` | No       | Called when the dialog closes.                                                |
-| `onExecute`   | `(id: string) => void`      | Yes      | Called when an enabled command is activated.                                  |
-| `preset`      | `ClassPreset \| undefined`  | No       | Optional presentation preset.                                                 |
+| Prop            | Type                         | Required | Description                                                                                                                                                                                                                      |
+| --------------- | ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`          | `boolean \| undefined`       | No       | Whether the dialog is open.                                                                                                                                                                                                      |
+| `label`         | `string`                     | Yes      | Localized dialog or inline palette title.                                                                                                                                                                                        |
+| `searchLabel`   | `string`                     | Yes      | Localized search label and placeholder.                                                                                                                                                                                          |
+| `closeLabel`    | `string \| undefined`        | No       | Localized close action.                                                                                                                                                                                                          |
+| `emptyLabel`    | `string`                     | Yes      | Localized empty-results message.                                                                                                                                                                                                 |
+| `commands`      | `readonly PaletteCommand[]`  | Yes      | Commands in display order. Commands with the same group appear together.                                                                                                                                                         |
+| `inline`        | `boolean \| undefined`       | No       | Show a persistent inline command list. Dialog props are ignored in this mode.                                                                                                                                                    |
+| `loop`          | `boolean \| undefined`       | No       | Wrap arrow navigation at the beginning and end of the results.                                                                                                                                                                   |
+| `onClose`       | `(() => void) \| undefined`  | No       | Called when the dialog closes.                                                                                                                                                                                                   |
+| `onExecute`     | `(id: string) => void`       | Yes      | Called when an enabled command is activated.                                                                                                                                                                                     |
+| `preset`        | `ClassPreset \| undefined`   | No       | Optional presentation preset.                                                                                                                                                                                                    |
+| `virtualScroll` | `VirtualScroll \| undefined` | No       | Long lists without groups render only the rows in view. &#96;false&#96; renders every row; &#96;{ minRows, overscan }&#96; sets where windowing starts (100 rows by default) and how many extra rows render beyond the view (6). |
 
 ## Framework slots
 

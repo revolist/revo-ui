@@ -43,10 +43,9 @@ export async function chooseOption(
   await expect(control).toHaveAttribute('aria-controls', /.+/);
   const listId = await control.getAttribute('aria-controls');
   if (!listId) throw new Error('Dropdown did not expose its listbox');
-  const option = control
-    .page()
-    .locator(`[id="${listId}"]`)
-    .getByRole('option', { name: label, exact: true });
+  const list = control.page().locator(`[id="${listId}"]`);
+  const option = list.getByRole('option', { name: label, exact: true });
+  await scrollUntilRendered(list, label);
   const selected = await option.getAttribute('aria-selected');
   if (
     (await control.getAttribute('aria-label')) === 'Component' &&
@@ -57,7 +56,10 @@ export async function chooseOption(
     );
     if (Array.isArray(values) && values.length > 1) {
       await option.click();
+      // Clicking scrolls the row into view, which can move others away.
+      await scrollUntilRendered(list, label);
       await expect(option).toHaveAttribute('aria-selected', 'false');
+      await scrollUntilRendered(list, label);
       await option.click();
     }
   } else {
@@ -65,4 +67,38 @@ export async function chooseOption(
   }
   if ((await control.getAttribute('aria-expanded')) === 'true')
     await control.press('Escape');
+}
+
+/**
+ * Long lists render only the rows in view, so scroll the list, a page at a
+ * time, until the option exists, as a user would. The search runs in the
+ * page, one frame per page, so a long catalog stays quick.
+ */
+async function scrollUntilRendered(list: Locator, label: string) {
+  await list.evaluate(async (element, name) => {
+    const rendered = () =>
+      Array.from(element.querySelectorAll('[role="option"]')).some(
+        (option) =>
+          (
+            option.getAttribute('aria-label') ??
+            option.textContent ??
+            ''
+          ).trim() === name,
+      );
+    if (rendered()) {
+      return;
+    }
+    element.scrollTop = 0;
+    for (let page = 0; page < 500 && !rendered(); page++) {
+      await new Promise(requestAnimationFrame);
+      if (rendered()) {
+        return;
+      }
+      const before = element.scrollTop;
+      element.scrollTop += Math.max(element.clientHeight - 20, 20);
+      if (element.scrollTop === before) {
+        return;
+      }
+    }
+  }, label);
 }

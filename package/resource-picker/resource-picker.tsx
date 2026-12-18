@@ -63,6 +63,7 @@ export function SharedResourcePicker<
   resourceDataAttribute,
   isResourceDisabled,
   getAvatarColor,
+  virtualScroll,
 }: SharedResourcePickerProps<Id, Resource>) {
   const disabled = disabledProp ?? preset?.props?.disabled ?? false;
   const readOnly = readOnlyProp ?? preset?.props?.readOnly ?? false;
@@ -334,6 +335,7 @@ export function SharedResourcePicker<
             classNames={classNames}
             resourceDataAttribute={resourceDataAttribute}
             getAvatarColor={getAvatarColor}
+            virtualScroll={virtualScroll}
             onSelect={toggleRow}
             onActiveChange={setFocusedIndex}
           />

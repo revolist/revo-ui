@@ -13,6 +13,7 @@ import {
 } from '../option-list/navigation';
 import { isCharacterKey } from '../option-list/typeahead';
 import { OptionList } from '../option-list/option-list';
+import type { VirtualScroll } from '../option-list/virtual-geometry';
 import { useDropdownService } from './dropdown.service';
 import { ButtonControl as Button } from '../native-control';
 import { SearchInput } from '../search-input';
@@ -77,6 +78,7 @@ type DropdownContentProps<T = any> = {
   listboxLabel?: string;
   loading?: boolean;
   createOption?: DropdownOption<T>;
+  virtualScroll?: VirtualScroll;
 };
 // DropdownPopupContent component that includes the service
 export function DropdownPopupContent<T = any>({
@@ -344,6 +346,7 @@ export function DropdownPopupContent<T = any>({
         theme={theme}
         optionIdPrefix={listboxId}
         listboxLabel={config.ariaLabel ?? config.searchAriaLabel ?? 'Options'}
+        virtualScroll={config.virtualScroll}
         loading={remote?.loading}
       />
       <DropdownRemoteMore remote={remoteControls} />
@@ -367,6 +370,7 @@ export function DropdownContent<T = any>({
   listboxLabel,
   loading,
   createOption,
+  virtualScroll,
 }: DropdownContentProps<T>) {
   // Check if an option is selected
   const isOptionSelected = useCallback(
@@ -406,6 +410,7 @@ export function DropdownContent<T = any>({
         id={optionIdPrefix}
         label={listboxLabel}
         className="dropdown-options"
+        virtualScroll={virtualScroll}
         listRef={dropdownListRef}
         rows={filteredOptions.map((option, index) => ({
           key: `${option.label}-${index}`,

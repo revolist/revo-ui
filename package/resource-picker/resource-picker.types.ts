@@ -1,3 +1,8 @@
+import type { VirtualScroll } from '../option-list/virtual-geometry';
+export type {
+  VirtualScroll,
+  VirtualScrollOptions,
+} from '../option-list/virtual-geometry';
 import type { ClassPreset } from '../presets/types';
 type ResourceIdentityId = string | number;
 interface ResourceIdentity<Id extends ResourceIdentityId> {
@@ -68,6 +73,12 @@ export interface SharedResourcePickerProps<
   readonly readOnly?: boolean;
   /** Hide the local resource search when the host already supplies search. Defaults to true. */
   readonly showSearch?: boolean;
+  /**
+   * Long lists render only the rows in view. `false` renders every row;
+   * `{ minRows, overscan }` sets where windowing starts (100 rows by
+   * default) and how many extra rows render beyond the view (6).
+   */
+  readonly virtualScroll?: VirtualScroll;
   /** Keeps the full list visible or presents it as a compact combobox. */
   readonly presentation?: 'inline' | 'dropdown';
   /** Allows more than one selected resource. Defaults to true. */

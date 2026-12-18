@@ -185,6 +185,10 @@ test('keyboard bounds, result growth and native option scrolling remain stable',
     expect(sample.height).toBeCloseTo(baseline!.height, 0);
     expect(sample.scroll).toBe(700);
   }
+  // Long lists render only the rows in view, so scroll to the last one.
+  await page
+    .locator('.dropdown-options')
+    .evaluate((list) => (list.scrollTop = list.scrollHeight));
   await page.getByRole('option', { name: 'Option 99', exact: true }).click();
   await expect(page.locator('output')).toHaveText('99');
 });
@@ -296,7 +300,11 @@ test('appending results preserves native list scroll under keyboard constraints'
         window as unknown as { appendDropdownOption: () => void }
       ).appendDropdownOption(),
     );
-    await expect(page.getByRole('option')).toHaveCount(count);
+    // Long lists render only the rows in view; each row knows the total.
+    await expect(page.getByRole('option').last()).toHaveAttribute(
+      'aria-setsize',
+      String(count),
+    );
     await page.evaluate(async () => {
       for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
     });

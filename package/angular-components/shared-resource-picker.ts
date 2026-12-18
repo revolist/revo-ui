@@ -83,6 +83,10 @@ export class SharedResourcePicker extends AngularComponentAdapter<
     'SharedResourcePicker',
     'unassigned'
   >;
+  @NgInput() declare 'virtualScroll'?: AngularInput<
+    'SharedResourcePicker',
+    'virtualScroll'
+  >;
   @Output() get selectedResourceIdsChange() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'SharedResourcePicker', 'onChange'>>
