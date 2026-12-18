@@ -24,14 +24,18 @@ test.beforeAll(async () => {
     const options = ${JSON.stringify([
       { value: 'long', label: long },
       { value: 'short', label: 'Name' },
+      ...['Ann', 'Bob', 'Cid', 'Dee', 'Eve', 'Fay'].map((name) => ({
+        value: name,
+        label: name,
+      })),
     ])};
-    window.mountDropdown = (value, overflowTooltip) =>
+    window.mountDropdown = (value, overflowTooltip, config = {}) =>
       render(
         h(Dropdown, {
           source: options,
           value,
           className: 'rv-select',
-          config: { ariaLabel: 'Field', overflowTooltip },
+          config: { ariaLabel: 'Field', overflowTooltip, ...config },
         }),
         document.getElementById('field'),
       );
@@ -50,20 +54,29 @@ test.beforeAll(async () => {
   script = result.outputFiles[0].text;
 });
 
-async function mount(page: Page, value: string, overflowTooltip: boolean) {
+async function mount(
+  page: Page,
+  value: string | string[],
+  overflowTooltip: boolean,
+  config: Record<string, unknown> = {},
+) {
   await page.setContent(
-    '<style>body{margin:16px;font-family:system-ui,sans-serif}#field{width:180px;height:36px}</style><button id="before">Before</button><div id="field"></div>',
+    '<style>body{margin:16px;font-family:system-ui,sans-serif}#field{width:180px;height:36px}</style><button id="before">Before</button><div id="field"></div><p id="hint">Pick a field</p>',
   );
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: script });
   await page.evaluate(
-    ([value, overflow]) =>
+    ([value, overflow, options]) =>
       (
         window as unknown as {
-          mountDropdown: (value: string, overflow: boolean) => void;
+          mountDropdown: (
+            value: string | string[],
+            overflow: boolean,
+            config: Record<string, unknown>,
+          ) => void;
         }
-      ).mountDropdown(value, overflow),
-    [value, overflowTooltip] as const,
+      ).mountDropdown(value, overflow, options),
+    [value, overflowTooltip, config] as const,
   );
   return page.getByRole('combobox', { name: 'Field' });
 }
@@ -125,4 +138,43 @@ test('a cut-off label shows no tooltip while the option is off', async ({
   await page.waitForTimeout(900);
   await expect(page.getByRole('tooltip')).toHaveCount(0);
   await expect(trigger).not.toHaveAttribute('aria-describedby');
+});
+
+test('an editable field that has focus is described by the tooltip', async ({
+  page,
+}) => {
+  const field = await mount(page, 'long', true, {
+    autocomplete: true,
+    ariaDescribedBy: 'hint',
+  });
+  await page.locator('#before').focus();
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toHaveText(long);
+  // The host's description stays; the tooltip's is added beside it.
+  const id = (await tooltip.getAttribute('id'))!;
+  await expect(field).toHaveAttribute('aria-describedby', `hint ${id}`);
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await expect(field).toHaveAttribute('aria-describedby', 'hint');
+});
+
+test('tags that scroll sideways without an ellipsis show no tooltip', async ({
+  page,
+}) => {
+  const trigger = await mount(
+    page,
+    ['Ann', 'Bob', 'Cid', 'Dee', 'Eve', 'Fay'],
+    true,
+    { multiSelect: true },
+  );
+  const tags = page.locator('.selected-values');
+  expect(
+    await tags.evaluate((element) => element.scrollWidth > element.clientWidth),
+  ).toBe(true);
+  await trigger.focus();
+  await trigger.hover();
+  await page.waitForTimeout(900);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
 });

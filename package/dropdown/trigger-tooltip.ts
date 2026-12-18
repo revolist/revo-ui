@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { TooltipController } from '../core/popover-controller';
+import { bindAriaDescription } from '../core/aria-description';
 import { clippedText } from '../core/clipped-text';
 
 export interface TriggerTooltipOptions {
@@ -16,7 +17,9 @@ function clippedLabel(trigger: HTMLElement) {
   const input = trigger.querySelector('input');
   const typed =
     input?.value && input.scrollWidth > input.clientWidth ? input.value : '';
-  return [clippedText(trigger), typed].filter(Boolean).join('\n');
+  return [clippedText(trigger, { ellipsis: true }), typed]
+    .filter(Boolean)
+    .join('\n');
 }
 
 /**
@@ -47,12 +50,26 @@ export function useTriggerTooltip<T extends HTMLElement>({
     };
     const controller = new TooltipController();
     tooltip.current = controller;
+    // An editable trigger keeps focus in its field, so the field must name the
+    // tooltip too; the wrapper still places it and detects hover.
+    const field = trigger.querySelector<HTMLElement>('input[role="combobox"]');
+    let undescribe: (() => void) | undefined;
+    const describe = (next: boolean) => {
+      undescribe?.();
+      undescribe = undefined;
+      const id = controller.element?.id;
+      if (next && field && id) {
+        undescribe = bindAriaDescription(field, id);
+      }
+    };
     const release = controller.bind(trigger, hint ?? '', {
       renderContent: text,
       onBeforeOpenChange: (next) => !next || !!text(),
+      onOpenChange: describe,
     });
     return () => {
       tooltip.current = undefined;
+      describe(false);
       release();
     };
   }, [hint, overflow]);
