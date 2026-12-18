@@ -20,7 +20,7 @@ export const MultiselectCount = ({
 export const MultiselectValue = ({
   options,
   removeOption,
-  className,
+  className = '',
   renderValue,
   disabled,
   removeLabel,
