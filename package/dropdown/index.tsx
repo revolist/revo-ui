@@ -34,7 +34,7 @@ export type { DropdownPopupProps } from './popup';
  */
 const SingleSelectValue = ({
   options,
-  className,
+  className = '',
   renderValue,
 }: {
   options: DropdownOption[];
@@ -57,7 +57,7 @@ const SingleSelectValue = ({
  * @param className - The class name to apply to the component
  * @returns The arrow component
  */
-const Arrow = ({ className }: { className?: string }) => (
+const Arrow = ({ className = '' }: { className?: string }) => (
   <span
     className={`dropdown-arrow ${className}`}
     aria-hidden="true"
@@ -73,7 +73,7 @@ const Arrow = ({ className }: { className?: string }) => (
  */
 const PlaceholderValue = ({
   placeholder,
-  className,
+  className = '',
 }: {
   placeholder: string;
   className?: string;
