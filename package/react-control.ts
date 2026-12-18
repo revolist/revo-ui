@@ -20,7 +20,5 @@ function control<K extends ControlTag>(tag: K) {
 
 export const ButtonControl = control('button');
 export const Input = control('input');
-/** @deprecated Prefer Dropdown from @revolist/ui/react for new controls. */
-export const Select = control('select');
 export const TextArea = control('textarea');
 export const Summary = control('summary');

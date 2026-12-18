@@ -1,5 +1,6 @@
 /** @jsxImportSource preact */
 import { h } from 'preact';
+import { focusBesideRemoved } from '../core/focusable';
 import { RemoveButton } from '../buttons/remove-button';
 import type { DropdownOption, DropdownProps } from './dropdown.types';
 
@@ -34,8 +35,8 @@ export const MultiselectValue = ({
 }) => {
   return (
     <div className={`selected-values ${className}`}>
-      {options.map((option, index) => (
-        <span key={index} className="selected-tag">
+      {options.map((option) => (
+        <span key={JSON.stringify(option.value)} className="selected-tag">
           <span className="selected-tag-label">
             {renderValue ? renderValue(h, option) : option.label}
           </span>
@@ -44,6 +45,11 @@ export const MultiselectValue = ({
               compact
               onClick={(e) => {
                 e.stopPropagation();
+                const button = e.currentTarget as HTMLElement;
+                const field = button.closest<HTMLElement>('.dropdown-trigger');
+                if (field) {
+                  focusBesideRemoved(button, field);
+                }
                 removeOption(option);
               }}
               locale={{

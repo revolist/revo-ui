@@ -1,6 +1,7 @@
 /** @jsxImportSource preact */
 import { h } from 'preact';
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -11,7 +12,9 @@ import { ownsPopupTarget } from '../core/popup-ownership';
 import { useTitleTooltip } from '../core/title-tooltip';
 import { useSelectionListTooltips } from '../core/selection-list-tooltips';
 import { chevronDownIcon } from '../icons';
+import { closesOptionList, isComposing } from '../option-list/navigation';
 import { DropdownPopup } from './popup';
+import { nextPopupControl } from './popup-controls';
 import {
   DropdownContent,
   DropdownRemoteMore,
@@ -188,6 +191,70 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
     document.addEventListener('pointerdown', outside, capture);
     return () => document.removeEventListener('pointerdown', outside, capture);
   }, [open, config.closeOnClickOutside, props.beforeOutsideClose]);
+  const focusInput = () => input.current?.focus({ preventScroll: true });
+  const popupRoot = useRef<HTMLDivElement | null>(null);
+  const popupRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      popupRoot.current = element;
+      tooltips(element);
+    },
+    [tooltips],
+  );
+
+  const handleTab = (event: KeyboardEvent) => {
+    const popup = popupRoot.current;
+    const target = event.target as Element;
+    const inPopup = !!popup?.contains(target);
+    // "Retry" and "Load more" are reachable before Tab leaves the field.
+    const control =
+      popup && (inPopup || !event.shiftKey)
+        ? nextPopupControl(popup, inPopup ? target : popup, event.shiftKey)
+        : undefined;
+    if (control || (inPopup && event.shiftKey)) {
+      event.preventDefault();
+      (control ?? input.current)?.focus();
+      return;
+    }
+    focusInput();
+    close(true);
+  };
+
+  const handleInputKeyDown = (event: KeyboardEvent) => {
+    if (disabled) {
+      return;
+    }
+    event.stopPropagation();
+    if (isComposing(event)) {
+      return;
+    }
+    const arrow = ['ArrowDown', 'ArrowUp'].includes(event.key);
+    if (event.key === 'Tab') {
+      handleTab(event);
+    } else if (event.key === 'Escape' || (open && closesOptionList(event))) {
+      if (open) {
+        event.preventDefault();
+      }
+      close();
+    } else if (!open && arrow) {
+      event.preventDefault();
+      openInput();
+    } else if (open && event.key !== ' ') {
+      service.handleKeyDown(event);
+    }
+  };
+
+  /** Retry and Load more disappear once used, so focus returns to the field. */
+  const remoteControls = props.dataSource && {
+    ...remote,
+    retry: () => {
+      focusInput();
+      remote.retry();
+    },
+    loadMore: () => {
+      focusInput();
+      remote.loadMore();
+    },
+  };
   const portalTarget =
     config.portalTarget ??
     (config.topLayer
@@ -257,24 +324,7 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
             if (!openRef.current) openInput(event.currentTarget.value);
             else service.handleSearchChange(event);
           }}
-          onKeyDown={(event) => {
-            if (disabled) return;
-            event.stopPropagation();
-            if (event.isComposing || event.keyCode === 229) return;
-            if (event.key === 'Escape') {
-              if (open) event.preventDefault();
-              close();
-            } else if (event.key === 'Tab') close(true);
-            else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-              event.preventDefault();
-              if (!open) openInput();
-              else {
-                revealActive.current = true;
-                service.handleKeyDown(event);
-              }
-            } else if (open && event.key === 'Enter')
-              service.handleKeyDown(event);
-          }}
+          onKeyDown={handleInputKeyDown}
           onBlur={(event) => {
             if (config.closeOnClickOutside === false) return;
             const popup =
@@ -313,17 +363,19 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
         >
           <div
             className="dropdown-listbox"
-            ref={tooltips}
+            ref={popupRef}
             onMouseDown={(event) => {
               if ((event.target as Element).closest('[role="option"]'))
                 event.preventDefault();
             }}
             onKeyDown={(event) => {
               event.stopPropagation();
-              if (event.key === 'Escape') {
+              if (event.key === 'Tab') {
+                handleTab(event);
+              } else if (event.key === 'Escape') {
                 event.preventDefault();
+                focusInput();
                 close();
-                input.current?.focus({ preventScroll: true });
               }
             }}
             onScrollCapture={(event) => {
@@ -336,9 +388,7 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
                 remote.loadMore();
             }}
           >
-            <DropdownRemoteStatus
-              remote={props.dataSource ? remote : undefined}
-            />
+            <DropdownRemoteStatus remote={remoteControls} />
             <DropdownContent
               options={options}
               filteredOptions={service.filteredOptions}
@@ -358,13 +408,13 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
               dropdownListRef={list}
               theme={config.theme}
               optionIdPrefix={listboxId}
-              listboxLabel={config.ariaLabel ?? config.searchAriaLabel}
+              listboxLabel={
+                config.ariaLabel ?? config.searchAriaLabel ?? 'Options'
+              }
               loading={props.dataSource ? remote.loading : undefined}
               createOption={service.createOption}
             />
-            <DropdownRemoteMore
-              remote={props.dataSource ? remote : undefined}
-            />
+            <DropdownRemoteMore remote={remoteControls} />
           </div>
         </DropdownPopup>
       )}

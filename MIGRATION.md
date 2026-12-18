@@ -29,6 +29,16 @@ The same names apply to the Angular/Svelte `UiComponent` component selector. Loc
 
 Import `Legend` from `@revolist/ui/legend` or the framework entry, rather than `@revolist/ui/filter-controls`. Use `ControlTooltip` instead of the unused `TooltipSurface` export. Render `DialogActionFooter` or `ActionFooterView` directly instead of calling the removed `renderDialogActionFooter(h, props)` signature.
 
+## React native `Select` (breaking)
+
+`@revolist/ui/react-control` no longer exports `Select`, a wrapper around the native `<select>`. Use `Dropdown` from `@revolist/ui/react`, which the other frameworks also have. A plain `<select>` still takes the shared presentation through `applyControlPresentation(root)`.
+
+## Dropdown keyboard and resource picker rows
+
+Tab now closes an open dropdown and moves to the next control. Set `config.nativeTabNavigation: false` to keep Tab inside the popup. Dropdowns with `closeOnTab` or `autoOpen`, such as grid editors, behave as before.
+
+Rows of the resource picker's dropdown are `<li role="option">` elements. The checkbox in a row only shows its state, so select a row by clicking the row. The inline presentation still uses labels with native checkboxes.
+
 ## Styling
 
 `TimeGrid` and `BrushRange` no longer accept `legacyClassPrefix`. Use `rv-time-grid__*` and `brush-range__*` respectively. Slider endpoints use the shared `fromSlider` and `toSlider` classes. Product-owned filter headers, summaries and action controls retain their product-owned names.

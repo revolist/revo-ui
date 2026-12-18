@@ -1,0 +1,46 @@
+// A row highlight or selection color alone has too little contrast to show
+// keyboard focus, so every list draws the same ring (WCAG 2.4.7, 1.4.11).
+@mixin focus-ring {
+  outline: 2px solid var(--rv-ui-accent-text);
+  outline-offset: -2px;
+}
+
+// One row presentation for option lists. States come from the ARIA attributes
+// every option has. Hosts add their own layout and may override the colors.
+@mixin option-row(
+  $active-bg: var(--rv-ui-surface-hover),
+  $selected-bg: var(--rv-ui-selected-bg),
+  $disabled-opacity: 0.5
+) {
+  box-sizing: border-box;
+  min-width: 0;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+  transition:
+    background-color var(--rv-ui-motion-fast, 120ms)
+      var(--rv-ui-motion-ease, ease-out),
+    color var(--rv-ui-motion-fast, 120ms) var(--rv-ui-motion-ease, ease-out),
+    opacity var(--rv-ui-motion-fast, 120ms) var(--rv-ui-motion-ease, ease-out);
+
+  &:hover,
+  &.focused {
+    background-color: $active-bg;
+  }
+
+  &[aria-selected='true'] {
+    background-color: $selected-bg;
+    color: var(--rv-ui-selected-fg);
+  }
+
+  &:is([aria-disabled='true'], :disabled) {
+    opacity: $disabled-opacity;
+    cursor: not-allowed;
+  }
+
+  // The class marks a highlight that the keyboard moves while focus stays in
+  // a field; :focus-visible covers options that take focus themselves.
+  &:is(.focus-visible, :focus-visible) {
+    @include focus-ring;
+  }
+}

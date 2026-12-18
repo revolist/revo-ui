@@ -49,3 +49,31 @@ it('expands, navigates and selects nested nodes with the keyboard', () => {
   );
   expect(document.activeElement?.textContent).toContain('Folder');
 });
+
+it('selects with Space right after typing a name', () => {
+  const change = vi.fn();
+  act(() =>
+    render(
+      <Tree
+        label="Folders"
+        nodes={[
+          { id: 'a', label: 'Alpha' },
+          { id: 'b', label: 'Beta' },
+        ]}
+        onValueChange={change}
+      />,
+      host,
+    ),
+  );
+  const press = (key: string) =>
+    act(() =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true }),
+      ),
+    );
+  act(() => host.querySelector<HTMLElement>('[role=treeitem]')!.focus());
+  press('b');
+  expect(document.activeElement?.textContent).toContain('Beta');
+  press(' ');
+  expect(change).toHaveBeenCalledWith('b');
+});

@@ -103,6 +103,10 @@ export function Cascader({
               event.stopPropagation();
               setOpen(false);
               trigger.current?.focus();
+            } else if (event.key === 'Tab') {
+              // Leaving it open would cover the control that Tab reaches.
+              setOpen(false);
+              trigger.current?.focus();
             }
           }}
         >

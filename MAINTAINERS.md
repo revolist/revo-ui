@@ -140,19 +140,14 @@ Import `@revolist/ui/styles.css` once for compiled standard styles. The public b
 
 ```ts
 import { createControl, applyControlPresentation } from '@revolist/ui';
-import {
-  ButtonControl,
-  Input,
-  Select,
-  TextArea,
-} from '@revolist/ui/react-control';
+import { ButtonControl, Input, TextArea } from '@revolist/ui/react-control';
 import { vRvControl } from '@revolist/ui/vue-control'; // <button v-rv-control>
 import { UiControlDirective } from '@revolist/ui/angular-control'; // standalone imports; <button rvControl>
 import { rvControl } from '@revolist/ui/svelte-control'; // <button use:rvControl>
 import '@revolist/ui/styles.css';
 ```
 
-Each adapter preserves native elements, events, values and form bindings. React controls forward native refs. Vue and Angular directives and the Svelte action retain native refs and bindings. `applyControlPresentation(root)` handles existing static toolbar HTML; call it after replacing that HTML or changing a control type.
+Each adapter preserves native elements, events, values and form bindings. React controls forward native refs. For a select, use `Dropdown` from `@revolist/ui/react`. Vue and Angular directives and the Svelte action retain native refs and bindings. `applyControlPresentation(root)` handles existing static toolbar HTML; call it after replacing that HTML or changing a control type.
 
 ## Build and release preparation
 

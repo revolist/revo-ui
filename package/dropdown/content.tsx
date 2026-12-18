@@ -5,9 +5,18 @@ import { Fragment, h, type ComponentChildren, type RefObject } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'preact/compat';
 import type { DropdownConfig, DropdownOption } from './dropdown.types';
 import { useSelectionListTooltips } from '../core/selection-list-tooltips';
+import {
+  closesOptionList,
+  isComposing,
+  isTextFieldKey,
+  revealOption,
+} from '../option-list/navigation';
+import { isCharacterKey } from '../option-list/typeahead';
+import { OptionList } from '../option-list/option-list';
 import { useDropdownService } from './dropdown.service';
 import { ButtonControl as Button } from '../native-control';
 import { SearchInput } from '../search-input';
+import { nextPopupControl } from './popup-controls';
 import type { RemoteDropdownState, DropdownRemoteText } from './remote';
 
 export type DropdownRemoteControls<T> = RemoteDropdownState<T> & {
@@ -44,19 +53,7 @@ export function DropdownRemoteMore<T>({
     </Button>
   ) : null;
 }
-export function revealDropdownOption(
-  list: HTMLUListElement | null,
-  id: string | undefined,
-) {
-  if (!list || !id) return;
-  const option = list.ownerDocument.getElementById(id);
-  if (!option) return;
-  const bounds = list.getBoundingClientRect();
-  const { top, bottom } = option.getBoundingClientRect();
-  if (top < bounds.top || bottom - top > bounds.height)
-    list.scrollTop += top - bounds.top;
-  else if (bottom > bounds.bottom) list.scrollTop += bottom - bounds.bottom;
-}
+export { revealOption as revealDropdownOption };
 
 // DropdownContent component - Contains the options, search, etc.
 type DropdownContentProps<T = any> = {
@@ -98,6 +95,7 @@ export function DropdownPopupContent<T = any>({
   renderOption,
   renderNoResults,
   onClose,
+  onDismiss = () => onClose(false),
   onTabNavigation,
   triggerKeyHandler,
   theme,
@@ -121,6 +119,8 @@ export function DropdownPopupContent<T = any>({
   ) => ComponentChildren;
   renderNoResults?: (h: any) => ComponentChildren;
   onClose: (focusNext?: boolean) => void;
+  /** Closes from the keyboard and returns focus to the trigger. */
+  onDismiss?: () => void;
   onTabNavigation?: () => void;
   /** Receives the popup keyboard handler while the trigger retains focus. */
   triggerKeyHandler?: { current: ((event: KeyboardEvent) => void) | null };
@@ -161,7 +161,7 @@ export function DropdownPopupContent<T = any>({
     const list = dropdownListRef.current;
     if (!revealActiveOption.current || !list || !activeOptionId) return;
     revealActiveOption.current = false;
-    revealDropdownOption(list, activeOptionId);
+    revealOption(list, activeOptionId);
   });
 
   const tooltipRef = useSelectionListTooltips();
@@ -173,20 +173,89 @@ export function DropdownPopupContent<T = any>({
     [tooltipRef],
   );
 
+  const focusField = () =>
+    (searchInputRef.current ?? dropdownListRef.current)?.focus({
+      preventScroll: true,
+    });
+
+  const handleTab = (event: KeyboardEvent) => {
+    const popup = listboxRef.current!;
+    const target = event.target as Element;
+    const field = searchInputRef.current ?? dropdownListRef.current!;
+    const from = popup.contains(target) ? target : field;
+    const control = nextPopupControl(popup, from, event.shiftKey);
+    if (!control && config.nativeTabNavigation && onTabNavigation) {
+      onTabNavigation();
+      return;
+    }
+    event.preventDefault();
+    if (control) {
+      control.focus();
+    } else if (config.closeOnTab) {
+      onClose(true);
+    }
+  };
+
+  /** Buttons beside the options keep their own keys. */
+  const isOtherControl = (target: Element) => {
+    const control = target.closest('button, a, input, select, textarea');
+    return (
+      !!control &&
+      control !== searchInputRef.current &&
+      !!listboxRef.current?.contains(control) &&
+      !dropdownListRef.current?.contains(control)
+    );
+  };
+
+  const handlePopupKeyDown = (event: KeyboardEvent) => {
+    // Open menus own their keys; the grid must not start another editor.
+    event.stopPropagation();
+    if (isComposing(event)) {
+      return;
+    }
+    if (event.key === 'Tab') {
+      handleTab(event);
+    } else if (closesOptionList(event)) {
+      event.preventDefault();
+      onDismiss();
+    } else if (
+      !isTextFieldKey(event) &&
+      !isOtherControl(event.target as Element)
+    ) {
+      handleKeyDown(event);
+    }
+  };
+
   useLayoutEffect(() => {
     if (!triggerKeyHandler) return;
     const handle = (event: KeyboardEvent) => {
-      revealActiveOption.current =
-        event.key === 'ArrowDown' || event.key === 'ArrowUp';
-      dropdownListRef.current?.focus({ preventScroll: true });
-      handleKeyDown(event);
+      focusField();
+      // The browser types this character into the search field just focused.
+      if (search && event.key !== ' ' && isCharacterKey(event)) {
+        event.stopPropagation();
+        return;
+      }
+      handlePopupKeyDown(event);
     };
     triggerKeyHandler.current = handle;
     return () => {
       if (triggerKeyHandler.current === handle)
         triggerKeyHandler.current = null;
     };
-  }, [handleKeyDown, triggerKeyHandler]);
+  });
+
+  /** Retry and Load more disappear once used, so focus returns to the field. */
+  const remoteControls = remote && {
+    ...remote,
+    retry: () => {
+      focusField();
+      remote.retry();
+    },
+    loadMore: () => {
+      focusField();
+      remote.loadMore();
+    },
+  };
 
   // Move focus as early as possible and retry after top-layer positioning.
   useLayoutEffect(() => {
@@ -195,12 +264,14 @@ export function DropdownPopupContent<T = any>({
     }
 
     const focusDropdown = () => {
-      if (search && searchInputRef.current) {
-        searchInputRef.current.focus({ preventScroll: true });
+      const popup = listboxRef.current;
+      const field = search ? searchInputRef.current : dropdownListRef.current;
+      const focused = popup?.ownerDocument.activeElement;
+      // A quick Tab may already have moved on to Retry or Load more.
+      if (focused && focused !== field && popup?.contains(focused)) {
         return;
       }
-
-      dropdownListRef.current?.focus({ preventScroll: true });
+      (field ?? dropdownListRef.current)?.focus({ preventScroll: true });
     };
 
     const ownerWindow =
@@ -235,29 +306,7 @@ export function DropdownPopupContent<T = any>({
           remote.loadMore();
       }}
       onKeyUp={(event) => event.stopPropagation()}
-      onKeyDown={(e) => {
-        // Open menus own their keys; the grid must not start another editor.
-        e.stopPropagation();
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          onClose(false);
-        } else if (e.key === 'Tab') {
-          if (config.nativeTabNavigation && onTabNavigation) {
-            onTabNavigation();
-            return;
-          }
-          e.preventDefault();
-          e.stopPropagation();
-          if (config.closeOnTab) {
-            onClose(true);
-          }
-        } else if (!(e.key === ' ' && e.target === searchInputRef.current)) {
-          revealActiveOption.current =
-            e.key === 'ArrowDown' || e.key === 'ArrowUp';
-          handleKeyDown(e);
-        }
-      }}
+      onKeyDown={handlePopupKeyDown}
     >
       {search && (
         <div className="dropdown-search">
@@ -275,7 +324,7 @@ export function DropdownPopupContent<T = any>({
           />
         </div>
       )}
-      <DropdownRemoteStatus remote={remote} />
+      <DropdownRemoteStatus remote={remoteControls} />
       <DropdownContent
         options={options}
         filteredOptions={filteredOptions}
@@ -297,7 +346,7 @@ export function DropdownPopupContent<T = any>({
         listboxLabel={config.ariaLabel ?? config.searchAriaLabel ?? 'Options'}
         loading={remote?.loading}
       />
-      <DropdownRemoteMore remote={remote} />
+      <DropdownRemoteMore remote={remoteControls} />
     </div>
   );
 }
@@ -330,88 +379,66 @@ export function DropdownContent<T = any>({
     [selectedOptions],
   );
 
-  // Render option
-  const renderOptionItem = useCallback(
-    (option: DropdownOption<T>, index: number) => {
-      const isSelected = isOptionSelected(option);
-      const isFocused = focusedIndex === index;
-
-      return (
-        <li
-          key={`${option.label}-${index}`}
-          id={`${optionIdPrefix}-option-${index}`}
-          role="option"
-          data-create-option={option === createOption ? 'true' : undefined}
-          data-value={
-            typeof option.value === 'string' || typeof option.value === 'number'
-              ? String(option.value)
-              : undefined
-          }
-          aria-selected={isSelected}
-          aria-disabled={option.disabled}
-          tabIndex={-1}
-          className={`dropdown-option ${isSelected ? 'selected' : ''} ${isFocused ? 'focused' : ''} ${option.disabled ? 'disabled' : ''} ${theme ? `theme-${theme}` : ''}`}
-          onClick={() => onSelect(option)}
-          onMouseEnter={() => {
-            if (!option.disabled) onFocusChange(index);
-          }}
-        >
-          {option === createOption && (
-            <span aria-hidden="true" class="dropdown-create-marker">
-              +
-            </span>
-          )}
-          {renderOption ? (
-            renderOption(h, option, isSelected)
-          ) : (
-            <div className="option-content">
-              {multiSelect && option !== createOption && (
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  readOnly
-                  disabled={option.disabled}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{option.label}</span>
-            </div>
-          )}
-        </li>
-      );
-    },
-    [
-      focusedIndex,
-      createOption,
-      onSelect,
-      isOptionSelected,
-      multiSelect,
-      renderOption,
-      onFocusChange,
-      theme,
-    ],
-  );
+  const renderContent = (option: DropdownOption<T>, isSelected: boolean) =>
+    renderOption ? (
+      renderOption(h, option, isSelected)
+    ) : (
+      <div className="option-content">
+        {multiSelect && option !== createOption && (
+          <input
+            type="checkbox"
+            checked={isSelected}
+            readOnly
+            disabled={option.disabled}
+            // Only shows the state; the option itself is the control.
+            inert
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+        )}
+        <span>{option.label}</span>
+      </div>
+    );
 
   return (
     <>
-      <ul
-        ref={dropdownListRef}
-        className="dropdown-options"
-        role="listbox"
+      <OptionList
         id={optionIdPrefix}
-        aria-label={listboxLabel}
-        aria-multiselectable={multiSelect}
-        aria-activedescendant={
-          focusedIndex >= 0
-            ? `${optionIdPrefix}-option-${focusedIndex}`
-            : undefined
-        }
-        aria-busy={loading}
-        tabIndex={-1}
-      >
-        {filteredOptions.map(renderOptionItem)}
-      </ul>
+        label={listboxLabel}
+        className="dropdown-options"
+        listRef={dropdownListRef}
+        options={filteredOptions}
+        activeIndex={focusedIndex}
+        multiple={multiSelect}
+        busy={loading}
+        optionKey={(option, index) => `${option.label}-${index}`}
+        isSelected={isOptionSelected}
+        onSelect={onSelect}
+        onActiveChange={onFocusChange}
+        renderRow={(option, { selected }) => ({
+          className: theme
+            ? `dropdown-option theme-${theme}`
+            : 'dropdown-option',
+          attributes: {
+            'data-create-option': option === createOption ? 'true' : undefined,
+            'data-value':
+              typeof option.value === 'string' ||
+              typeof option.value === 'number'
+                ? String(option.value)
+                : undefined,
+          },
+          content: (
+            <>
+              {option === createOption && (
+                <span aria-hidden="true" class="dropdown-create-marker">
+                  +
+                </span>
+              )}
+              {renderContent(option, selected)}
+            </>
+          ),
+        })}
+      />
       {!filteredOptions.length && (
         <div className="no-results" role="status">
           {renderNoResults ? renderNoResults(h) : <span>No results found</span>}

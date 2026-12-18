@@ -8,6 +8,12 @@ import {
   useLayoutEffect,
   useRef,
 } from 'preact/hooks';
+import {
+  isComposing,
+  isTextFieldKey,
+  optionIndexForKey,
+} from '../option-list/navigation';
+import { createTypeahead } from '../option-list/typeahead';
 import type {
   DropdownConfig,
   DropdownOption,
@@ -113,6 +119,7 @@ export function useDropdownService<T = any>(
     () => getSelectedOptions(options, value, multiSelect),
   );
   const userNavigatedRef = useRef(false);
+  const [typeahead] = useState(() => createTypeahead());
 
   // Find selected options based on value
   useEffect(() => {
@@ -291,53 +298,32 @@ export function useDropdownService<T = any>(
   );
 
   // Handle keyboard navigation
-  const nextEnabledIndex = (start: number, direction: 1 | -1) => {
-    const count = filteredOptions.length;
-    const origin = start < 0 ? (direction === 1 ? -1 : count) : start;
-    for (let step = 1; step <= count; step++) {
-      const index = (((origin + direction * step) % count) + count) % count;
-      if (!filteredOptions[index].disabled) return index;
-    }
-    return -1;
-  };
-
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      switch (e.key) {
-        case 'Escape':
-          e.preventDefault();
-          e.stopPropagation();
-          break;
-
-        case 'ArrowDown':
-          e.preventDefault();
-          e.stopPropagation();
-          userNavigatedRef.current = true;
-          setFocusedIndex((prev) => nextEnabledIndex(prev, 1));
-          break;
-
-        case 'ArrowUp':
-          e.preventDefault();
-          e.stopPropagation();
-          userNavigatedRef.current = true;
-          setFocusedIndex((prev) => nextEnabledIndex(prev, -1));
-          break;
-
-        case 'Enter':
-        case ' ':
-          e.preventDefault();
-          e.stopPropagation();
-          const index = focusedIndexRef.current;
-          if (index >= 0 && index < filteredOptions.length) {
-            handleSelect(filteredOptions[index]);
-          }
-          break;
-
-        default:
-          break;
+      if (isComposing(e)) {
+        return;
       }
+      const current = focusedIndexRef.current;
+      const next = isTextFieldKey(e)
+        ? undefined
+        : (optionIndexForKey(e.key, filteredOptions, current) ??
+          typeahead(e, filteredOptions, current, (option) => option.label));
+
+      if (next !== undefined) {
+        userNavigatedRef.current = true;
+        setFocusedIndex(next);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const option = filteredOptions[current];
+        if (option) {
+          handleSelect(option);
+        }
+      } else if (e.key !== 'Escape') {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
     },
-    [filteredOptions, focusedIndex, handleSelect],
+    [filteredOptions, handleSelect],
   );
 
   const setSearchQuery = useCallback(

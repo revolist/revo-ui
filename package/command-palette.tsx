@@ -4,6 +4,12 @@ import type { ClassPreset } from './presets/types';
 import { Dialog } from './pickers';
 import { SearchInput } from './search-input';
 import { Button } from './controls';
+import { useKeyboardHighlight } from './option-list/keyboard-highlight.hook';
+import {
+  isComposing,
+  optionIndexForKey,
+  revealOption,
+} from './option-list/navigation';
 
 /** Host-owned action displayed in the palette. */
 export interface PaletteCommand {
@@ -50,6 +56,58 @@ export interface CommandPaletteProps {
   preset?: ClassPreset;
 }
 
+const CONTROL_KEYS: Record<string, string> = {
+  n: 'ArrowDown',
+  j: 'ArrowDown',
+  p: 'ArrowUp',
+  k: 'ArrowUp',
+};
+
+/** The navigation key an event stands for, including Control+N, J, P and K. */
+function navigationKey(event: KeyboardEvent): string {
+  const control = event.ctrlKey && !event.metaKey && !event.altKey;
+  return (control && CONTROL_KEYS[event.key]) || event.key;
+}
+
+/** The first enabled command of the group before or after the active one. */
+function commandInNextGroup(
+  groups: Iterable<readonly PaletteCommand[]>,
+  active: PaletteCommand,
+  direction: 1 | -1,
+): PaletteCommand | undefined {
+  const starts = [...groups]
+    .map((entries) => entries.find((command) => !command.disabled))
+    .filter((command): command is PaletteCommand => !!command);
+  const current = starts.findIndex((command) => command.group === active.group);
+  return starts[current + direction];
+}
+
+/** Commands that match the query, by group in the order they first appear. */
+function groupMatches(
+  commands: CommandPaletteProps['commands'],
+  query: string,
+): Map<string, PaletteCommand[]> {
+  const needle = query.trim().toLocaleLowerCase();
+  const groups = new Map<string, PaletteCommand[]>();
+  for (const command of commands) {
+    const terms = [
+      command.label,
+      command.description ?? '',
+      ...(command.keywords ?? []),
+    ];
+    if (terms.some((term) => term.toLocaleLowerCase().includes(needle))) {
+      const key = command.group ?? '';
+      const entries = groups.get(key);
+      if (entries) {
+        entries.push(command);
+      } else {
+        groups.set(key, [command]);
+      }
+    }
+  }
+  return groups;
+}
+
 /** Searchable commands for a modal or inline surface. The host executes commands. */
 export function CommandPalette({
   open = false,
@@ -67,7 +125,16 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [activeId, setActiveId] = useState<string>();
   const listId = useId();
-  const results = useRef<HTMLDivElement>(null);
+  const results = useRef<HTMLDivElement | null>(null);
+  // A dialog mounts the list after this component renders, so keep it in state.
+  const [resultsElement, setResultsElement] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const setResults = useCallback((element: HTMLDivElement | null) => {
+    results.current = element;
+    setResultsElement(element);
+  }, []);
+  const keyboard = useKeyboardHighlight(resultsElement);
   const focusFrame = useRef<number>();
   const focusSearch = useCallback((element: HTMLInputElement | null) => {
     if (focusFrame.current !== undefined)
@@ -85,21 +152,7 @@ export function CommandPalette({
     }
   }, [open, inline]);
 
-  const needle = query.trim().toLocaleLowerCase();
-  const groups = new Map<string, PaletteCommand[]>();
-  for (const command of commands) {
-    const terms = [
-      command.label,
-      command.description ?? '',
-      ...(command.keywords ?? []),
-    ];
-    if (!terms.some((term) => term.toLocaleLowerCase().includes(needle)))
-      continue;
-    const key = command.group ?? '';
-    const entries = groups.get(key);
-    if (entries) entries.push(command);
-    else groups.set(key, [command]);
-  }
+  const groups = groupMatches(commands, query);
   const matches = Array.from(groups.values()).flat();
   const enabled = matches.filter((command) => !command.disabled);
   const active =
@@ -109,13 +162,9 @@ export function CommandPalette({
 
   useEffect(() => {
     const list = results.current;
-    const option = selected && list?.ownerDocument.getElementById(selected);
-    if (
-      option &&
-      list?.contains(option) &&
-      list.ownerDocument.activeElement?.getAttribute('aria-controls') === listId
-    ) {
-      option.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const focused = list?.ownerDocument.activeElement;
+    if (focused?.getAttribute('aria-controls') === listId) {
+      revealOption(list, selected);
     }
   }, [selected, listId]);
 
@@ -123,6 +172,35 @@ export function CommandPalette({
     if (command.disabled) return;
     onExecute(command.id);
     if (!inline) onClose?.();
+  }
+
+  function handleKeyDown(event: KeyboardEvent) {
+    if (!active || isComposing(event)) {
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      execute(active);
+      return;
+    }
+    const key = navigationKey(event);
+    const current = matches.indexOf(active);
+    const index = optionIndexForKey(key, matches, current, loop);
+    if (index === undefined) {
+      return;
+    }
+    event.preventDefault();
+    const jumps = event.altKey && (key === 'ArrowDown' || key === 'ArrowUp');
+    const next = jumps
+      ? commandInNextGroup(
+          groups.values(),
+          active,
+          key === 'ArrowDown' ? 1 : -1,
+        )
+      : matches[index];
+    if (next) {
+      setActiveId(next.id);
+    }
   }
 
   function renderOptions(entries: PaletteCommand[]) {
@@ -136,6 +214,7 @@ export function CommandPalette({
         aria-selected={command === active}
         aria-disabled={command.disabled || undefined}
         variant="ghost"
+        className={keyboard && command === active ? 'focus-visible' : undefined}
         disabled={command.disabled}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => execute(command)}
@@ -170,43 +249,7 @@ export function CommandPalette({
         aria-expanded={matches.length > 0}
         aria-activedescendant={selected}
         inputRef={inline ? undefined : focusSearch}
-        onKeyDown={(event) => {
-          if (event.isComposing || !active) return;
-          const key = event.key;
-          const ctrl = event.ctrlKey && !event.metaKey && !event.altKey;
-          const forward =
-            key === 'ArrowDown' || (ctrl && (key === 'n' || key === 'j'));
-          const backward =
-            key === 'ArrowUp' || (ctrl && (key === 'p' || key === 'k'));
-          const index = enabled.indexOf(active);
-          let next: PaletteCommand | undefined;
-          if (key === 'Enter') {
-            event.preventDefault();
-            execute(active);
-            return;
-          }
-          if (key === 'Home') next = enabled[0];
-          else if (key === 'End') next = enabled.at(-1);
-          else if ((forward || backward) && event.altKey) {
-            const starts = [...groups.values()]
-              .map((entries) => entries.find((command) => !command.disabled))
-              .filter((command): command is PaletteCommand => !!command);
-            const groupIndex = starts.findIndex(
-              (command) => command.group === active.group,
-            );
-            next = starts[groupIndex + (forward ? 1 : -1)];
-          } else if (forward || backward) {
-            const target = index + (forward ? 1 : -1);
-            next =
-              enabled[
-                loop ? (target + enabled.length) % enabled.length : target
-              ];
-          } else {
-            return;
-          }
-          event.preventDefault();
-          if (next) setActiveId(next.id);
-        }}
+        onKeyDown={handleKeyDown}
         value={query}
         onValueChange={(value) => {
           setQuery(value);
@@ -217,9 +260,11 @@ export function CommandPalette({
         class="rv-command-list"
         data-part="results"
         id={listId}
-        ref={results}
+        ref={setResults}
         role="listbox"
         aria-label={label}
+        // The field scrolls the list; browsers would add a Tab stop here.
+        tabIndex={-1}
       >
         {[...groups].map(([group, entries]) =>
           group ? (

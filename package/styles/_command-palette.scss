@@ -1,3 +1,5 @@
+@use './option-row';
+
 .rv-command-palette {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -47,6 +49,7 @@
 }
 
 .rv-command-list [role='option'] {
+  @include option-row.option-row($active-bg: var(--rv-ui-btn-ghost-hover-bg));
   display: flex;
   justify-content: start;
   text-align: start;
@@ -54,11 +57,6 @@
   min-block-size: 38px;
   padding: 6px 10px;
   white-space: normal;
-}
-
-.rv-command-list [aria-selected='true'] {
-  background: var(--rv-ui-selected-bg);
-  color: var(--rv-ui-selected-fg);
 }
 
 .rv-command-copy {

@@ -228,7 +228,7 @@
 }
 .rv-combobox .dropdown-trigger:focus-visible,
 .rv-multi-select .dropdown-trigger:focus-visible {
-  outline: 2px solid var(--rv-ui-accent);
+  outline: 2px solid var(--rv-ui-accent-text);
   outline-offset: 1px;
 }
 .rv-single-slider:focus-visible {

@@ -1,4 +1,5 @@
 @use '../styles/motion';
+@use '../styles/option-row';
 
 .rv-resource-picker {
   display: grid;
@@ -47,14 +48,15 @@
 }
 
 .rv-resource-picker__option {
+  @include option-row.option-row(
+    $active-bg: var(--rv-ui-field-surface),
+    $disabled-opacity: var(--rv-resource-picker-disabled-opacity, 0.62)
+  );
   display: grid;
   grid-template-columns: 18px 30px minmax(0, 1fr);
-  align-items: center;
-  min-width: 0;
   padding: var(--rv-resource-picker-option-padding, 7px 8px);
   border-radius: calc(var(--rv-resource-picker-radius, 6px) - 1px);
   color: var(--rv-resource-picker-color, inherit);
-  cursor: pointer;
   gap: var(--rv-resource-picker-option-gap, 8px);
 }
 
@@ -63,14 +65,6 @@
 .rv-resource-picker__option--readonly {
   grid-template-columns: 30px minmax(0, 1fr);
   cursor: default;
-}
-
-.rv-resource-picker__option:hover {
-  background: var(--rv-ui-field-surface);
-}
-
-.rv-resource-picker__option--focused {
-  background: var(--rv-ui-field-surface);
 }
 
 .rv-resource-picker__option:has(input:disabled) {
@@ -239,15 +233,18 @@
 .rv-resource-picker__chip-remove {
   appearance: none;
   display: inline-flex;
-  width: 18px;
-  height: 18px;
-  min-height: 18px;
+  // The padding makes an 18px circle a 24px target (WCAG 2.5.8).
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin: -3px;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  padding: 3px;
   border: 0;
   border-radius: 999px;
-  background: transparent;
+  background: transparent content-box;
   color: currentColor;
   cursor: pointer;
   opacity: 0.58;
@@ -255,13 +252,13 @@
 
 .rv-resource-picker__chip-remove:hover,
 .rv-resource-picker__chip-remove:focus-visible {
-  background: color-mix(in srgb, currentColor 10%, transparent);
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
   opacity: 1;
 }
 
 .rv-resource-picker__chip-remove:focus-visible {
-  outline: 2px solid var(--rv-resource-picker-accent, var(--rv-ui-accent));
-  outline-offset: 1px;
+  outline: 2px solid var(--rv-resource-picker-accent, var(--rv-ui-accent-text));
+  outline-offset: -2px;
 }
 
 .rv-resource-picker__chip-remove span,
@@ -313,7 +310,10 @@
       color-mix(in srgb, currentColor 14%, transparent)
     );
   border-radius: calc(var(--rv-resource-picker-radius, 8px) + 2px);
-  background: var(--rv-resource-picker-popover-background, Canvas);
+  background: var(
+    --rv-resource-picker-popover-background,
+    var(--rv-ui-surface-elevated, Canvas)
+  );
   box-shadow: var(
     --rv-resource-picker-popover-shadow,
     0 14px 36px var(--rv-ui-shadow)
@@ -346,9 +346,35 @@
 .rv-resource-picker--dropdown .rv-resource-picker__list,
 .rv-resource-picker__portal .rv-resource-picker__list {
   grid-template-columns: 1fr;
+  margin: 0;
+  outline: none;
+  list-style: none;
   padding: 3px;
   border: 0;
   background: transparent;
+}
+
+// The message follows the list, inside the same 3px inset as its rows.
+.rv-resource-picker__results {
+  display: grid;
+  min-width: 0;
+
+  .rv-resource-picker__list:empty {
+    padding-block: 0;
+  }
+
+  .rv-resource-picker__empty {
+    margin: 3px;
+  }
+
+  .rv-resource-picker__list:not(:empty) + .rv-resource-picker__empty {
+    margin-top: 1px;
+  }
+
+  // The row handles the click; its checkbox only shows the state.
+  .rv-resource-picker__option input {
+    pointer-events: none;
+  }
 }
 
 @keyframes rv-resource-picker-popover-in {
@@ -364,9 +390,12 @@
   background: var(--rv-ui-selected-bg);
   color: var(--rv-ui-selected-fg);
 }
+// A resource color can be too pale for a focus ring, so the ring ignores it.
 .rv-resource-picker__option:focus-within {
-  outline: 2px solid var(--rv-resource-picker-accent, var(--rv-ui-accent));
-  outline-offset: -2px;
+  @include option-row.focus-ring;
+}
+.rv-resource-picker__identity-avatar {
+  display: contents;
 }
 .rv-resource-picker__option .avatar-cell.rv-resource-picker__avatar {
   box-shadow: none;
@@ -388,7 +417,6 @@
   animation: none;
 }
 
-.rv-resource-picker__option,
 .rv-resource-picker__control {
   transition:
     background-color var(--rv-ui-motion-fast, 120ms)
