@@ -11,6 +11,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useKeyboardHighlight } from './keyboard-highlight.hook';
 import { revealOption } from './navigation';
 import type { ListRow } from './rows';
+import { useVirtualRows, type VirtualRows } from './virtual-rows';
 
 export type { ListRow } from './rows';
 
@@ -121,10 +122,22 @@ export function OptionList<T>(props: OptionListProps<T>) {
     activeIndex >= 0 && activeIndex < rows.length
       ? rowId(id, activeIndex)
       : undefined;
+  // Grouped rows sit under headings, so their positions are not uniform.
+  const virtual = useVirtualRows({
+    list: element,
+    count: rows.length,
+    enabled: !(props.renderGroup && rows.some((row) => row.group)),
+    active: activeIndex,
+  });
 
   // Following the pointer as well would scroll rows away from under it.
   useLayoutEffect(() => {
-    if (keyboard) {
+    if (!keyboard) {
+      return;
+    }
+    if (virtual) {
+      virtual.reveal(activeIndex);
+    } else {
       revealOption(listRef.current, activeId);
     }
   }, [activeId, keyboard]);
@@ -148,27 +161,67 @@ export function OptionList<T>(props: OptionListProps<T>) {
       aria-busy={props.busy}
       tabIndex={props.focusable ? 0 : -1}
       onKeyDown={props.onKeyDown}
-      // Rows must not take focus from the list when clicked.
-      onMouseDown={
-        props.focusable
-          ? (event: MouseEvent) => {
-              if ((event.target as Element).closest('[data-row]')) {
-                event.preventDefault();
-                (event.currentTarget as HTMLElement).focus({
-                  preventScroll: true,
-                });
-              }
-            }
-          : undefined
-      }
+      onMouseDown={props.focusable ? keepFocusOnList : undefined}
     >
-      {groupRuns(rows).map(({ group, start, end }) =>
-        group && props.renderGroup
-          ? props.renderGroup(group, renderRows(start, end))
-          : renderRows(start, end),
-      )}
+      {virtual
+        ? renderWindow(virtual, rows.length, props.tag, renderRows)
+        : groupRuns(rows).map(({ group, start, end }) =>
+            group && props.renderGroup
+              ? props.renderGroup(group, renderRows(start, end))
+              : renderRows(start, end),
+          )}
     </Tag>
   );
+}
+
+/** Rows must not take focus from the list when clicked. */
+function keepFocusOnList(event: MouseEvent) {
+  if ((event.target as Element).closest('[data-row]')) {
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+  }
+}
+
+/** Stands for rows that are not rendered, so the scroll height stays true. */
+function spacer(key: string, height: number, tag: 'ul' | 'div' | undefined) {
+  if (height <= 0) {
+    return null;
+  }
+  return h(tag === 'div' ? 'div' : 'li', {
+    key,
+    role: 'presentation',
+    'aria-hidden': 'true',
+    'data-spacer': '',
+    style: {
+      display: 'block',
+      height: `${height}px`,
+      margin: 0,
+      padding: 0,
+      border: 0,
+      minHeight: 0,
+    },
+  });
+}
+
+/** The rendered spans of a long list with spacers for the rows between. */
+function renderWindow(
+  virtual: VirtualRows,
+  count: number,
+  tag: 'ul' | 'div' | undefined,
+  renderRows: (start: number, end: number) => ComponentChildren,
+) {
+  let next = 0;
+  const children: ComponentChildren[] = [];
+  // Positional keys keep each spacer element as the window moves.
+  virtual.spans.forEach(({ start, end }, index) => {
+    children.push(
+      spacer(`spacer-${index}`, virtual.spacerHeight(start - next), tag),
+      renderRows(start, end),
+    );
+    next = end;
+  });
+  children.push(spacer('spacer-end', virtual.spacerHeight(count - next), tag));
+  return children;
 }
 
 /** The row's classes; `legacy` adds the state classes dropdowns style. */

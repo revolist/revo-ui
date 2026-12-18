@@ -534,6 +534,8 @@ Dropdowns, resource pickers and listboxes share one set of keys:
 | Escape, Alt+Up     |                                              | Close a popup and return focus to its field                                             |
 | Tab, Shift+Tab     | Next or previous control                     | Reach Retry or Load more, then close the popup and move on                              |
 
+Lists of 100 rows or more render only the rows in view, plus the active row, between spacers that keep the full scroll height. Keys and typing reach every row, and screen readers still hear each row's position, such as 3,211 of 5,000. When its rows differ in height, such as with wrapped labels, the list renders every row. CommandPalette lists with groups always render every row.
+
 ## RevoGrid products
 
 | Product   | Website                                                 | Documentation                                              |

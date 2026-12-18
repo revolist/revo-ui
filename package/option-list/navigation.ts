@@ -89,6 +89,12 @@ export function revealOption(
   if (!list || !option) {
     return;
   }
+  // A list that does not overflow sits in a scroller around it. Without
+  // layout (scrollHeight 0) the list is assumed to scroll itself.
+  if (list.scrollHeight > 0 && list.scrollHeight <= list.clientHeight) {
+    option.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    return;
+  }
   const bounds = list.getBoundingClientRect();
   const { top, bottom } = option.getBoundingClientRect();
   if (top < bounds.top || bottom - top > bounds.height) {
