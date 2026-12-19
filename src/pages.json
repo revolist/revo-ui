@@ -57,7 +57,7 @@
     },
     {
       "title": "Multi/selects, autocomplete",
-      "group": "Selection",
+      "group": "Dropdowns & pickers",
       "description": "Single and multiple selects, editable autocomplete, optional tags and remote lookup.",
       "keywords": "select combobox autocomplete editable multiselect dropdown tags create remote lookup linked records async"
     },
@@ -105,7 +105,7 @@
     },
     {
       "title": "Resource selection",
-      "group": "Collaboration",
+      "group": "Dropdowns & pickers",
       "description": "Select people or other resources, with avatars and person selectors.",
       "keywords": "resource selection picker people assignee search multiple avatar images user member"
     },
@@ -129,7 +129,7 @@
     },
     {
       "title": "Color",
-      "group": "Selection",
+      "group": "Dropdowns & pickers",
       "description": "Choose a color from a picker or palette.",
       "keywords": "palette picker swatches"
     },
@@ -225,7 +225,7 @@
     },
     {
       "title": "Cascader",
-      "group": "Selection",
+      "group": "Dropdowns & pickers",
       "description": "Explore the Cascader component.",
       "keywords": "cascader"
     },
