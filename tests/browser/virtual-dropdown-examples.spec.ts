@@ -66,3 +66,30 @@ test('multiselect example retains selection as its option rows unmount', async (
   });
   await expect(first).toHaveAttribute('aria-selected', 'true');
 });
+
+for (const kind of ['dropdown', 'multiselect']) {
+  test(`opening the virtualized ${kind} preserves scroll and popup alignment`, async ({
+    page,
+  }) => {
+    await page.goto(`${selectPage}#example-virtualized-${kind}`);
+    const label = `Virtualized product ${kind}`;
+    const trigger = page.getByRole('combobox', { name: label });
+    await expect(trigger).toBeInViewport();
+    const before = await page.evaluate(() => scrollY);
+    expect(before).toBeGreaterThan(200);
+    await trigger.click();
+    const list = page.getByRole('listbox', { name: label });
+    await expect(list).toBeVisible();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(before);
+    await expect
+      .poll(async () => {
+        const anchor = (await trigger.boundingBox())!;
+        const menu = (await list.boundingBox())!;
+        return Math.min(
+          Math.abs(menu.y - (anchor.y + anchor.height)),
+          Math.abs(anchor.y - (menu.y + menu.height)),
+        );
+      })
+      .toBeLessThan(12);
+  });
+}
