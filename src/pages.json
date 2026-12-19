@@ -46,8 +46,8 @@
     {
       "title": "Tabs and lists",
       "group": "Navigation",
-      "description": "Switch linked content or choose items with plain, icon, description and grouped selection lists.",
-      "keywords": "segmented tabs listbox option navigation"
+      "description": "Switch linked content or choose items with plain, grouped and virtualized selection lists.",
+      "keywords": "segmented tabs listbox option navigation virtual list virtualization"
     },
     {
       "title": "Inputs and forms",
