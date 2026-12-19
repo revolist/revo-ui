@@ -147,14 +147,19 @@ function revealIndex(list: HTMLElement, index: number, geometry: RowGeometry) {
     return;
   }
   const delta = target - band.top;
+  if (box) {
+    // At its scroll boundary, the list still owns the reveal. Scrolling
+    // the page here can move a popup's trigger away from its menu.
+    box.scrollTop += delta;
+    return;
+  }
   const { body, defaultView } = list.ownerDocument;
   // The page root scrolls the list: the window, or a body that overflows.
-  const root =
-    box ?? (body.scrollHeight > body.clientHeight + 1 ? body : undefined);
-  if (root) {
-    root.scrollTop += delta;
+  const bodyScrolls = body.scrollHeight > body.clientHeight + 1;
+  if (bodyScrolls) {
+    body.scrollTop += delta;
   }
-  if (!root || root.scrollTop === 0) {
+  if (!bodyScrolls || body.scrollTop === 0) {
     defaultView?.scrollBy(0, delta);
   }
 }
