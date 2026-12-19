@@ -112,14 +112,20 @@ export function EditorList({
 }: EditorListProps) {
   const tooltipRef = useSelectionListTooltips();
   const composed = useListboxChildren(onSelect);
+  const { setList } = composed;
+  const usesChildren = options === undefined;
   const ref = useCallback(
     (element: HTMLElement | null) => {
       tooltipRef(element);
-      composed.setList(element);
-      if (typeof listRef === 'function') listRef(element as HTMLDivElement);
-      else if (listRef) listRef.current = element as HTMLDivElement;
+      // The data-backed OptionList manages its own active descendant.
+      setList(usesChildren ? element : null);
+      if (typeof listRef === 'function') {
+        listRef(element as HTMLDivElement);
+      } else if (listRef) {
+        listRef.current = element as HTMLDivElement;
+      }
     },
-    [tooltipRef, listRef],
+    [tooltipRef, listRef, setList, usesChildren],
   );
   const classes = listClasses(variant, spacing, preset, className);
   if (options) {

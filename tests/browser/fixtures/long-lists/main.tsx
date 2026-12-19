@@ -122,8 +122,22 @@ function UnwindowedDropdown() {
   );
 }
 
+function AutocompleteDropdown() {
+  const virtualScroll =
+    new URLSearchParams(location.search).get('window') === 'off'
+      ? false
+      : { minRows: 2, overscan: 0 };
+  return (
+    <Dropdown
+      source={items}
+      config={{ autocomplete: true, ariaLabel: 'Long combobox', maxHeight: 120, virtualScroll }}
+    />
+  );
+}
+
 const cases: Record<string, () => preact.JSX.Element> = {
   off: UnwindowedDropdown,
+  autocomplete: AutocompleteDropdown,
   page: PageList,
   mixed: MixedList,
   grow: GrowingList,

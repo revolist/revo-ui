@@ -3,7 +3,7 @@ import { h } from 'preact';
 import { useState } from 'preact/hooks';
 import type { ClassPreset } from '../presets/types';
 import { SvgIcon, chevronDownIcon } from '../icons';
-import { optionIndexForKey } from '../option-list/navigation';
+import { isComposing, optionIndexForKey } from '../option-list/navigation';
 import { OptionList } from '../option-list/option-list';
 import type { VirtualScroll } from '../option-list/virtual-geometry';
 import { activeRowIndex, type ListRow } from '../option-list/rows';
@@ -95,6 +95,24 @@ function enabledAncestor(rows: readonly ListRow<TreeRowData>[], index: number) {
   return rows.findIndex((row) => row.key === parent);
 }
 
+/** First enabled direct child; skip the descendants of disabled children. */
+function firstEnabledChild(
+  rows: readonly ListRow<TreeRowData>[],
+  index: number,
+) {
+  const parent = rows[index];
+  for (let childIndex = index + 1; childIndex < rows.length; childIndex++) {
+    const child = rows[childIndex];
+    if ((child.level ?? 1) <= (parent.level ?? 1)) {
+      break;
+    }
+    if (child.data.parent === parent.key && !child.disabled) {
+      return childIndex;
+    }
+  }
+  return -1;
+}
+
 /** Hierarchical, single-selection tree with keyboard navigation. */
 export function Tree({
   nodes,
@@ -144,10 +162,7 @@ export function Tree({
     if (key === 'ArrowRight' && row.expanded === false) {
       toggle(row.key, true);
     } else if (key === 'ArrowRight' && row.expanded) {
-      const child = rows.findIndex(
-        (item, index) => index > active && !item.disabled,
-      );
-      if (rows[child]?.data.parent === row.key) moveTo(child);
+      moveTo(firstEnabledChild(rows, active));
     } else if (key === 'ArrowLeft' && row.expanded) {
       toggle(row.key, false);
     } else if (key === 'ArrowLeft') {
@@ -159,6 +174,9 @@ export function Tree({
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
+    if (isComposing(event)) {
+      return;
+    }
     const row = rows[active];
     if (!row) return;
     // Space selects even right after typing, before type-ahead sees it.

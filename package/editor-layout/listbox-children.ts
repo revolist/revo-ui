@@ -1,7 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createControlId } from '../core/control-id';
 import { useKeyboardHighlight } from '../option-list/keyboard-highlight.hook';
-import { optionIndexForKey, revealOption } from '../option-list/navigation';
+import {
+  isComposing,
+  optionIndexForKey,
+  revealOption,
+} from '../option-list/navigation';
 import { activeRowIndex, type ListRow } from '../option-list/rows';
 import { createTypeahead } from '../option-list/typeahead';
 
@@ -94,6 +98,9 @@ export function useListboxChildren(onSelect: (value: string) => void) {
   useOptionObserver(element, mark);
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (isComposing(event)) {
+      return;
+    }
     const rows = domRows(listRef.current);
     const current = activeRowIndex(rows, activeKey.current);
     if (event.key === 'Enter' || event.key === ' ') {

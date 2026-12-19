@@ -1,7 +1,7 @@
 /** @jsxImportSource preact */
 import { h, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { optionIndexForKey } from '../option-list/navigation';
+import { isComposing, optionIndexForKey } from '../option-list/navigation';
 import type { VirtualScroll } from '../option-list/virtual-geometry';
 import { OptionList } from '../option-list/option-list';
 import { activeRowIndex, type ListRow } from '../option-list/rows';
@@ -44,6 +44,9 @@ function listboxKeys(
   choose: (index: number) => void,
 ) {
   return (event: KeyboardEvent) => {
+    if (isComposing(event)) {
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       choose(active);

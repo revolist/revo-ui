@@ -63,12 +63,12 @@ function measureGeometry(
   list: HTMLElement,
   row: HTMLElement,
   box: HTMLElement | undefined,
-): RowGeometry & { itemHeight: number } {
+  itemHeight: number,
+): RowGeometry {
   const view = list.ownerDocument.defaultView!;
   const style = view.getComputedStyle(list);
   const rowStyle = view.getComputedStyle(row);
   const gap = px(style.rowGap);
-  const itemHeight = row.getBoundingClientRect().height;
   const top = px(rowStyle.marginTop);
   const bottom = px(rowStyle.marginBottom);
   // Margins of stacked blocks collapse; grid and flex items keep both.
@@ -76,7 +76,6 @@ function measureGeometry(
     ? top + bottom
     : Math.max(top, bottom);
   return {
-    itemHeight,
     rowHeight: itemHeight + margins + gap,
     gap,
     offset:
@@ -89,10 +88,8 @@ const renderedRows = (list: HTMLElement) =>
     child.hasAttribute('data-row'),
   );
 
-type Geometry = RowGeometry & { itemHeight: number };
-
 interface WindowState {
-  readonly geometry?: Geometry;
+  readonly geometry?: RowGeometry;
   readonly window: RowSpan;
   /**
    * The row count at which rendered rows differed in height; the list then
@@ -120,12 +117,17 @@ function nextState(
     return { ...state, mixedAt: count };
   }
   let { geometry } = state;
-  if (
-    rows.length > 0 &&
-    heights[0] > 0 &&
-    (!geometry || Math.abs(heights[0] - geometry.itemHeight) > 0.5)
-  ) {
-    geometry = measureGeometry(list, rows[0], box);
+  if (rows.length > 0 && heights[0] > 0) {
+    // A theme or breakpoint can change the spacing without resizing the rows.
+    const measured = measureGeometry(list, rows[0], box, heights[0]);
+    if (
+      !geometry ||
+      measured.gap !== geometry.gap ||
+      measured.offset !== geometry.offset ||
+      Math.abs(measured.rowHeight - geometry.rowHeight) > 0.01
+    ) {
+      geometry = measured;
+    }
   }
   const window = windowSpan(count, geometry, band, overscan);
   if (
@@ -271,7 +273,20 @@ function useScrollUpdates(
     const options = { capture: true, passive: true };
     list.ownerDocument.addEventListener('scroll', scrolled, options);
     view.addEventListener('resize', run);
-    const resize = view.ResizeObserver ? new view.ResizeObserver(run) : null;
+    // Updating spacers resizes the list. Do that outside the observer's delivery
+    // cycle to avoid a ResizeObserver loop error when layout changes.
+    let resizeFrame: number | undefined;
+    const queueResize = () => {
+      if (resizeFrame === undefined) {
+        resizeFrame = view.requestAnimationFrame(() => {
+          resizeFrame = undefined;
+          run();
+        });
+      }
+    };
+    const resize = view.ResizeObserver
+      ? new view.ResizeObserver(queueResize)
+      : null;
     resize?.observe(list);
     const box = scrollContainer(list);
     if (box && box !== list) {
@@ -281,6 +296,9 @@ function useScrollUpdates(
       list.ownerDocument.removeEventListener('scroll', scrolled, options);
       view.removeEventListener('resize', run);
       resize?.disconnect();
+      if (resizeFrame !== undefined) {
+        view.cancelAnimationFrame(resizeFrame);
+      }
     };
   }, [list, on]);
 }

@@ -61,6 +61,10 @@ describe('virtualScrollSettings', () => {
     });
     expect(virtualScrollSettings(true)).toEqual({ minRows: 100, overscan: 6 });
     expect(virtualScrollSettings(false)).toBeUndefined();
+    expect(virtualScrollSettings(JSON.parse('null'))).toEqual({
+      minRows: 100,
+      overscan: 6,
+    });
     expect(virtualScrollSettings({ minRows: 20, overscan: 2 })).toEqual({
       minRows: 20,
       overscan: 2,
@@ -69,6 +73,19 @@ describe('virtualScrollSettings', () => {
       minRows: 1,
       overscan: 0,
     });
+  });
+
+  it('uses whole row counts and falls back for nonfinite options', () => {
+    expect(virtualScrollSettings({ minRows: 20.8, overscan: 2.5 })).toEqual({
+      minRows: 20,
+      overscan: 2,
+    });
+    expect(virtualScrollSettings({ minRows: NaN, overscan: Infinity })).toEqual(
+      {
+        minRows: 100,
+        overscan: 6,
+      },
+    );
   });
 
   it('renders as many extra rows beyond the view as asked', () => {

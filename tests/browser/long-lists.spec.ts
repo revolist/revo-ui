@@ -105,6 +105,27 @@ test('scrolling a long list renders the rows that come into view', async ({
   expect(await list.getByRole('option').count()).toBeLessThan(60);
 });
 
+test('a long list keeps its scroll geometry when only row spacing changes', async ({
+  page,
+}) => {
+  const list = listbox(page);
+  const scroller = list.locator('xpath=..');
+  const height = () => scroller.evaluate((element) => element.scrollHeight);
+  const before = await height();
+
+  await list.evaluate((element) => {
+    // A class or theme can change layout without changing each row's height.
+    element.style.rowGap = `${parseFloat(getComputedStyle(element).rowGap) + 4}px`;
+  });
+  await expect.poll(height).toBe(before + 4999 * 4);
+
+  await list.focus();
+  await page.keyboard.press('End');
+  const last = await activeRow(page, list);
+  await expectShown(last, scroller);
+  expect(await announced(last)).toEqual(['Item 4999', '5000', '5000']);
+});
+
 test('a long dropdown keeps its active row rendered and in view', async ({
   page,
 }) => {
@@ -257,3 +278,29 @@ for (const theme of ['light', 'dark']) {
     expect(violations).toEqual([]);
   });
 }
+
+test('autocomplete can opt out of windowing', async ({ page }) => {
+  await page.goto(`${fixture}?case=autocomplete&window=off`);
+  const field = page.getByRole('combobox', { name: 'Long combobox' });
+  await field.fill('Item 0');
+  const menu = page.getByRole('listbox', { name: 'Long combobox' });
+  await expect(menu.getByRole('option')).toHaveCount(1000);
+  await expect(menu.locator('[data-spacer]')).toHaveCount(0);
+});
+
+test('autocomplete applies a custom window after filtering', async ({
+  page,
+}) => {
+  await page.goto(`${fixture}?case=autocomplete`);
+  const field = page.getByRole('combobox', { name: 'Long combobox' });
+  await field.fill('Item 004');
+  const menu = page.getByRole('listbox', { name: 'Long combobox' });
+  await expect(menu.getByRole('option').first()).toHaveAttribute(
+    'aria-setsize',
+    '10',
+  );
+  await expect.poll(() => menu.getByRole('option').count()).toBeLessThan(10);
+  await expect(field).toBeFocused();
+  await field.press('ArrowDown');
+  await expect(await activeRow(page, field)).toBeVisible();
+});

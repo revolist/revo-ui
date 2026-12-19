@@ -415,6 +415,7 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
               }
               loading={props.dataSource ? remote.loading : undefined}
               createOption={service.createOption}
+              virtualScroll={config.virtualScroll}
             />
             <DropdownRemoteMore remote={remoteControls} />
           </div>

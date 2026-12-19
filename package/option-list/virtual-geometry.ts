@@ -17,15 +17,24 @@ export interface VirtualScrollOptions {
  */
 export type VirtualScroll = boolean | VirtualScrollOptions;
 
+const wholeNumber = (
+  value: number | undefined,
+  fallback: number,
+  min: number,
+) =>
+  value !== undefined && Number.isFinite(value)
+    ? Math.max(min, Math.floor(value))
+    : fallback;
+
 /** The row count where windowing starts and the overscan, or undefined when it is off. */
 export function virtualScrollSettings(setting: VirtualScroll | undefined) {
   if (setting === false) {
     return undefined;
   }
-  const options = typeof setting === 'object' ? setting : {};
+  const options = setting && typeof setting === 'object' ? setting : {};
   return {
-    minRows: Math.max(1, options.minRows ?? VIRTUAL_MIN_ROWS),
-    overscan: Math.max(0, options.overscan ?? VIRTUAL_OVERSCAN),
+    minRows: wholeNumber(options.minRows, VIRTUAL_MIN_ROWS, 1),
+    overscan: wholeNumber(options.overscan, VIRTUAL_OVERSCAN, 0),
   };
 }
 /** Rows rendered before the list has a size to measure, such as in tests. */
