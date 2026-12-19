@@ -37,6 +37,26 @@ it('shows the label and selected count in count display mode', () => {
   }
 });
 
+it.each([
+  ['single value', { value: 1 }],
+  ['multiple values', { value: [1], config: { multiSelect: true } }],
+  ['placeholder', {}],
+])('does not render an "undefined" class for a %s', (_name, props) => {
+  const host = document.createElement('div');
+  try {
+    act(() =>
+      render(
+        <Dropdown source={[{ label: 'One', value: 1 }]} {...props} />,
+        host,
+      ),
+    );
+    expect(host.querySelector('.dropdown-arrow')).not.toBeNull();
+    expect(host.querySelector('.undefined')).toBeNull();
+  } finally {
+    act(() => render(null, host));
+  }
+});
+
 it.each([false, true])(
   'closes a native-Tab dropdown before popup focus moves (backwards: %s)',
   async (shiftKey) => {

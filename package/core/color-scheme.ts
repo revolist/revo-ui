@@ -1,8 +1,7 @@
 /**
- * Explicit colour-scheme ownership. The library never reads the OS preference
- * or document-level markers: a scheme comes from the nearest `revo-grid`
- * (its resolved Core theme) or a `data-rv-color-scheme` scope, and defaults
- * to light.
+ * Explicit colour-scheme ownership. By default a scheme comes from the
+ * nearest `revo-grid` (its resolved Core theme) or a `data-rv-color-scheme`
+ * scope. The library does not automatically read host markers or OS settings.
  */
 import { composedAncestors } from './ancestors';
 
@@ -18,6 +17,49 @@ const OBSERVED_ATTRIBUTES = [
 
 function asScheme(value?: string | null): UiColorScheme | undefined {
   return value === 'light' || value === 'dark' ? value : undefined;
+}
+
+/**
+ * Opts a host element into its existing dark-mode selector. Use a selector
+ * driven by attributes on the host itself (for example `.dark` or
+ * `[data-theme="dark"]`). A non-match selects light. The binding owns the Revo
+ * UI marker until disposed, then restores its original value.
+ */
+export function bindHostColorScheme(
+  host: Element,
+  darkSelector: string,
+): () => void {
+  const original = host.getAttribute(UI_COLOR_SCHEME_ATTRIBUTE);
+  const update = () => {
+    const scheme = host.matches(darkSelector) ? 'dark' : 'light';
+    if (host.getAttribute(UI_COLOR_SCHEME_ATTRIBUTE) !== scheme) {
+      host.setAttribute(UI_COLOR_SCHEME_ATTRIBUTE, scheme);
+    }
+  };
+
+  update();
+  const Observer = host.ownerDocument.defaultView?.MutationObserver;
+  const observer = Observer
+    ? new Observer((changes) => {
+        if (
+          changes.some(
+            ({ attributeName }) => attributeName !== UI_COLOR_SCHEME_ATTRIBUTE,
+          )
+        ) {
+          update();
+        }
+      })
+    : undefined;
+  observer?.observe(host, { attributes: true });
+
+  return () => {
+    observer?.disconnect();
+    if (original === null) {
+      host.removeAttribute(UI_COLOR_SCHEME_ATTRIBUTE);
+    } else {
+      host.setAttribute(UI_COLOR_SCHEME_ATTRIBUTE, original);
+    }
+  };
 }
 
 /** Maps a grid theme name (`darkCompact`, `material`, ...) to its scheme. */

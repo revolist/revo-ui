@@ -97,6 +97,12 @@ export type DropdownConfig<T = any> = {
   topLayer?: boolean;
 
   // Accessibility
+  /**
+   * Show the full selected label in a tooltip when the closed trigger cuts it
+   * with an ellipsis, on hover or keyboard focus. Escape dismisses it. Nothing
+   * shows while the label fits. Defaults to false.
+   */
+  overflowTooltip?: boolean;
   ariaLabel?: string;
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;

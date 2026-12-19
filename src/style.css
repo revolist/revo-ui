@@ -924,8 +924,10 @@ body {
 .catalog-workspace {
   max-width: 1480px;
 }
+/* The home band spans the viewport; .gallery-home keeps its content width. */
 .catalog-workspace--home {
   display: block;
+  max-width: none;
 }
 .catalog-workspace--home .catalog-content {
   padding: 0 48px 32px;

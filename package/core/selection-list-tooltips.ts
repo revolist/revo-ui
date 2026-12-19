@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'preact/hooks';
 import { releasePreactElement } from '../preact-mount';
 import { createTooltipElement } from './popover-controller';
 import { TooltipSession } from './tooltip-session';
+import { clippedText } from './clipped-text';
 
 const NAVIGATION_KEYS = [
   'ArrowUp',
@@ -42,23 +43,7 @@ export function useSelectionListTooltips(optionSelector = '[role="option"]') {
           return;
         }
         // Layout reads are limited to the interacted option, never the whole list.
-        const clipped = [
-          option,
-          ...option.querySelectorAll<HTMLElement>('*'),
-        ].filter(
-          (element) =>
-            element.textContent?.trim() &&
-            element.scrollWidth > element.clientWidth,
-        );
-        const labels = clipped.filter(
-          (element) =>
-            !clipped.some(
-              (child) => child !== element && element.contains(child),
-            ),
-        );
-        const text = labels
-          .map((element) => element.textContent!.trim())
-          .join('\n');
+        const text = clippedText(option);
         if (!text) {
           hide();
           return;

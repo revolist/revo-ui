@@ -117,7 +117,7 @@ test('public package stays below the unpacked footprint budget with named APIs',
   // Shared list rows, the Listbox options mode, windowed long lists and the
   // `virtualScroll` option on every list control add their own types.
   assert(
-    declarations < 1_630_000,
+    declarations < 1_650_000,
     `public declarations are ${declarations} bytes`,
   );
   const manifest = JSON.parse(

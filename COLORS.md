@@ -14,11 +14,38 @@ Component-specific button, badge, switch, and group variables remain supported. 
 
 ## Theme and customization
 
-Import UI styles once at the host. Standalone controls use light tokens by default. Theme selection uses explicit Revo UI scopes and is independent of the OS preference, `.dark` classes, and `data-theme` on ancestors.
+Import UI styles once at the host. Standalone controls use light tokens by default. By default, the library does not read the OS preference, `.dark` classes, or `data-theme` on ancestors.
 
 - A `revo-grid` takes its scheme from its resolved Core theme. Set `theme="darkCompact"` or `theme="darkMaterial"` for a built-in dark theme. For a custom theme, set `colorScheme` in the grid's `themeDefinitions`.
 - Set `data-rv-color-scheme="dark"` on the app root or any container to use the dark palette there. Set `data-rv-color-scheme="light"` to restore the light palette inside a dark scope.
 - Detached overlays (dropdowns, popovers, tooltips, dialogs) copy the scheme of the grid or scope that opened them through `inheritPortalContext`. `resolveColorScheme(element)` returns the scheme an element would get.
+
+### Follow the host theme
+
+If your app already toggles a class or attribute, bind that element once.
+Keep preference storage and the choice of light, dark, or system mode in the
+app. No additional theme provider is needed.
+
+```ts
+import { bindHostColorScheme } from '@revolist/ui/core/color-scheme';
+import '@revolist/ui/styles.css';
+
+const stop = bindHostColorScheme(document.documentElement, '.dark');
+// If the app sets data-theme instead, pass '[data-theme="dark"]'.
+// Call stop() on teardown if the binding does not live for the page lifetime.
+```
+
+The selector must match the host itself and change with its own attributes.
+Bind the app shell instead of `<html>` to limit the scope. A non-match
+uses light; the binding updates and owns `data-rv-color-scheme` on that
+element until cleanup restores the previous value. Existing nested Revo UI
+scopes and grid theme overrides still take precedence. An already-open popup
+follows its opener, even when mounted outside the host.
+
+For server-rendered pages, set the initial `data-rv-color-scheme` in the
+server markup or the app's early theme script if you need the right palette
+before JavaScript mounts. The binding does not change the grid's theme;
+derive that separately from the same app setting if the grid should follow it.
 
 Token scopes have zero specificity, so a plain selector such as `revo-grid { --rv-ui-surface: #fff; }` overrides any `--rv-ui-*` variable without `!important`. Customize `--rv-ui-accent`, `--rv-ui-accent-hover`, and `--rv-ui-accent-fg` together and verify contrast; accent text and focus indicators derive from the accent. Light and dark scopes define their own tokens, so apply overrides within each scope that needs them.
 

@@ -128,6 +128,29 @@ test('Angular compaction preserves class names, decorator metadata and pure mark
     assert.match(code, /inputs:\{label:["']label["']\}/);
   }));
 
+test('public declaration compaction trims indented closing tokens', () =>
+  fixture((root, write) => {
+    const path = 'controls/example.d.ts';
+    write(
+      path,
+      [
+        'export interface Example {',
+        '    options: {',
+        '        values: [',
+        '            string,',
+        '        ];',
+        '    };',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    compactPublicDeclarations(root);
+    assert.equal(
+      readFileSync(resolve(root, path), 'utf8'),
+      'export interface Example {\noptions: {\nvalues: [\nstring,\n];\n};\n}\n',
+    );
+  }));
+
 test('public declaration compaction preserves comments and multiline type text', () =>
   fixture((root, write) => {
     const path = 'controls/example.d.ts';

@@ -17,12 +17,12 @@ export const limits = {
   // React bundles now include the automatically installed component CSS.
   'react-button': 24 * 1024,
   'react-controls': 28 * 1024,
-  // Full-catalog budgets include the expanded stepper and timeline styles,
-  // DateInput, and the shared native adapters.
+  // Full-catalog budgets include the shared option list, ColorPicker channels,
+  // activity timeline, and the shared native adapters.
   // Linux gzip measures the current catalog slightly larger than macOS.
-  'react-all': 197 * 1024,
-  'native-all': 86 * 1024,
-  'styles.css': 44 * 1024,
+  'react-all': 214 * 1024,
+  'native-all': 96 * 1024,
+  'styles.css': 47 * 1024,
   'styles/base.css': 8 * 1024,
   ...Object.fromEntries(
     styleEntrypoints

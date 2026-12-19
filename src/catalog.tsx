@@ -64,6 +64,7 @@ const groups = [
   'Buttons',
   'Inputs',
   'Selection',
+  'Dropdowns & pickers',
   'Dates & time',
   'Menus & toolbars',
   'Navigation',
