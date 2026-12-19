@@ -1,3 +1,8 @@
+import type { VirtualScroll } from '../option-list/virtual-geometry';
+export type {
+  VirtualScroll,
+  VirtualScrollOptions,
+} from '../option-list/virtual-geometry';
 import type { JSX } from 'preact';
 import type { DropdownDataSource, DropdownRemoteText } from './remote';
 export type {
@@ -101,6 +106,13 @@ export type DropdownConfig<T = any> = {
   ariaLabel?: string;
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;
+
+  /**
+   * Long lists render only the rows in view. `false` renders every row;
+   * `{ minRows, overscan }` sets where windowing starts (100 rows by
+   * default) and how many extra rows render beyond the view (6).
+   */
+  virtualScroll?: VirtualScroll;
 
   // Layout configuration
   maxHeight?: number;

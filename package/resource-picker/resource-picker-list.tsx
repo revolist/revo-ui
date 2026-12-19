@@ -1,7 +1,11 @@
 /** @jsxImportSource preact */
 import type { RefObject } from 'preact';
 import type { ListOption } from '../option-list/navigation';
-import { OptionList, type OptionListRow } from '../option-list/option-list';
+import {
+  OptionList,
+  type ListRow,
+  type OptionListRow,
+} from '../option-list/option-list';
 import { ResourcePickerIdentity } from './resource-picker-option';
 import type {
   ResourcePickerId,
@@ -27,7 +31,11 @@ type PickerProps<
   Resource extends ResourcePickerItem<Id>,
 > = Pick<
   SharedResourcePickerProps<Id, Resource>,
-  'classNames' | 'readOnly' | 'resourceDataAttribute' | 'getAvatarColor'
+  | 'classNames'
+  | 'readOnly'
+  | 'resourceDataAttribute'
+  | 'getAvatarColor'
+  | 'virtualScroll'
 >;
 
 export interface ResourcePickerListProps<
@@ -76,6 +84,19 @@ function rowAttributes({
   };
 }
 
+function toListRow<Resource extends ResourcePickerItem>(
+  row: ResourcePickerRow<Resource>,
+): ListRow<ResourcePickerRow<Resource>> {
+  return {
+    key: row.resource
+      ? `resource-${resourcePickerIdKey(row.resource.id)}`
+      : 'unassigned',
+    data: row,
+    disabled: row.disabled,
+    selected: row.selected,
+  };
+}
+
 /** The dropdown's shared option list, with checkboxes and avatars as rows. */
 export function ResourcePickerList<
   Id extends ResourcePickerId,
@@ -114,16 +135,14 @@ export function ResourcePickerList<
         classNames?.list,
       )}
       listRef={props.listRef}
-      options={props.rows}
+      virtualScroll={props.virtualScroll}
+      rows={props.rows.map(toListRow)}
       activeIndex={props.activeIndex}
       multiple={props.multiple}
-      optionKey={({ resource }) =>
-        resource ? `resource-${resourcePickerIdKey(resource.id)}` : 'unassigned'
-      }
-      isSelected={(row) => row.selected}
-      onSelect={props.onSelect}
+      stateClasses
+      onSelect={(row) => props.onSelect(row.data)}
       onActiveChange={props.onActiveChange}
-      renderRow={(row, { active }) => ({
+      renderRow={({ data: row }, { active }) => ({
         className: rowClass(row, active, props),
         attributes: rowAttributes(row),
         content: (

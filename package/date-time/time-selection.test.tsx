@@ -61,9 +61,16 @@ it('keeps empty selection keyboard reachable and exposes translated seconds/peri
     ),
   );
   expect(host.querySelectorAll('[role="listbox"]')).toHaveLength(4);
+  // Each column is one Tab stop that names its first available option.
+  const hours = host.querySelector<HTMLElement>(
+    '[aria-label="Heure: Heures"]',
+  )!;
+  expect(hours.tabIndex).toBe(0);
   expect(
-    host.querySelector('[aria-label="Heure: Heures"] [tabindex="0"]'),
-  ).not.toBeNull();
+    hours
+      .querySelector(`[id="${hours.getAttribute('aria-activedescendant')}"]`)
+      ?.getAttribute('data-editor-value'),
+  ).toBe('0');
   expect(host.querySelector('[aria-label="Heure: Secondes"]')).not.toBeNull();
   const period = host.querySelector('[aria-label="Heure: Période"]')!;
   expect(period).not.toBeNull();

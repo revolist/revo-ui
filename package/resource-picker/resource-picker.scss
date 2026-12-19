@@ -431,3 +431,8 @@
       var(--rv-ui-motion-ease, ease-out),
     opacity var(--rv-ui-motion-fast, 120ms) var(--rv-ui-motion-ease, ease-out);
 }
+
+// Long lists render a window of rows between spacers.
+.rv-option-list__spacer {
+  @include option-row.spacer;
+}

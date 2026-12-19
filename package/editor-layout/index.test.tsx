@@ -43,16 +43,18 @@ it('shares icon/description rows and navigates across groups while skipping disa
   expect(
     document.querySelector('[role="group"]')?.getAttribute('aria-label'),
   ).toBe('Identity');
-  const first = document.querySelector<HTMLButtonElement>(
-    '[data-editor-value="none"]',
-  )!;
-  first.focus();
-  first.dispatchEvent(
+  const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
+  list.focus();
+  list.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
   );
-  expect(document.activeElement?.getAttribute('data-editor-value')).toBe(
-    'avatar',
-  );
+  // Focus stays on the list, which names the active option.
+  expect(document.activeElement).toBe(list);
+  expect(
+    document
+      .getElementById(list.getAttribute('aria-activedescendant')!)
+      ?.getAttribute('data-editor-value'),
+  ).toBe('avatar');
   expect(select).toHaveBeenCalledWith('avatar');
 });
 
@@ -177,7 +179,7 @@ it('exposes composed list item content within the item preset scope', () => {
   );
 });
 
-it('keeps exactly one option reachable by Tab without an enabled selection', async () => {
+it('is one Tab stop that names an enabled option, with or without a selection', () => {
   const draw = (selected?: string) =>
     render(
       <EditorList label="Formats" onSelect={() => {}}>
@@ -194,30 +196,75 @@ it('keeps exactly one option reachable by Tab without an enabled selection', asy
       </EditorList>,
       document.body,
     );
-  const tabStops = () =>
-    [
-      ...document.querySelectorAll<HTMLButtonElement>(
-        '[role="option"]:not(:disabled)',
-      ),
-    ]
-      .filter((option) => option.tabIndex === 0)
-      .map((option) => option.dataset.editorValue);
+  const list = () => document.querySelector<HTMLElement>('[role="listbox"]')!;
+  const active = () =>
+    document
+      .getElementById(list().getAttribute('aria-activedescendant')!)
+      ?.getAttribute('data-editor-value');
+  const optionStops = () =>
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')].filter(
+      (option) => option.tabIndex >= 0,
+    );
   draw();
-  expect(tabStops()).toEqual(['first']);
+  expect(list().tabIndex).toBe(0);
+  expect(optionStops()).toEqual([]);
+  expect(active()).toBe('first');
   draw('second');
-  await vi.waitFor(() => expect(tabStops()).toEqual(['second']));
+  expect(active()).toBe('second');
   draw('locked');
-  await vi.waitFor(() => expect(tabStops()).toEqual(['first']));
-  draw('first');
-  draw('second');
-  await vi.waitFor(() => expect(tabStops()).toEqual(['second']));
-  // Selecting the fallback stop and clearing it before the observer runs
-  // resets that option to -1; the list must still keep a stop.
+  expect(active()).toBe('first');
+  render(null, document.body);
+});
+
+it('draws options given as data with the same rows', () => {
+  const select = vi.fn();
+  const draw = (value?: string) =>
+    render(
+      <EditorList
+        label="Formats"
+        value={value}
+        onSelect={select}
+        options={[
+          { value: 'locked', label: 'Locked', disabled: true },
+          { value: 'number', label: 'Number', description: '1,000.12' },
+          { value: 'text', label: 'Text' },
+        ]}
+      />,
+      document.body,
+    );
   draw();
-  await vi.waitFor(() => expect(tabStops()).toEqual(['first']));
-  draw('first');
-  draw();
-  await vi.waitFor(() => expect(tabStops()).toEqual(['first']));
+  const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
+  const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+  expect(list.tabIndex).toBe(0);
+  expect(options.map((option) => option.className)).toEqual([
+    'rv-editor-list__item',
+    'rv-editor-list__item',
+    'rv-editor-list__item',
+  ]);
+  expect(
+    options.map((option) => [
+      option.getAttribute('aria-posinset'),
+      option.getAttribute('aria-setsize'),
+    ]),
+  ).toEqual([
+    ['1', '3'],
+    ['2', '3'],
+    ['3', '3'],
+  ]);
+  expect(list.getAttribute('aria-activedescendant')).toBe(options[1].id);
+  expect(
+    options[1].querySelector('.rv-editor-list__description')?.textContent,
+  ).toBe('1,000.12');
+  expect(options[2].textContent).toBe('Text');
+  list.focus();
+  list.dispatchEvent(new KeyboardEvent('keydown', { key: 't', bubbles: true }));
+  expect(select).toHaveBeenLastCalledWith('text');
+  draw('text');
+  expect(options[2].getAttribute('aria-selected')).toBe('true');
+  expect(options[2].classList.contains('rv-editor-list__item--selected')).toBe(
+    true,
+  );
+  render(null, document.body);
 });
 
 it('finds options by their label and leaves unmatched typing alone', () => {

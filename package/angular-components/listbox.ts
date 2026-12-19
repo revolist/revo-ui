@@ -20,6 +20,7 @@ export class Listbox extends AngularComponentAdapter<never> {
     return Control;
   }
   protected override readonly rvRequiredCallbacks = ['onSelect'];
+  @NgInput() declare 'autoFocus'?: AngularInput<'Listbox', 'autoFocus'>;
   @NgInput() declare 'className'?: AngularInput<'Listbox', 'className'>;
   @NgInput({ required: true }) declare 'label': AngularInput<
     'Listbox',
@@ -27,9 +28,12 @@ export class Listbox extends AngularComponentAdapter<never> {
   >;
   @NgInput() declare 'listRef'?: AngularInput<'Listbox', 'listRef'>;
   @NgInput() declare 'onSelect'?: AngularInput<'Listbox', 'onSelect'>;
+  @NgInput() declare 'options'?: AngularInput<'Listbox', 'options'>;
   @NgInput() declare 'preset'?: AngularInput<'Listbox', 'preset'>;
   @NgInput() declare 'spacing'?: AngularInput<'Listbox', 'spacing'>;
+  @NgInput() declare 'value'?: AngularInput<'Listbox', 'value'>;
   @NgInput() declare 'variant'?: AngularInput<'Listbox', 'variant'>;
+  @NgInput() declare 'virtualScroll'?: AngularInput<'Listbox', 'virtualScroll'>;
   @Output() get selectEvent() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'Listbox', 'onSelect'>>

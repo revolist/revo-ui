@@ -34,6 +34,10 @@ import { TimelineExamples } from './timeline-examples';
 import { Tree } from '@revolist/ui/preact';
 import { AutocompleteExamples } from './autocomplete';
 import {
+  VirtualDropdownExample,
+  VirtualMultiselectExample,
+} from './virtual-dropdown-examples';
+import {
   TooltipPlacementExamples,
   TooltipTimingExamples,
   TooltipStateExamples,
@@ -64,6 +68,7 @@ import { AiChatExample } from './ai-chat';
 import { AiResultsExample } from './ai-results';
 import { ActivityMessage as __themeOriginal_ActivityMessage } from '@revolist/ui/activity-message';
 import { SelectionListExamples } from './selection-list';
+import { VirtualSelectionListExample } from './virtual-selection-list';
 import { DialogCompositionExamples } from './dialog-composition';
 import { SvgButton as __themeOriginal_SvgButton } from '@revolist/ui/buttons/svg-button';
 import { SvgIcon as __themeOriginal_SvgIcon } from '@revolist/ui/icons/icon';
@@ -1246,6 +1251,7 @@ function App() {
           ))}
         </Example>
         <SelectionListExamples />
+        <VirtualSelectionListExample />
       </Section>
       <Section title="Inputs and forms">
         <SearchActionBarExample />
@@ -1363,6 +1369,8 @@ function App() {
         </Example>
         <AutocompleteExamples />
         <RemoteLookupExample />
+        <VirtualDropdownExample />
+        <VirtualMultiselectExample />
         <Example title="Multiple selection">
           <MultiSelect
             source={options}

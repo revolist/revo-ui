@@ -1,6 +1,13 @@
 import { setGalleryPreference } from './gallery-preferences';
 import { chooseOption } from './choose-option';
 import { expect, test } from './gallery-test';
+import type { Locator } from '@playwright/test';
+
+/** The row a focused list names as active. */
+const activeRow = (list: Locator) =>
+  list.locator(
+    'xpath=//*[@id=string(ancestor-or-self::*[@aria-activedescendant][1]/@aria-activedescendant)]',
+  );
 
 test.use({ gallerySections: ['time-pickers'] });
 
@@ -35,7 +42,9 @@ for (const width of [1280, 390])
       });
       const selected = hours.getByRole('option', { selected: true });
       await expect(selected).toHaveText('09');
-      await expect(selected).toBeFocused();
+      // The list keeps focus and names the selected option as active.
+      await expect(hours).toBeFocused();
+      await expect(activeRow(hours)).toHaveText('09');
       await expect
         .poll(async () => {
           const list = (await hours.boundingBox())!,
@@ -46,7 +55,7 @@ for (const width of [1280, 390])
           );
         })
         .toBe(true);
-      await selected.focus();
+      await hours.focus();
       await page.keyboard.press('ArrowDown');
       await expect(
         hours.getByRole('option', { name: '10', selected: true }),

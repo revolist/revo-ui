@@ -16,15 +16,20 @@ Angular/Svelte: pass `component="Listbox"` to the framework's `UiComponent` host
 
 The table lists library-declared props. Standard inherited HTML attributes are omitted to keep the reference focused. Callback and generic types follow the installed package declarations.
 
-| Prop        | Type                                      | Required | Description                                                    |
-| ----------- | ----------------------------------------- | -------- | -------------------------------------------------------------- |
-| `label`     | `string`                                  | Yes      |                                                                |
-| `onSelect`  | `(value: string) => void`                 | Yes      |                                                                |
-| `listRef`   | `Ref<HTMLDivElement> \| undefined`        | No       |                                                                |
-| `variant`   | `"default" \| "plain" \| undefined`       | No       | Omit the inner frame when the list sits inside an editor pane. |
-| `spacing`   | `"default" \| "comfortable" \| undefined` | No       | Additional room around icon/description rows.                  |
-| `children`  | `ComponentChildren`                       | Yes      |                                                                |
-| `className` | `string \| undefined`                     | No       |                                                                |
+| Prop            | Type                                      | Required | Description                                                                                                                                                                                                                               |
+| --------------- | ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`         | `string`                                  | Yes      |                                                                                                                                                                                                                                           |
+| `onSelect`      | `(value: string) => void`                 | Yes      |                                                                                                                                                                                                                                           |
+| `listRef`       | `Ref<HTMLDivElement> \| undefined`        | No       |                                                                                                                                                                                                                                           |
+| `variant`       | `"default" \| "plain" \| undefined`       | No       | Omit the inner frame when the list sits inside an editor pane.                                                                                                                                                                            |
+| `spacing`       | `"default" \| "comfortable" \| undefined` | No       | Additional room around icon/description rows.                                                                                                                                                                                             |
+| `options`       | `readonly ListboxItem[] \| undefined`     | No       | Options as data, drawn by the shared list view. Use either this or &#96;ListboxOption&#96; children.                                                                                                                                      |
+| `value`         | `string \| undefined`                     | No       | The selected option's value when &#96;options&#96; is used.                                                                                                                                                                               |
+| `autoFocus`     | `boolean \| undefined`                    | No       | Focus the list when a surrounding popup opens.                                                                                                                                                                                            |
+| `virtualScroll` | `VirtualScroll \| undefined`              | No       | With &#96;options&#96;, long lists render only the rows in view. &#96;false&#96; renders every row; &#96;{ minRows, overscan }&#96; sets where windowing starts (100 rows by default) and how many extra rows render beyond the view (6). |
+| `children`      | `ComponentChildren`                       | No       |                                                                                                                                                                                                                                           |
+| `className`     | `string \| undefined`                     | No       |                                                                                                                                                                                                                                           |
+| `preset`        | `ClassPreset \| undefined`                | No       |                                                                                                                                                                                                                                           |
 
 ## Framework slots
 

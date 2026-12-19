@@ -34,6 +34,10 @@
   border-radius: var(--rv-ui-radius, 6px);
   background: var(--rv-ui-surface);
 }
+// The list keeps focus; its active option shows the ring.
+.rv-editor-list:focus-visible {
+  outline: none;
+}
 .rv-editor-list.rv-editor-list--plain {
   border: 0;
   border-radius: 0;
@@ -135,4 +139,9 @@
   padding: 8px 8px 4px;
   font-size: 11px;
   color: var(--rv-ui-text-muted);
+}
+
+// Long lists render a window of rows between spacers.
+.rv-option-list__spacer {
+  @include option-row.spacer;
 }
