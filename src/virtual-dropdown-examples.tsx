@@ -51,6 +51,7 @@ export function VirtualDropdownExample() {
       </p>
       <RenderedOptions count={rendered} />
       <Dropdown
+        className="rv-select"
         source={products}
         value={product}
         onChange={(value) =>

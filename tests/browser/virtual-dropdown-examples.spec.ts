@@ -93,3 +93,31 @@ for (const kind of ['dropdown', 'multiselect']) {
       .toBeLessThan(12);
   });
 }
+
+for (const theme of ['light', 'dark']) {
+  test(`the virtualized dropdown has a visible field border and keyboard focus in ${theme}`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      (scheme) => localStorage.setItem('revo-ui-theme', scheme),
+      theme,
+    );
+    await page.goto(`${selectPage}#example-virtualized-dropdown`);
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-rv-color-scheme',
+      theme,
+    );
+    const example = page.locator('#example-virtualized-dropdown');
+    const trigger = example.getByRole('combobox', {
+      name: 'Virtualized product dropdown',
+    });
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toHaveCSS('border-top-style', 'solid');
+    await expect(trigger).toHaveCSS('border-top-width', '1px');
+    await example.getByRole('heading').getByRole('link').focus();
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'solid');
+    await expect(trigger).toHaveCSS('outline-width', '2px');
+  });
+}
