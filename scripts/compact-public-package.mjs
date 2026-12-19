@@ -114,20 +114,13 @@ export function compactPublicDeclarations(output) {
     const indents = new Map();
 
     function visit(node) {
-      // Token nodes include closing delimiters that forEachChild skips.
-      // Keep JSDoc out of the walk so its internal whitespace stays intact.
-      if (ts.isJSDoc(node)) {
-        return;
-      }
       const start = node.getStart(source);
       const lineStart =
         lineStarts[source.getLineAndCharacterOfPosition(start).line];
       if (/^[ \t]+$/.test(original.slice(lineStart, start))) {
         indents.set(lineStart, start);
       }
-      for (const child of node.getChildren(source)) {
-        visit(child);
-      }
+      ts.forEachChild(node, visit);
     }
 
     visit(source);

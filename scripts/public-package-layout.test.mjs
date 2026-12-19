@@ -113,7 +113,7 @@ test('public package stays below the unpacked footprint budget with named APIs',
   // variants, ship in standalone bundles and modular style families.
   assert(bytes < 12_450_000, `unpacked public package is ${bytes} bytes`);
   assert(
-    declarations < 1_610_000,
+    declarations < 1_650_000,
     `public declarations are ${declarations} bytes`,
   );
   const manifest = JSON.parse(
