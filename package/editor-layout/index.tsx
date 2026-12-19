@@ -91,7 +91,7 @@ export function EditorList({
     );
     const index =
       optionIndexForKey(event.key, options, current) ??
-      typeahead(event, options, current, optionLabel);
+      typeahead<HTMLButtonElement>(event, options, current, optionLabel);
     const option = index === undefined ? undefined : options[index];
     if (!option) {
       return;
