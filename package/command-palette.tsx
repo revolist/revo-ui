@@ -1,4 +1,4 @@
-import { h, type ComponentChildren } from 'preact';
+import { Fragment, h, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { ClassPreset } from './presets/types';
 import { Dialog } from './pickers';
@@ -274,7 +274,7 @@ export function CommandPalette({
             onMouseDown: (event: MouseEvent) => event.preventDefault(),
           },
           content: (
-            <>
+            <Fragment>
               {command.icon && (
                 <span class="rv-command-icon" aria-hidden="true">
                   {command.icon}
@@ -287,7 +287,7 @@ export function CommandPalette({
               {command.shortcut && (
                 <kbd class="rv-keycap">{command.shortcut}</kbd>
               )}
-            </>
+            </Fragment>
           ),
         })}
       />
