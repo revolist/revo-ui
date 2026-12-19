@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  bindHostColorScheme,
   colorSchemeOfTheme,
   inheritColorScheme,
   resolveColorScheme,
@@ -130,4 +131,49 @@ it('tracks ancestors that become the scheme owner while a portal is open', async
   expect(popup.dataset.rvColorScheme).toBe('light');
   release();
   expect(popup.hasAttribute(UI_COLOR_SCHEME_ATTRIBUTE)).toBe(false);
+});
+
+it('binds only the requested host and follows its class or data attribute', async () => {
+  const host = document.createElement('section');
+  host.className = 'dark';
+  document.body.append(host);
+  const stop = bindHostColorScheme(host, '.dark, [data-theme="dark"]');
+  expect(resolveColorScheme(host)).toBe('dark');
+  expect(resolveColorScheme(document.body)).toBe('light');
+
+  host.classList.remove('dark');
+  await flush();
+  expect(resolveColorScheme(host)).toBe('light');
+
+  host.dataset.theme = 'dark';
+  await flush();
+  expect(resolveColorScheme(host)).toBe('dark');
+
+  stop();
+  expect(host.hasAttribute(UI_COLOR_SCHEME_ATTRIBUTE)).toBe(false);
+  host.classList.add('dark');
+  await flush();
+  expect(resolveColorScheme(host)).toBe('light');
+});
+
+it('restores a preexisting server marker without changing nested overrides', () => {
+  const host = document.createElement('section');
+  host.dataset.rvColorScheme = 'dark';
+  const inner = document.createElement('section');
+  inner.dataset.rvColorScheme = 'dark';
+  host.append(inner);
+
+  const stop = bindHostColorScheme(host, '.dark');
+  expect(resolveColorScheme(host)).toBe('light');
+  expect(resolveColorScheme(inner)).toBe('dark');
+  stop();
+  expect(resolveColorScheme(host)).toBe('dark');
+});
+
+it('does not replace the original scheme when the selector is invalid', () => {
+  const host = document.createElement('section');
+  host.dataset.rvColorScheme = 'dark';
+
+  expect(() => bindHostColorScheme(host, '[')).toThrow();
+  expect(resolveColorScheme(host)).toBe('dark');
 });

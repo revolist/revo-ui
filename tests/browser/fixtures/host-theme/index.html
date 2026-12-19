@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Revo UI host color scheme</title>
+  </head>
+  <body>
+    <label>Outside <input class="rv-control" /></label>
+    <section id="workspace">
+      <label>Workspace <input class="rv-control" /></label>
+      <section data-rv-color-scheme="light">
+        <label>Explicit light <input class="rv-control" /></label>
+      </section>
+      <!-- Core's resolved theme marker; no Core dependency in the UI repo. -->
+      <revo-grid id="grid" data-rg-theme-scheme="dark">
+        <label>Grid editor <input class="rv-control" /></label>
+      </revo-grid>
+    </section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
