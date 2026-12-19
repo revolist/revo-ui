@@ -61,6 +61,7 @@ export {
   type UiMotionTiming,
 } from './core/motion';
 export {
+  bindHostColorScheme,
   colorSchemeOfTheme,
   inheritColorScheme,
   resolveColorScheme,
