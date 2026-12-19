@@ -80,7 +80,23 @@ export function closesOptionList(event: KeyboardEvent): boolean {
   return event.key === 'Escape' || (event.altKey && event.key === 'ArrowUp');
 }
 
-/** Scrolls only the list, so revealing an option cannot move the page. */
+/** Finds the list's scroller without treating the page as a list scroller. */
+export function scrollContainer(list: HTMLElement): HTMLElement | undefined {
+  const { body, documentElement, defaultView } = list.ownerDocument;
+  for (
+    let node: HTMLElement | null = list;
+    node && node !== body && node !== documentElement;
+    node = node.parentElement
+  ) {
+    const overflow = defaultView?.getComputedStyle(node).overflowY ?? '';
+    if (/auto|scroll|overlay/.test(overflow)) {
+      return node;
+    }
+  }
+  return undefined;
+}
+
+/** Scrolls only the list's scroller, never the surrounding page. */
 export function revealOption(
   list: HTMLElement | null,
   id: string | undefined,
@@ -89,17 +105,17 @@ export function revealOption(
   if (!list || !option) {
     return;
   }
-  // A list that does not overflow sits in a scroller around it. Without
-  // layout (scrollHeight 0) the list is assumed to scroll itself.
-  if (list.scrollHeight > 0 && list.scrollHeight <= list.clientHeight) {
-    option.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  const box = scrollContainer(list);
+  if (!box) {
     return;
   }
-  const bounds = list.getBoundingClientRect();
+  const bounds = box.getBoundingClientRect();
+  const visibleTop = bounds.top + box.clientTop;
+  const visibleBottom = visibleTop + box.clientHeight;
   const { top, bottom } = option.getBoundingClientRect();
-  if (top < bounds.top || bottom - top > bounds.height) {
-    list.scrollTop += top - bounds.top;
-  } else if (bottom > bounds.bottom) {
-    list.scrollTop += bottom - bounds.bottom;
+  if (top < visibleTop || bottom - top > box.clientHeight) {
+    box.scrollTop += top - visibleTop;
+  } else if (bottom > visibleBottom) {
+    box.scrollTop += bottom - visibleBottom;
   }
 }

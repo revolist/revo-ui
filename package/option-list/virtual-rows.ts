@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { scrollContainer } from './navigation';
 import {
   revealTop,
   spacerHeight,
@@ -10,26 +11,6 @@ import {
 } from './virtual-geometry';
 
 export { VIRTUAL_MIN_ROWS } from './virtual-geometry';
-
-/**
- * The element that scrolls the list: the list or an ancestor below the page
- * root. Undefined means the page itself scrolls it, even when `html` or
- * `body` carries the overflow.
- */
-function scrollContainer(list: HTMLElement): HTMLElement | undefined {
-  const { body, documentElement, defaultView } = list.ownerDocument;
-  for (
-    let node: HTMLElement | null = list;
-    node && node !== body && node !== documentElement;
-    node = node.parentElement
-  ) {
-    const overflow = defaultView?.getComputedStyle(node).overflowY ?? '';
-    if (/auto|scroll|overlay/.test(overflow)) {
-      return node;
-    }
-  }
-  return undefined;
-}
 
 /**
  * The visible band of the list's content: its scroller's box, cut to the

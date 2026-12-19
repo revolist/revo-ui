@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   closesOptionList,
   isTextFieldKey,
   optionIndexForKey,
+  revealOption,
 } from './navigation';
 import { opensOptionList } from './opening-keys';
 import { createTypeahead } from './typeahead';
@@ -19,6 +20,28 @@ const options = [
 const labelOf = (option: { label: string }) => option.label;
 const key = (name: string, init: KeyboardEventInit = {}) =>
   new KeyboardEvent('keydown', { key: name, ...init });
+
+it('reveals an option in its enclosing scroller without scrolling the page', () => {
+  const box = document.createElement('div');
+  const list = document.createElement('ul');
+  const option = document.createElement('li');
+  box.style.overflowY = 'auto';
+  option.id = 'reveal-test-option';
+  list.append(option);
+  box.append(list);
+  document.body.append(box);
+  Object.defineProperty(box, 'clientHeight', { value: 100 });
+  vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({
+    top: 50,
+  } as DOMRect);
+  vi.spyOn(option, 'getBoundingClientRect').mockReturnValue({
+    top: 180,
+    bottom: 200,
+  } as DOMRect);
+  revealOption(list, option.id);
+  expect(box.scrollTop).toBe(50);
+  box.remove();
+});
 
 it.each([
   ['Home', 4, 1],

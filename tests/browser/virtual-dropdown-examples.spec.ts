@@ -2,6 +2,30 @@ import { expect, test, type Locator } from '@playwright/test';
 
 const selectPage = '/components/multi-selects-autocomplete/';
 
+test('opening a short multiselect preserves page scroll and popup alignment', async ({
+  page,
+}) => {
+  await page.goto(`${selectPage}#example-multiple-selection`);
+  const trigger = page.getByRole('combobox', { name: 'Multiple views' });
+  await expect(trigger).toBeInViewport();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(200);
+  await trigger.click();
+  const list = page.getByRole('listbox', { name: 'Multiple views' });
+  await expect(list).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(before);
+  await expect
+    .poll(async () => {
+      const anchor = (await trigger.boundingBox())!;
+      const menu = (await list.boundingBox())!;
+      return Math.min(
+        Math.abs(menu.y - (anchor.y + anchor.height)),
+        Math.abs(anchor.y - (menu.y + menu.height)),
+      );
+    })
+    .toBeLessThan(12);
+});
+
 async function expectWindow(example: Locator, list: Locator) {
   const count = example.getByLabel('Rendered options');
   await expect(count).toHaveText(/^\d+ of 5,000 options rendered$/);
