@@ -7,6 +7,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SharedResourcePicker, type ResourcePickerItem } from '.';
 
+function mockOptionBelowViewport(list: HTMLElement, option: HTMLElement) {
+  list.style.overflowY = 'auto';
+  Object.defineProperty(list, 'clientHeight', { value: 100 });
+  vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 200, 100),
+  );
+  vi.spyOn(option, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 200, 200, 40),
+  );
+}
+
 afterEach(() => {
   document.body.innerHTML = '';
 });
@@ -575,12 +586,7 @@ describe('SharedResourcePicker', () => {
     );
     const targetOption = options.item(5);
     const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
-    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 200, 100),
-    );
-    vi.spyOn(targetOption, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 200, 200, 40),
-    );
+    mockOptionBelowViewport(list, targetOption);
     const search = document.querySelector<HTMLInputElement>(
       '.rv-resource-picker__search',
     );
@@ -634,12 +640,7 @@ describe('SharedResourcePicker', () => {
       .querySelectorAll<HTMLElement>('.rv-resource-picker__option')
       .item(5);
     const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
-    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 200, 100),
-    );
-    vi.spyOn(targetOption, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 200, 200, 40),
-    );
+    mockOptionBelowViewport(list, targetOption);
 
     act(() => {
       targetOption.dispatchEvent(
