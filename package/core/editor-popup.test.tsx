@@ -131,3 +131,54 @@ it('keeps editing keys local without preventing native input and retains Escape 
     document.removeEventListener('keyup', keyup);
   }
 });
+
+it('unwinds a portalled popover, editor and dialog one Escape at a time', async () => {
+  const { DialogController, PopoverController } = await import('../surfaces');
+  const { checkPopupOwnership } = await import('../testing');
+  const trigger = document.body.appendChild(document.createElement('button'));
+  trigger.focus();
+  const owner = new DialogController(document);
+  const dialog = owner.open({ title: 'Outer', closeLabel: 'Close' });
+  const editorTrigger = dialog.body.appendChild(
+    document.createElement('button'),
+  );
+  await Promise.resolve();
+  const editor = mountEditorPopup(
+    editorTrigger,
+    () => <button>Choose</button>,
+    { label: 'Editor' },
+  );
+  const innerTrigger = editor.element.querySelector('button')!;
+  const inner = new PopoverController();
+  const content = document.createElement('div');
+  const choice = content.appendChild(document.createElement('button'));
+  inner.open({ anchor: innerTrigger, content });
+  choice.focus();
+
+  try {
+    await checkPopupOwnership({
+      document,
+      press: (key) => {
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      },
+      layers: [
+        { open: () => inner.isOpen, returnFocus: () => innerTrigger },
+        {
+          open: () => editor.element.isConnected,
+          returnFocus: () => editorTrigger,
+        },
+        { open: () => owner.isOpen, returnFocus: () => trigger },
+      ],
+    });
+  } finally {
+    inner.destroy();
+    editor.close();
+    owner.destroy();
+  }
+});

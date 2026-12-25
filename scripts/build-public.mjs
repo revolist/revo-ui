@@ -45,6 +45,18 @@ run(['exec', 'vite', 'build', '--mode', 'browser']);
 // separately, so do not ship the duplicate as an inaccessible asset.
 rmSync(resolve(output, 'unstyled/ui.css'), { force: true });
 
+// The CDN has dedicated builds, and the behavior utilities use the same public
+// entry in both styling modes. Keep these out of the package as duplicate aliases.
+for (const name of [
+  'browser.js',
+  'unstyled/browser.js',
+  'unstyled/agent/index.js',
+  'unstyled/behaviors/index.js',
+  'unstyled/testing/index.js',
+]) {
+  rmSync(resolve(output, name), { force: true });
+}
+
 // Preserve every Sass/CSS export, including its relative imports, and also offer
 // compiled CSS so ordinary consumers don't need a Sass toolchain.
 function copyStyles(directory) {

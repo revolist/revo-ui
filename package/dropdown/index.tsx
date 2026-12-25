@@ -1,6 +1,7 @@
 /** @jsxImportSource preact */
 import { ownsPopupTarget } from '../core/popup-ownership';
 import { useRemoteDropdown } from './remote-hook';
+import { acceptsEscape, isTopDismissalLayer } from '../core/dismissal-layer';
 import { h } from 'preact';
 import { renderPreactInto } from '../preact-mount';
 
@@ -270,7 +271,7 @@ function DropdownSelect<T = any>({
     } else if (event.key === 'Tab' && leavesOnTab) {
       event.stopPropagation();
       closeDropdown();
-    } else if (event.key === 'Escape') {
+    } else if (acceptsEscape(event)) {
       event.preventDefault();
       event.stopPropagation();
       closeDropdown();
@@ -354,6 +355,7 @@ function DropdownSelect<T = any>({
       const target = event.target as Node | null;
       if (
         dropdownElement &&
+        isTopDismissalLayer(dropdownElement) &&
         target &&
         !ownsPopupTarget(dropdownElement, target) &&
         triggerRef.current &&

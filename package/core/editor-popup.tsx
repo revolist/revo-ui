@@ -1,6 +1,13 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource preact */
 import { applyPopupPosition } from './popup-position';
+import {
+  acceptsEscape,
+  consumeEscape,
+  registerDismissalLayer,
+} from './dismissal-layer';
+import { activeFocus, restoreFocus } from '../behaviors/focus-recovery';
+import type { PopupDismissDetails } from '../behaviors/interaction';
 import { ownsPopupTarget } from './popup-ownership';
 import type { ComponentChildren } from 'preact';
 import { createPreactElement, releasePreactElement } from '../preact-mount';
@@ -21,6 +28,7 @@ export interface EditorPopupOptions {
   /** A separate trigger can toggle the popup without applying the draft. */
   trigger?: HTMLElement;
   onClose?: () => void;
+  onBeforeDismiss?: (details: PopupDismissDetails) => boolean | void;
   isAvailable?: () => boolean;
 }
 const sessions = new WeakMap<Document, EditorPopupHandle>();
@@ -41,9 +49,10 @@ export function mountEditorPopup(
       if (autoCommit === commit) autoCommit = undefined;
     };
   };
-  const close = () => {
+  const closeWithFocus = (returnFocus: boolean) => {
     if (closed) return;
     closed = true;
+    layer.release();
     observer.disconnect();
     resizeObserver?.disconnect();
     document.removeEventListener('pointerdown', outside, true);
@@ -55,14 +64,16 @@ export function mountEditorPopup(
     panel.remove();
     if (sessions.get(document)?.element === panel) sessions.delete(document);
     options.onClose?.();
-    if (anchor.isConnected) anchor.focus({ preventScroll: true });
+    if (returnFocus) restoreFocus([anchor]);
   };
+  const close = () => closeWithFocus(true);
   // Related portalled dropdowns are owned by a descendant trigger via aria-controls.
   const owns = (target: Node | null) => {
     if (!target) return false;
     return ownsPopupTarget(panel, target);
   };
   const outside = (event: Event) => {
+    if (!layer.isTop()) return;
     const target = event.target as Node | null;
     if (
       owns(target) ||
@@ -73,23 +84,40 @@ export function mountEditorPopup(
     // Only intentional outside dismissal applies drafts. Escape, virtualization,
     // read-only transitions and programmatic cleanup retain cancellation.
     if (options.isAvailable && !options.isAvailable()) {
-      close();
+      closeWithFocus(false);
       return;
     }
+    if (
+      options.onBeforeDismiss?.({
+        reason: 'outside-press',
+        source: 'pointer',
+        restoreFocus: false,
+        event,
+      }) === false ||
+      closed
+    )
+      return;
     if (autoCommit?.() === false) {
       event.preventDefault();
       event.stopPropagation();
       return;
     }
-    close();
+    closeWithFocus(false);
   };
   const keydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      // An open descendant picker gets the first Escape.
-      if (panel.querySelector('[aria-expanded="true"]')) return;
-      event.preventDefault();
-      event.stopPropagation();
-      close();
+    if (!layer.isTop()) return;
+    if (acceptsEscape(event)) {
+      consumeEscape(event);
+      if (
+        options.onBeforeDismiss?.({
+          reason: 'escape',
+          source: 'keyboard',
+          restoreFocus: true,
+          event,
+        }) !== false
+      )
+        close();
+      return;
     }
     if (event.key === 'Tab' && panel.contains(event.target as Node)) {
       const fields = [
@@ -101,10 +129,10 @@ export function mountEditorPopup(
       );
       const first = fields[0],
         last = fields.at(-1);
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && activeFocus(document) === first) {
         event.preventDefault();
         last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && activeFocus(document) === last) {
         event.preventDefault();
         first?.focus();
       }
@@ -145,6 +173,7 @@ export function mountEditorPopup(
     anchor.closest('revo-grid') ??
     document.body
   ).append(panel);
+  const layer = registerDismissalLayer(panel, anchor);
   const mode = showTopLayerPopup(panel, 'block');
   const positionPanel = () => {
     // Measure natural height before applying the side-specific viewport constraint.

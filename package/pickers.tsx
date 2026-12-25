@@ -1,3 +1,4 @@
+import type { PopupDismissDetails } from './behaviors/interaction';
 import { findOpenDialog } from './core/open-dialog';
 import calendarIcon from '@fortawesome/fontawesome-free/svgs/regular/calendar.svg?raw';
 import { SvgIcon } from './icons/icon';
@@ -107,6 +108,8 @@ export interface PopoverProps {
   /** Optional mount scope for inherited theme tokens and text direction. */
   appendTo?: HTMLElement;
   onClose: () => void;
+  /** Return false to keep the popup open after a dismissal request. */
+  onBeforeDismiss?: (details: PopupDismissDetails) => boolean | void;
   /** Close on pointer presses outside the anchor and content. Defaults to true. */
   closeOnOutside?: boolean;
   /** Close on Escape. Defaults to true. */
@@ -128,6 +131,7 @@ function PopoverSurface({
   closeOnOutside: closeOnOutsideProp,
   closeOnEscape: closeOnEscapeProp,
   onClose,
+  onBeforeDismiss,
   children,
   label,
   className = '',
@@ -142,9 +146,14 @@ function PopoverSurface({
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   // Keep event policy live without moving the open surface or interrupting focus.
-  const dismissal = useRef({ closeOnOutside, closeOnEscape }).current;
+  const dismissal = useRef({
+    closeOnOutside,
+    closeOnEscape,
+    onBeforeDismiss,
+  }).current;
   dismissal.closeOnOutside = closeOnOutside;
   dismissal.closeOnEscape = closeOnEscape;
+  dismissal.onBeforeDismiss = onBeforeDismiss;
   useLayoutEffect(() => {
     if (!open || !anchor || !ref.current) return;
     const content = ref.current;
@@ -172,6 +181,7 @@ function PopoverSurface({
       get closeOnEscape() {
         return dismissal.closeOnEscape;
       },
+      onBeforeDismiss: (details) => dismissal.onBeforeDismiss?.(details),
       content: ref.current,
       display: role === 'menu' ? 'grid' : undefined,
       onDismissRequest: requestDismissal ? requestDismiss : undefined,
@@ -181,7 +191,7 @@ function PopoverSurface({
     });
     const detachMenu =
       role === 'menu'
-        ? attachMenuKeyboard(content, () => controller.close(), dismissal)
+        ? attachMenuKeyboard(content, undefined, { closeOnEscape: false })
         : undefined;
     return () => {
       active = false;

@@ -1,6 +1,12 @@
 import type { ClassPreset } from '../presets/types';
 /** @jsxImportSource preact */
 import { getPopupCoordinates, getPopupViewport } from '../core/popup-position';
+import {
+  acceptsEscape,
+  consumeEscape,
+  registerDismissalLayer,
+} from '../core/dismissal-layer';
+import { activeFocus, restoreFocus } from '../behaviors/focus-recovery';
 import { ownsPopupTarget } from '../core/popup-ownership';
 import { h, type ComponentChildren, type RefObject, render } from 'preact';
 import { inheritPortalContext } from '../core/portal-context';
@@ -264,44 +270,46 @@ export function DropdownPopup({
     triggerRef,
   ]);
 
+  const dismissal = useRef<ReturnType<typeof registerDismissalLayer>>();
   useLayoutEffect(() => {
-    if (!closeOnClickOutside || !onClose) return;
+    const popup = dropdownRef.current;
+    if (!popup) return;
+    const layer = registerDismissalLayer(popup, triggerRef.current);
+    dismissal.current = layer;
+    return layer.release;
+  }, [portalTarget, triggerRef]);
 
-    const ownerDocument =
-      portalTarget?.ownerDocument ??
-      dropdownRef.current?.ownerDocument ??
-      triggerRef.current?.ownerDocument ??
-      (typeof document !== 'undefined' ? document : undefined);
-    if (!ownerDocument) return;
+  useLayoutEffect(() => {
+    const popup = dropdownRef.current;
+    if (!popup) return;
+    const ownerDocument = popup.ownerDocument;
 
     const handlePressOutside = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (ownsPopupTarget(dropdownRef.current, target)) return;
-      if (triggerRef.current?.contains(target)) return;
-      onClose();
+      if (!dismissal.current?.isTop()) return;
+      const path = event.composedPath();
+      const trigger = triggerRef.current;
+      if (path.includes(popup) || (trigger && path.includes(trigger))) return;
+      if (ownsPopupTarget(popup, event.target as Node | null)) return;
+      onClose?.();
     };
 
-    // Pointer gestures can stop bubbling or suppress the compatibility mouse event.
-    ownerDocument.addEventListener('pointerdown', handlePressOutside, true);
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (dropdownRef.current?.querySelector('[aria-expanded="true"]')) return;
-      const active = ownerDocument.activeElement;
-      if (
-        !active ||
-        (!dropdownRef.current?.contains(active) &&
-          !triggerRef.current?.contains(active))
-      )
-        return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-      triggerRef.current
-        ?.querySelector<HTMLElement>('button, input, select')
-        ?.focus();
+      if (!dismissal.current?.isTop() || !acceptsEscape(event)) return;
+      const active = activeFocus(ownerDocument);
+      const trigger = triggerRef.current;
+      if (!popup.contains(active) && !trigger?.contains(active)) return;
+      consumeEscape(event);
+      onClose?.();
+      restoreFocus([
+        trigger?.querySelector<HTMLElement>('button, input, select'),
+      ]);
     };
-    ownerDocument.addEventListener('keydown', handleEscape);
+
+    if (closeOnClickOutside && onClose) {
+      // Pointer gestures can stop bubbling or suppress the compatibility mouse event.
+      ownerDocument.addEventListener('pointerdown', handlePressOutside, true);
+      ownerDocument.addEventListener('keydown', handleEscape);
+    }
     return () => {
       ownerDocument.removeEventListener(
         'pointerdown',

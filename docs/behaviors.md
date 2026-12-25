@@ -1,0 +1,135 @@
+# Compose and test Revo UI behaviors
+
+Use `@revolist/ui/behaviors` to attach Revo UI interactions to DOM elements
+that your application renders. Use the complete Revo UI controls when they
+already provide the interaction and markup you need.
+
+## Keyboard and focus
+
+This example adds one tab stop plus arrow, Home and End navigation to a
+horizontal toolbar. The buttons retain their native activation behavior.
+
+```html
+<div id="formatting" role="toolbar" aria-label="Text formatting">
+  <button type="button">Bold</button>
+  <button type="button" disabled>Underline</button>
+  <button type="button">Italic</button>
+</div>
+```
+
+```ts
+import { attachRovingFocus } from '@revolist/ui/behaviors';
+
+const toolbar = document.querySelector<HTMLElement>('#formatting')!;
+const navigation = attachRovingFocus(toolbar, {
+  orientation: 'horizontal',
+  items: () => [...toolbar.querySelectorAll<HTMLButtonElement>('button')],
+});
+```
+
+Call `navigation.refresh()` after the item list or its disabled state
+changes. Call `navigation.destroy()` when unmounting to remove listeners and
+restore original tab indices. Set `manageTabIndex: false` if your renderer
+already sets the tab stops.
+
+Use `createFocusRecovery(document, reveal)` for a logical target whose DOM
+element can mount after a render. Bind each mounted element to its key, call
+the disposer returned by `bind` on unmount, and call `destroy()` when the
+whole control unmounts. A newer request, intervening focus, or pointer press
+cancels the pending request.
+
+## Popups, selection and resizing
+
+- Use `PopoverController` to position and dismiss an anchored popup.
+  `onBeforeDismiss(details)` can veto Escape, outside presses, or an opted-in
+  press on the anchor. Its details include `reason`, `source`, the DOM event
+  and `restoreFocus`. Call `destroy()` when unmounting.
+- Use `optionIndexForKey` and `createTypeahead` to find an active item for an
+  option list. Use `nextSelection` to calculate the next controlled value.
+  Supply `equals` if your renderer recreates options.
+- Use `attachResizeHandle` for a keyboard- and pointer-operated separator.
+  `onChange(value)` retains its existing signature. Optional
+  `onResize(value, details)` reports the interaction source and event. Use
+  `startDragSession` when you own the drag's geometry and need to track a
+  single pointer with release, cancellation and blur cleanup.
+
+The shared dismissal order applies to Revo UI dialogs, popovers, editor
+popups and dropdowns. Integrate custom overlays using `PopoverController`
+when they need the same Escape ownership. Applications own rendering,
+validation and persistence.
+
+## Test your composition
+
+Use `@revolist/ui/testing` with a mounted fixture and your test runner.
+`checkPattern` returns a list of DOM contract failures. For example, when a
+combobox is open:
+
+```ts
+import { checkPattern } from '@revolist/ui/testing';
+
+const field = document.querySelector<HTMLElement>('[role="combobox"]')!;
+const failures = checkPattern(field, 'combobox');
+if (failures.length) throw new Error(failures.join('\n'));
+```
+
+Use `checkKeyboardNavigation` or `checkDirection` with a browser test
+driver's key-press callback. Use `checkFocusRecovery` for a single dismissal or
+`checkPopupOwnership` for an innermost-first sequence with one Escape per
+layer. Make the callback wait for the UI update if the host renders
+asynchronously. The checks cover specific contracts. Use browser accessibility
+scans and assistive-technology testing for wider coverage.
+
+## Register actions for an agent
+
+Use `@revolist/ui/agent` to give an agent access to the same validated
+commands the host application already uses. Register stable control and action
+IDs. Each control defines the state to expose, and each action defines its
+input validator and command. Supply a host approval callback for actions marked
+`requiresApproval`.
+
+```ts
+import { createRevoAgent, defineAgentAction } from '@revolist/ui/agent';
+
+let status: 'open' | 'closed' = 'open';
+const setStatus = (value: typeof status) => {
+  status = value;
+};
+
+const agent = createRevoAgent();
+const unregister = agent.register('orders-filter', {
+  label: 'Order status',
+  snapshot: () => ({ status }),
+  actions: {
+    setStatus: defineAgentAction(
+      { description: 'Filter orders by status' },
+      (value) => {
+        if (value !== 'open' && value !== 'closed')
+          throw new TypeError('Invalid status');
+        return value;
+      },
+      setStatus,
+    ),
+  },
+});
+
+await agent.execute({
+  control: 'orders-filter',
+  action: 'setStatus',
+  input: 'closed',
+});
+unregister();
+```
+
+In an application, call the same `setStatus` command from the UI callback and
+agent handler. Read `agent.snapshot()` to discover registered actions and
+state. Use the action's abort signal in asynchronous commands. Keep
+permission checks and business validation in the host, including at the point
+of any asynchronous commit.
+
+## Component composition
+
+Use a framework's existing slots or render callbacks with these behavior
+functions. A separate component definition or slot system would need to
+preserve framework-owned refs, portals, controlled events and server entry
+points. The current composition starts with the existing menu, dropdown and
+resize implementations as reference consumers.

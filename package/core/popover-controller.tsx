@@ -16,13 +16,10 @@ import { TooltipSession } from './tooltip-session';
 import { calculateAnchoredPopoverPosition } from './anchored-popover';
 import { createControlId } from './control-id';
 import { inheritPortalContext } from './portal-context';
-import { ownsPopupTarget } from './popup-ownership';
-import {
-  hideTopLayerPopup,
-  showTopLayerPopup,
-  type TopLayerPopupMode,
-} from './top-layer-popup';
-const popoverStacks = new WeakMap<Document, HTMLElement[]>();
+import { hideTopLayerPopup, showTopLayerPopup } from './top-layer-popup';
+import { bindPopoverDismissal } from './popover-dismissal';
+import { restoreFocus as focusTargets } from '../behaviors/focus-recovery';
+import type { PopupDismissDetails } from '../behaviors/interaction';
 
 export interface PopoverOptions {
   anchor: HTMLElement | SVGElement;
@@ -43,6 +40,8 @@ export interface PopoverOptions {
   onClose?: () => void;
   /** Delegate Escape and outside presses to an owner that controls visibility. */
   onDismissRequest?: (restoreFocus: boolean) => void;
+  /** Return false to keep the surface open after Escape or an outside press. */
+  onBeforeDismiss?: (details: PopupDismissDetails) => boolean | void;
   restoreFocus?: boolean;
   closeOnOutside?: boolean;
   /** Treat presses on the anchor as outside presses. */
@@ -66,8 +65,7 @@ export class PopoverController {
     const { anchor, content } = options;
     const document = anchor.ownerDocument;
     const view = document.defaultView;
-    const stack = popoverStacks.get(document) ?? [];
-    popoverStacks.set(document, stack);
+
     const previousParent = content.parentNode;
     const previousSibling = content.nextSibling;
     const originalHidden = content.hidden;
@@ -101,24 +99,15 @@ export class PopoverController {
           );
       applyPopupPosition(content, point);
     };
-    let mode: TopLayerPopupMode | undefined;
     let disposed = false;
-    const closedRoots = new Set<ShadowRoot>();
-    const ownedEvents = new WeakSet<Event>();
     const close = (restoreFocus = options.restoreFocus !== false) => {
       if (disposed) return;
       disposed = true;
-      document.removeEventListener('pointerdown', outside, true);
-      for (const root of closedRoots)
-        root.removeEventListener('pointerdown', insideShadow, true);
-      content.removeEventListener('keydown', keyboard);
+      releaseDismissal();
       content.removeEventListener('wheel', containWheel);
-      document.removeEventListener('keydown', keyboard);
       view?.removeEventListener('resize', position);
       document.removeEventListener('scroll', onScroll, true);
       observer?.disconnect();
-      const index = stack.indexOf(content);
-      if (index !== -1) stack.splice(index, 1);
       hideTopLayerPopup(content, mode);
       releaseMotion();
       if (previousParent?.isConnected)
@@ -135,8 +124,7 @@ export class PopoverController {
       if (originalPopover === null) content.removeAttribute('popover');
       else content.setAttribute('popover', originalPopover);
       if (this.active?.content === content) this.active = undefined;
-      if (restoreFocus && anchor.isConnected)
-        anchor.focus({ preventScroll: true });
+      if (restoreFocus) focusTargets([anchor]);
       options.onClose?.();
     };
     const onScroll = (event: Event) => {
@@ -146,42 +134,11 @@ export class PopoverController {
       if (options.closeOnScroll) close(false);
       else position();
     };
-    const insideShadow = (event: Event) => {
-      const path = event.composedPath();
-      if (path.includes(content)) ownedEvents.add(event);
-      else if (path.includes(anchor)) {
-        if (options.closeOnAnchorPress) ownedEvents.delete(event);
-        else ownedEvents.add(event);
-      } else if (ownsPopupTarget(content, event.target as Node | null))
-        ownedEvents.add(event);
-    };
-    const outside = (event: Event) => {
-      if (stack.at(-1) !== content || options.closeOnOutside === false) return;
-      const path = event.composedPath();
-      if (path.includes(content)) return;
-      // Closed roots hide inner targets from the document. Seed ownership from
-      // the visible host, then let inner listeners override it for the anchor.
-      if ([...closedRoots].some((root) => path.includes(root.host))) {
-        if (
-          path.includes(anchor)
-            ? !options.closeOnAnchorPress
-            : ownsPopupTarget(content, event.target as Node | null)
-        )
-          ownedEvents.add(event);
-        view?.setTimeout(() => {
-          if (!disposed && stack.at(-1) === content && !ownedEvents.has(event))
-            dismiss(false);
-        }, 0);
-        return;
-      }
-      if (path.includes(anchor)) {
-        if (!options.closeOnAnchorPress) return;
-      } else if (ownsPopupTarget(content, event.target as Node | null)) return;
-      dismiss(false);
-    };
-    const dismiss = (restoreFocus: boolean) => {
-      if (options.onDismissRequest) options.onDismissRequest(restoreFocus);
-      else close(restoreFocus);
+    const dismiss = (details: PopupDismissDetails) => {
+      if (options.onBeforeDismiss?.(details) === false || disposed) return;
+      if (options.onDismissRequest)
+        options.onDismissRequest(details.restoreFocus);
+      else close(details.restoreFocus);
     };
     // Keep wheel gestures inside this overlay, while allowing any nested
     // scrollport to consume them in the direction it can still scroll.
@@ -216,30 +173,7 @@ export class PopoverController {
       }
       event.preventDefault();
     };
-    const keyboard = (event: KeyboardEvent) => {
-      if (
-        stack.at(-1) === content &&
-        event.key === 'Escape' &&
-        options.closeOnEscape !== false &&
-        !event.defaultPrevented
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-        dismiss(options.restoreFocus !== false);
-      }
-    };
     (options.appendTo ?? document.body).append(content);
-    for (const element of [anchor, content]) {
-      let node: Node = element;
-      while (true) {
-        const root = node.getRootNode();
-        if (!(root instanceof document.defaultView!.ShadowRoot)) break;
-        if (root.mode === 'closed') closedRoots.add(root);
-        node = root.host;
-      }
-    }
-    for (const root of closedRoots)
-      root.addEventListener('pointerdown', insideShadow, true);
     content.hidden = false;
     Object.assign(content.style, {
       position: 'fixed',
@@ -247,7 +181,7 @@ export class PopoverController {
       margin: '0',
       overscrollBehavior: 'contain',
     });
-    mode = showTopLayerPopup(content, options.display ?? 'block');
+    const mode = showTopLayerPopup(content, options.display ?? 'block');
     const observer = view?.ResizeObserver
       ? new view.ResizeObserver(position)
       : undefined;
@@ -256,12 +190,8 @@ export class PopoverController {
       observer?.observe(options.positionAnchor);
     observer?.observe(content);
     this.active = { content, close, position };
-    stack.push(content);
-    document.addEventListener('pointerdown', outside, true);
-    // Compositions may isolate keyboard events before they reach document.
-    content.addEventListener('keydown', keyboard);
+    const releaseDismissal = bindPopoverDismissal(options, dismiss);
     content.addEventListener('wheel', containWheel, { passive: false });
-    document.addEventListener('keydown', keyboard);
     view?.addEventListener('resize', position);
     document.addEventListener('scroll', onScroll, true);
     position();

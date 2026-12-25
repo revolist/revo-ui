@@ -32,10 +32,19 @@ export class Popover extends AngularComponentAdapter<never> {
     'closeOnOutside'
   >;
   @NgInput() declare 'label'?: AngularInput<'Popover', 'label'>;
+  @NgInput() declare 'onBeforeDismiss'?: AngularInput<
+    'Popover',
+    'onBeforeDismiss'
+  >;
   @NgInput() declare 'onClose'?: AngularInput<'Popover', 'onClose'>;
   @NgInput({ required: true }) declare 'open': AngularInput<'Popover', 'open'>;
   @NgInput() declare 'preset'?: AngularInput<'Popover', 'preset'>;
   @NgInput() declare 'role'?: AngularInput<'Popover', 'role'>;
+  @Output() get beforeDismiss() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'Popover', 'onBeforeDismiss'>>
+    >('onBeforeDismiss');
+  }
   @Output() get closeEvent() {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'Popover', 'onClose'>>

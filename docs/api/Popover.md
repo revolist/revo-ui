@@ -16,16 +16,20 @@ Angular/Svelte: pass `component="Popover"` to the framework's `UiComponent` host
 
 The table lists library-declared props. Standard inherited HTML attributes are omitted to keep the reference focused. Callback and generic types follow the installed package declarations.
 
-| Prop        | Type                              | Required | Description                                                         |
-| ----------- | --------------------------------- | -------- | ------------------------------------------------------------------- |
-| `open`      | `boolean`                         | Yes      |                                                                     |
-| `anchor`    | `HTMLElement \| null`             | Yes      |                                                                     |
-| `appendTo`  | `HTMLElement \| undefined`        | No       | Optional mount scope for inherited theme tokens and text direction. |
-| `onClose`   | `() => void`                      | Yes      |                                                                     |
-| `children`  | `ComponentChildren`               | No       |                                                                     |
-| `label`     | `string \| undefined`             | No       |                                                                     |
-| `className` | `string \| undefined`             | No       |                                                                     |
-| `role`      | `"dialog" \| "menu" \| undefined` | No       |                                                                     |
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `preset` | `PopoverPreset \| undefined` | No |  |
+| `open` | `boolean` | Yes |  |
+| `anchor` | `HTMLElement \| null` | Yes |  |
+| `appendTo` | `HTMLElement \| undefined` | No | Optional mount scope for inherited theme tokens and text direction. |
+| `onClose` | `() => void` | Yes |  |
+| `onBeforeDismiss` | `((details: PopupDismissDetails) => boolean \| void) \| undefined` | No | Return false to keep the popup open after a dismissal request. |
+| `closeOnOutside` | `boolean \| undefined` | No | Close on pointer presses outside the anchor and content. Defaults to true. |
+| `closeOnEscape` | `boolean \| undefined` | No | Close on Escape. Defaults to true. |
+| `children` | `ComponentChildren` | No |  |
+| `label` | `string \| undefined` | No |  |
+| `className` | `string \| undefined` | No |  |
+| `role` | `"dialog" \| "menu" \| undefined` | No |  |
 
 ## Framework slots
 

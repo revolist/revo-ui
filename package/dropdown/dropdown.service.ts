@@ -13,6 +13,7 @@ import {
   isTextFieldKey,
   optionIndexForKey,
 } from '../option-list/navigation';
+import { nextSelection } from '../behaviors/selection';
 import { createTypeahead } from '../option-list/typeahead';
 import type {
   DropdownConfig,
@@ -252,24 +253,13 @@ export function useDropdownService<T = any>(
       if (option === createOption) onCreateOption?.(option);
 
       if (multiSelect) {
-        const isSelected = selectedOptions.some(
-          (selected) =>
-            JSON.stringify(selected.value) === JSON.stringify(option.value),
-        );
-
-        let newSelectedOptions: DropdownOption<T>[];
-
-        if (isSelected) {
-          newSelectedOptions = selectedOptions.filter(
-            (selected) =>
-              JSON.stringify(selected.value) !== JSON.stringify(option.value),
-          );
-        } else {
-          newSelectedOptions = [...selectedOptions, option];
-        }
-
-        setSelectedOptions(newSelectedOptions);
-        onChange(newSelectedOptions.map((opt) => opt.value));
+        const next = nextSelection(selectedOptions, option, {
+          multiple: true,
+          equals: (left, right) =>
+            JSON.stringify(left.value) === JSON.stringify(right.value),
+        });
+        setSelectedOptions([...next]);
+        onChange(next.map((item) => item.value));
 
         // Don't close dropdown in multiselect mode
         if (autocomplete) {

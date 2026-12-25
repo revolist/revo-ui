@@ -59,6 +59,17 @@ test('public package keeps gallery assets out of library builds', () => {
   assert(existsSync(resolve(root, 'presets/theme.schema.json')));
 });
 
+test('public builds share one entry for style-neutral behaviors, testing and agent APIs', () => {
+  for (const name of ['agent', 'behaviors', 'testing']) {
+    assert(existsSync(resolve(root, name, 'index.js')));
+    assert(!existsSync(resolve(root, 'unstyled', name, 'index.js')));
+  }
+  assert(!existsSync(resolve(root, 'browser.js')));
+  assert(!existsSync(resolve(root, 'unstyled/browser.js')));
+  assert(existsSync(resolve(root, 'browser/revo-ui.js')));
+  assert(existsSync(resolve(root, 'browser/revo-ui.global.js')));
+});
+
 test('unstyled entrypoints omit the duplicate extracted stylesheet', () => {
   assert(!existsSync(resolve(root, 'unstyled/ui.css')));
   const modules = output.filter(

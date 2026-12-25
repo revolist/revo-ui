@@ -184,6 +184,30 @@ test('archive excludes commercial scheduling and conditional-format rules', () =
   }
 });
 
+test('behavior, testing and agent subpaths import without a browser', () => {
+  execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+    import assert from 'node:assert/strict';
+    import { nextSelection, createFocusRecovery, PopoverController } from '@revolist/ui/behaviors';
+    import { checkPopupOwnership } from '@revolist/ui/testing';
+    import { createRevoAgent } from '@revolist/ui/agent';
+
+    const option = { label: 'Ready' };
+    assert.deepEqual(nextSelection([], option), [option]);
+    assert.equal(typeof createFocusRecovery, 'function');
+    assert.equal(typeof PopoverController, 'function');
+    assert.equal(typeof checkPopupOwnership, 'function');
+    assert.deepEqual(createRevoAgent().snapshot(), []);
+  `,
+    ],
+    { cwd: fixture },
+  );
+});
+
 test('date utilities execute in Node without a DOM or private workspace packages', () => {
   const script = `
     import assert from 'node:assert/strict';

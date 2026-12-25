@@ -16,15 +16,19 @@ Angular/Svelte: pass `component="ResizeHandle"` to the framework's `UiComponent`
 
 The table lists library-declared props. Standard inherited HTML attributes are omitted to keep the reference focused. Callback and generic types follow the installed package declarations.
 
-| Prop        | Type                          | Required | Description |
-| ----------- | ----------------------------- | -------- | ----------- |
-| `value`     | `number`                      | Yes      |             |
-| `min`       | `number \| undefined`         | No       |             |
-| `max`       | `number \| undefined`         | No       |             |
-| `step`      | `number \| undefined`         | No       |             |
-| `label`     | `string`                      | Yes      |             |
-| `onChange`  | `(value: number) => void`     | Yes      |             |
-| `direction` | `"ltr" \| "rtl" \| undefined` | No       |             |
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `value` | `number` | Yes |  |
+| `min` | `number \| undefined` | No |  |
+| `max` | `number \| undefined` | No |  |
+| `step` | `number \| undefined` | No |  |
+| `label` | `string` | Yes |  |
+| `acceptValue` | `((value: number) => boolean) \| undefined` | No | Rejects a proposed width without changing the handle's current value. |
+| `onChange` | `(value: number) => void` | Yes |  |
+| `onResize` | `((value: number, details: InteractionDetails<"resize">) => void) \| undefined` | No | Reports the input source and event after an accepted width change. |
+| `direction` | `"ltr" \| "rtl" \| undefined` | No |  |
+| `preset` | `ClassPreset \| undefined` | No |  |
+| `className` | `string \| undefined` | No |  |
 
 ## Framework slots
 
