@@ -1,5 +1,7 @@
 import type { InteractionDetails } from '../behaviors/interaction';
+import { copyAgentValue } from './value';
 
+/** JSON-compatible data exposed to or returned by an agent. */
 export type AgentValue =
   | null
   | boolean
@@ -41,7 +43,7 @@ export function defineAgentAction<Input>(
   execute: (input: Input, context: AgentActionContext) => ActionResult,
 ): AgentAction {
   return {
-    info: { ...info },
+    info: copyActionInfo(info),
     prepare(input) {
       const validated = validate(input);
       return (context) => execute(validated, context);
@@ -106,12 +108,12 @@ export function createRevoAgent({ approve }: RevoAgentOptions = {}) {
     const active = signal ? AbortSignal.any([signal, lifetime]) : lifetime;
     active.throwIfAborted();
     // Own the request across the asynchronous approval boundary.
-    const copy = structuredClone(request);
+    const copy = copyRequest(request);
     const run = action.prepare(copy.input);
     if (action.info.requiresApproval) {
       const approved = await approve?.(
-        structuredClone(copy),
-        { ...action.info },
+        copyRequest(copy),
+        copyActionInfo(action.info),
         active,
       );
       active.throwIfAborted();
@@ -120,7 +122,12 @@ export function createRevoAgent({ approve }: RevoAgentOptions = {}) {
       }
     }
     active.throwIfAborted();
-    return run({ reason: 'execute-action', source: 'agent', signal: active });
+    const result = await run({
+      reason: 'execute-action',
+      source: 'agent',
+      signal: active,
+    });
+    return result === undefined ? undefined : copyAgentValue(result);
   }
 
   return {
@@ -134,10 +141,39 @@ function describeControl([id, { control, actions }]: [string, Registration]) {
   return {
     id,
     label: control.label,
-    state: structuredClone(control.snapshot()),
+    state: copyAgentValue(control.snapshot()),
     actions: Array.from(actions, ([name, { info }]) => ({
       name,
-      ...structuredClone(info),
+      ...copyActionInfo(info),
     })),
+  };
+}
+
+function copyRequest({ input, ...request }: AgentRequest): AgentRequest {
+  return {
+    ...structuredClone(request),
+    ...(input === undefined ? {} : { input: copyAgentValue(input) }),
+  };
+}
+
+function copyActionInfo({
+  inputSchema,
+  ...info
+}: AgentActionInfo): AgentActionInfo {
+  if (
+    inputSchema !== undefined &&
+    (inputSchema === null ||
+      typeof inputSchema !== 'object' ||
+      Array.isArray(inputSchema))
+  ) {
+    throw new TypeError(
+      'Expected a JSON-compatible Revo UI agent input schema.',
+    );
+  }
+  return {
+    ...structuredClone(info),
+    ...(inputSchema === undefined
+      ? {}
+      : { inputSchema: copyAgentValue(inputSchema) }),
   };
 }
