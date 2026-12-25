@@ -98,8 +98,10 @@ export function createRevoAgent({ approve }: RevoAgentOptions = {}) {
     request: AgentRequest,
     signal?: AbortSignal,
   ): Promise<AgentValue | void> {
-    const registration = controls.get(request.control);
-    const action = registration?.actions.get(request.action);
+    // Read the command identity once so approval describes the selected handler.
+    const { control, action: actionName } = request;
+    const registration = controls.get(control);
+    const action = registration?.actions.get(actionName);
     if (!registration || !action) {
       throw new Error('Unknown Revo UI control or action.');
     }
@@ -108,7 +110,11 @@ export function createRevoAgent({ approve }: RevoAgentOptions = {}) {
     const active = signal ? AbortSignal.any([signal, lifetime]) : lifetime;
     active.throwIfAborted();
     // Own the request across the asynchronous approval boundary.
-    const copy = copyRequest(request);
+    const copy = copyRequest({
+      control,
+      action: actionName,
+      input: request.input,
+    });
     const run = action.prepare(copy.input);
     if (action.info.requiresApproval) {
       const approved = await approve?.(
@@ -122,12 +128,7 @@ export function createRevoAgent({ approve }: RevoAgentOptions = {}) {
       }
     }
     active.throwIfAborted();
-    const result = await run({
-      reason: 'execute-action',
-      source: 'agent',
-      signal: active,
-    });
-    return result === undefined ? undefined : copyAgentValue(result);
+    return executePreparedAction(run, active);
   }
 
   return {
@@ -147,6 +148,27 @@ function describeControl([id, { control, actions }]: [string, Registration]) {
       ...copyActionInfo(info),
     })),
   };
+}
+
+async function executePreparedAction(
+  run: ReturnType<AgentAction['prepare']>,
+  signal: AbortSignal,
+): Promise<AgentValue | void> {
+  const pending = run({ reason: 'execute-action', source: 'agent', signal });
+  // Detach synchronous results before another invocation can mutate host state.
+  const result = isPendingResult(pending) ? await pending : pending;
+  return result === undefined ? undefined : copyAgentValue(result);
+}
+
+function isPendingResult(
+  result: ActionResult,
+): result is Promise<AgentValue | void> {
+  return (
+    result !== null &&
+    typeof result === 'object' &&
+    'then' in result &&
+    typeof result.then === 'function'
+  );
 }
 
 function copyRequest({ input, ...request }: AgentRequest): AgentRequest {
