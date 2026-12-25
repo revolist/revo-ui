@@ -31,6 +31,12 @@ readability audit (`pnpm exec eslint --config eslint.config.mjs <paths>`).
 Do not run repository-wide write/fix commands unless requested. Keep generated
 artifacts under their own owners.
 
+For changed application JSX, run the opt-in [design-system ownership check](docs/design-system-lint.md)
+with `pnpm exec eslint --config eslint.design-system.config.mjs <paths>`.
+Prefer shared controls; preserve native interaction semantics and explain a
+specific exception if a specialized control needs one. Do not apply this
+policy to shared component internals.
+
 - Match nearby code and the existing Prettier configuration.
 - Use short local names that describe the domain. Do not repeat the enclosing
   component or module name in each variable.
