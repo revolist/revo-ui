@@ -292,7 +292,9 @@ test('controls operate without a grid and report no client errors', async ({
   await page.reload();
   await expect(page.locator('revo-grid')).toHaveCount(0);
   const tabSection = page.locator('#tabs-and-lists');
-  await expect(tabSection.locator('.catalog-example')).toHaveCount(2);
+  await expect(
+    tabSection.locator('.catalog-example').getByRole('heading', { level: 3 }),
+  ).toHaveText(['Segmented tabs', 'Listbox', 'Virtualized list']);
   await expect(tabSection.getByRole('tablist')).toHaveCount(1);
   await expect(tabSection.getByRole('radiogroup')).toHaveCount(0);
   await tabSection.getByRole('tab', { name: 'Board', exact: true }).click();
@@ -543,13 +545,22 @@ test('shared controls retain state and logical RTL spacing', async ({
       .getByRole('navigation', { name: 'Result pages', exact: true })
       .locator('[aria-live]'),
   ).toHaveText('1 / 5');
-  const invalid = page.locator('input[aria-invalid="true"]');
+  const validation = page.locator('#example-form-fields-and-validation');
+  const invalid = validation.getByRole('textbox', {
+    name: 'Invalid example',
+    exact: true,
+  });
+  const readOnly = validation.getByRole('textbox', {
+    name: 'Read only example',
+    exact: true,
+  });
+  await expect(invalid).toHaveAttribute('aria-invalid', 'true');
+  await expect(invalid).toHaveAccessibleDescription('Enter a project name.');
+  await expect(readOnly).toHaveJSProperty('readOnly', true);
   expect(
     await invalid.evaluate((element) => getComputedStyle(element).borderColor),
   ).not.toBe(
-    await page
-      .getByRole('textbox', { name: 'Read only example', exact: true })
-      .evaluate((element) => getComputedStyle(element).borderColor),
+    await readOnly.evaluate((element) => getComputedStyle(element).borderColor),
   );
   await setGalleryPreference(page, 'Right to left', 'toggle');
   const search = page
@@ -1389,6 +1400,8 @@ test('resource selection reuses shared search and keeps selection while filterin
 test('selection list variants keep groups independently selected', async ({
   page,
 }, info) => {
+  // The four viewport/theme combinations each capture three panels.
+  test.setTimeout(60_000);
   const formats = page.getByRole('listbox', {
     name: 'Value formats',
     exact: true,
@@ -1399,11 +1412,21 @@ test('selection list variants keep groups independently selected', async ({
   });
   await expect(formats.locator('.rv-editor-list__content')).toHaveCount(2);
   await expect(visuals.getByRole('group', { name: 'Identity' })).toBeVisible();
-  await formats.getByRole('option', { name: /Number/ }).focus();
-  await formats.getByRole('option', { name: /Number/ }).press('Home');
-  await expect(
-    formats.getByRole('option', { name: /Automatic/ }),
-  ).toHaveAttribute('aria-selected', 'true');
+  await formats.focus();
+  await expect(formats).toBeFocused();
+  const number = formats.getByRole('option', { name: /Number/ });
+  await expect(formats).toHaveAttribute(
+    'aria-activedescendant',
+    (await number.getAttribute('id'))!,
+  );
+  await formats.press('Home');
+  const automatic = formats.getByRole('option', { name: /Automatic/ });
+  await expect(formats).toBeFocused();
+  await expect(formats).toHaveAttribute(
+    'aria-activedescendant',
+    (await automatic.getAttribute('id'))!,
+  );
+  await expect(automatic).toHaveAttribute('aria-selected', 'true');
   await expect(
     visuals.getByRole('option', { name: 'None', exact: true }),
   ).toHaveAttribute('aria-selected', 'true');
@@ -1417,14 +1440,24 @@ test('selection list variants keep groups independently selected', async ({
     page.locator('#formatting-controls').getByRole('listbox'),
   ).toHaveCount(0);
   const plain = example.getByRole('listbox', { name: 'Items', exact: true });
-  await plain.getByRole('option', { name: 'Table', exact: true }).focus();
-  await plain.getByRole('option', { name: 'Table', exact: true }).press('End');
+  await plain.focus();
+  await expect(plain).toBeFocused();
+  const table = plain.getByRole('option', { name: 'Table', exact: true });
+  await expect(plain).toHaveAttribute(
+    'aria-activedescendant',
+    (await table.getAttribute('id'))!,
+  );
   await expect(
-    plain.getByRole('option', { name: 'Board', exact: true }),
-  ).toBeFocused();
-  await expect(
-    plain.getByRole('option', { name: 'Board', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
+    plain.getByRole('option', { name: 'Calendar', exact: true }),
+  ).toBeDisabled();
+  await plain.press('End');
+  const board = plain.getByRole('option', { name: 'Board', exact: true });
+  await expect(plain).toBeFocused();
+  await expect(plain).toHaveAttribute(
+    'aria-activedescendant',
+    (await board.getAttribute('id'))!,
+  );
+  await expect(board).toHaveAttribute('aria-selected', 'true');
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const theme of ['light', 'dark']) {
