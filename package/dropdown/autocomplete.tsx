@@ -1,4 +1,5 @@
 /** @jsxImportSource preact */
+import { acceptsEscape, isTopDismissalLayer } from '../core/dismissal-layer';
 import { h } from 'preact';
 import {
   useCallback,
@@ -177,9 +178,12 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
     const document = trigger.current!.ownerDocument;
     const outside = (event: PointerEvent) => {
       const target = event.target as Node | null;
+      const popup = document.getElementById(menuId);
       if (
+        !popup ||
+        !isTopDismissalLayer(popup) ||
         trigger.current?.contains(target) ||
-        ownsPopupTarget(document.getElementById(menuId), target)
+        ownsPopupTarget(popup, target)
       )
         return;
       if (props.beforeOutsideClose?.() === false) {
@@ -232,7 +236,7 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
     const arrow = ['ArrowDown', 'ArrowUp'].includes(event.key);
     if (event.key === 'Tab') {
       handleTab(event);
-    } else if (event.key === 'Escape' || (open && closesOptionList(event))) {
+    } else if (acceptsEscape(event) || (open && closesOptionList(event))) {
       if (open) {
         event.preventDefault();
       }
@@ -374,7 +378,7 @@ export function AutocompleteDropdown<T>(props: DropdownProps<T>) {
               event.stopPropagation();
               if (event.key === 'Tab') {
                 handleTab(event);
-              } else if (event.key === 'Escape') {
+              } else if (acceptsEscape(event)) {
                 event.preventDefault();
                 focusInput();
                 close();

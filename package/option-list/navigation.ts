@@ -28,9 +28,9 @@ function findEnabled(
  * The option a navigation key leads to, skipping disabled ones. Undefined means
  * the key does not navigate; -1 means no option is enabled.
  */
-export function optionIndexForKey(
+export function optionIndexForKey<Option>(
   key: string,
-  options: readonly ListOption[],
+  options: readonly (Option & ListOption)[],
   current: number,
   wrap = true,
 ): number | undefined {
@@ -75,9 +75,19 @@ export function isComposing(event: KeyboardEvent): boolean {
   return event.isComposing || event.keyCode === 229;
 }
 
+/** Ignore repeated, claimed, and IME Escape presses. */
+export function acceptsEscape(event: KeyboardEvent): boolean {
+  return (
+    event.key === 'Escape' &&
+    !event.defaultPrevented &&
+    !event.repeat &&
+    !isComposing(event)
+  );
+}
+
 /** Escape, or Alt with Up as in native selects, closes an open list. */
 export function closesOptionList(event: KeyboardEvent): boolean {
-  return event.key === 'Escape' || (event.altKey && event.key === 'ArrowUp');
+  return acceptsEscape(event) || (event.altKey && event.key === 'ArrowUp');
 }
 
 /** Finds the list's scroller without treating the page as a list scroller. */

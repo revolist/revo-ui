@@ -15,6 +15,13 @@ import {
 import { attachDialogDrag } from './dialog/dialog.drag';
 import type { DialogHandle, DialogOpenOptions } from './dialog/dialog.types';
 
+import {
+  acceptsEscape,
+  consumeEscape,
+  registerDismissalLayer,
+} from './core/dismissal-layer';
+import { activeFocus, restoreFocus } from './behaviors/focus-recovery';
+
 const dialogStacks = new WeakMap<Document, HTMLElement[]>();
 const inertCounts = new WeakMap<
   Element,
@@ -60,7 +67,7 @@ export class DialogController {
   open(options: DialogOpenOptions): DialogHandle {
     this.close();
     const document = this.document;
-    const previous = document.activeElement as HTMLElement | null;
+    const previous = activeFocus(document) as HTMLElement | null;
     let closed = false;
     let disposeDrag: (() => void) | undefined;
     const releaseContext: (() => void)[] = [];
@@ -76,6 +83,7 @@ export class DialogController {
       }
       releaseBackground?.();
       releasePreactElement(elements.root);
+      layer.release();
       const index = stack.indexOf(elements.root);
       const wasTop = index === stack.length - 1;
       if (index !== -1) stack.splice(index, 1);
@@ -89,12 +97,7 @@ export class DialogController {
               options.returnFocus,
               previous ?? undefined,
             );
-          else {
-            const target = [options.returnFocus, previous].find(
-              (element) => element?.isConnected,
-            );
-            target?.focus?.({ preventScroll: true });
-          }
+          else restoreFocus([options.returnFocus, previous]);
         }
       }
     };
@@ -106,20 +109,27 @@ export class DialogController {
       inheritColorScheme(previous, elements.root),
     );
     elements.root.addEventListener('mousedown', (event) => {
-      if (event.target === elements.root && stack.at(-1) === elements.root)
-        close();
+      if (event.target === elements.root && layer.isTop()) close();
     });
     elements.root.addEventListener('keydown', (event) => {
-      if (stack.at(-1) !== elements.root) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
+      if (layer.isTop() && acceptsEscape(event)) {
+        consumeEscape(event);
         close();
-      } else if (event.key === 'Tab') trapDialogFocus(elements.root, event);
+      } else if (
+        stack.at(-1) === elements.root &&
+        event.key === 'Tab' &&
+        !event.defaultPrevented
+      ) {
+        trapDialogFocus(elements.root, event);
+      }
     });
     releaseBackground = inertBackground(document);
     document.body.append(elements.root);
     stack.push(elements.root);
+    const layer = registerDismissalLayer(
+      elements.root,
+      options.returnFocus ?? previous,
+    );
     if (options.draggable !== false)
       disposeDrag = attachDialogDrag({
         target: elements.surface,
@@ -150,154 +160,8 @@ export {
   type PopoverOptions,
 } from './core/popover-controller';
 
-/** Keyboard behavior for menu surfaces; activation stays on native buttons. */
-export function attachMenuKeyboard(
-  menu: HTMLElement,
-  onClose: () => void = () => {},
-  options: { closeOnEscape?: boolean } = {},
-) {
-  const listener = (event: KeyboardEvent) => {
-    const items = Array.from(
-      menu.querySelectorAll<HTMLElement>(
-        '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]',
-      ),
-    ).filter(
-      (item) =>
-        item.closest('[role="menu"]') === menu &&
-        item.getAttribute('aria-disabled') !== 'true' &&
-        !item.hasAttribute('disabled') &&
-        !item.hidden,
-    );
-    const current = items.indexOf(
-      menu.ownerDocument.activeElement as HTMLElement,
-    );
-    if (
-      ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) &&
-      items.length
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
-      const index =
-        event.key === 'Home'
-          ? 0
-          : event.key === 'End'
-            ? items.length - 1
-            : (current + (event.key === 'ArrowUp' ? -1 : 1) + items.length) %
-              items.length;
-      items[index]?.focus();
-    } else if (event.key === 'Escape' && options.closeOnEscape !== false) {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    }
-  };
-  menu.addEventListener('keydown', listener);
-  return () => menu.removeEventListener('keydown', listener);
-}
-
-export interface ResizeOptions {
-  value: number;
-  min?: number;
-  max?: number;
-  step?: number;
-  label: string;
-  /** Rejects a proposed width without changing the handle's current value. */
-  acceptValue?: (value: number) => boolean;
-  onChange: (value: number) => void;
-  direction?: 'ltr' | 'rtl';
-}
-/** Width resize controller. An options reader keeps controlled updates from interrupting a drag. */
-export function attachResizeHandle(
-  handle: HTMLElement,
-  options: ResizeOptions | (() => ResizeOptions),
-) {
-  const readOptions = typeof options === 'function' ? options : () => options;
-  let value = readOptions().value;
-  let externalValue = value;
-  const currentOptions = () => {
-    const current = readOptions();
-    if (current.value !== externalValue) {
-      externalValue = current.value;
-      value = current.value;
-    }
-    return current;
-  };
-  let disposeDrag = () => {};
-  const set = (next: number) => {
-    const current = currentOptions();
-    const proposed = Math.min(
-      current.max ?? Infinity,
-      Math.max(current.min ?? 0, next),
-    );
-    if (current.acceptValue?.(proposed) === false) return;
-    value = proposed;
-    handle.setAttribute('aria-valuenow', String(value));
-    current.onChange(value);
-  };
-  const initialOptions = readOptions();
-  handle.setAttribute('role', 'separator');
-  handle.setAttribute('aria-orientation', 'vertical');
-  handle.setAttribute('aria-label', initialOptions.label);
-  handle.tabIndex = 0;
-  handle.setAttribute('aria-valuenow', String(value));
-  if (initialOptions.min !== undefined)
-    handle.setAttribute('aria-valuemin', String(initialOptions.min));
-  if (initialOptions.max !== undefined)
-    handle.setAttribute('aria-valuemax', String(initialOptions.max));
-  const keyboard = (event: KeyboardEvent) => {
-    const current = currentOptions();
-    const sign = current.direction === 'rtl' ? -1 : 1;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      set(
-        value +
-          (event.key === 'ArrowLeft' ? -1 : 1) * sign * (current.step ?? 10),
-      );
-    } else if (event.key === 'Home' && current.min !== undefined) {
-      event.preventDefault();
-      set(current.min);
-    } else if (event.key === 'End' && current.max !== undefined) {
-      event.preventDefault();
-      set(current.max);
-    }
-  };
-  const pointer = (event: PointerEvent) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    disposeDrag();
-    const current = currentOptions();
-    const sign = current.direction === 'rtl' ? -1 : 1;
-    handle.focus({ preventScroll: true });
-    const start = event.clientX,
-      initial = value,
-      document = handle.ownerDocument;
-    const move = (next: PointerEvent) => {
-      if (next.pointerId === event.pointerId)
-        set(initial + (next.clientX - start) * sign);
-    };
-    const end = (next: PointerEvent) => {
-      if (next.pointerId === event.pointerId) disposeDrag();
-    };
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', end);
-    document.addEventListener('pointercancel', end);
-    const blur = () => disposeDrag();
-    document.defaultView?.addEventListener('blur', blur);
-    disposeDrag = () => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', end);
-      document.removeEventListener('pointercancel', end);
-      document.defaultView?.removeEventListener('blur', blur);
-    };
-  };
-  handle.addEventListener('keydown', keyboard);
-  handle.addEventListener('pointerdown', pointer);
-  return () => {
-    disposeDrag();
-    handle.removeEventListener('keydown', keyboard);
-    handle.removeEventListener('pointerdown', pointer);
-  };
-}
+export { attachMenuKeyboard } from './behaviors/menu';
+export { attachResizeHandle, type ResizeOptions } from './behaviors/resize';
 
 export { useTooltip, ControlTooltip } from './core/tooltip';
 export {

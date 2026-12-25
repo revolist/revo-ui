@@ -462,3 +462,44 @@ it('takes the dialog scheme from its opener and restores focus to the configured
   handle.close();
   expect(document.activeElement).toBe(returnFocus);
 });
+
+it('reports cancellable dismissal with a reason and leaves outside focus to the browser', () => {
+  const anchor = button('Open');
+  const outside = button('Outside');
+  const content = document.createElement('div');
+  const dismiss = vi.fn(() => false);
+  const controller = new PopoverController();
+  disposers.push(() => controller.destroy());
+  controller.open({
+    anchor,
+    content,
+    closeOnAnchorPress: true,
+    onBeforeDismiss: dismiss,
+  });
+  const escape = new KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  });
+  content.dispatchEvent(escape);
+  expect(escape.defaultPrevented).toBe(true);
+  expect(controller.isOpen).toBe(true);
+  expect(dismiss).toHaveBeenLastCalledWith({
+    reason: 'escape',
+    source: 'keyboard',
+    event: escape,
+    restoreFocus: true,
+  });
+  dismiss.mockReturnValueOnce(true);
+  outside.focus();
+  const press = new PointerEvent('pointerdown', { bubbles: true });
+  outside.dispatchEvent(press);
+  expect(controller.isOpen).toBe(false);
+  expect(document.activeElement).toBe(outside);
+  expect(dismiss).toHaveBeenLastCalledWith({
+    reason: 'outside-press',
+    source: 'pointer',
+    event: press,
+    restoreFocus: false,
+  });
+});

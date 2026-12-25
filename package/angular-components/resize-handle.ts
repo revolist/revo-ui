@@ -33,6 +33,7 @@ export class ResizeHandle extends AngularComponentAdapter<never> {
   @NgInput() declare 'max'?: AngularInput<'ResizeHandle', 'max'>;
   @NgInput() declare 'min'?: AngularInput<'ResizeHandle', 'min'>;
   @NgInput() declare 'onChange'?: AngularInput<'ResizeHandle', 'onChange'>;
+  @NgInput() declare 'onResize'?: AngularInput<'ResizeHandle', 'onResize'>;
   @NgInput() declare 'preset'?: AngularInput<'ResizeHandle', 'preset'>;
   @NgInput() declare 'step'?: AngularInput<'ResizeHandle', 'step'>;
   @NgInput({ required: true }) declare 'value': AngularInput<
@@ -43,6 +44,11 @@ export class ResizeHandle extends AngularComponentAdapter<never> {
     return this.rvOutput<
       AngularCallbackValue<AngularInput<'ResizeHandle', 'onChange'>>
     >('onChange');
+  }
+  @Output() get resize() {
+    return this.rvOutput<
+      AngularCallbackValue<AngularInput<'ResizeHandle', 'onResize'>>
+    >('onResize');
   }
   protected rvResolveProps() {
     return this.rvInputValues;

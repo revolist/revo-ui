@@ -19,9 +19,9 @@ export function createTypeahead(now: () => number = Date.now) {
   let text = '';
   let typedAt = -Infinity;
 
-  return <Option extends ListOption>(
+  return <Option>(
     event: KeyboardEvent,
-    options: readonly Option[],
+    options: readonly (Option & ListOption)[],
     current: number,
     labelOf: (option: Option) => string,
   ): number | undefined => {

@@ -189,6 +189,8 @@ for invalid values. The entry point also exports ISO types, parsing and
 serialization helpers, `subtractDays`, `endOfMonth`, and `compareIsoDates`.
 These utilities do not require a framework, DOM, or stylesheet.
 
+[Compose Revo UI behaviors](docs/behaviors.md) for custom DOM controls, keyboard and accessibility checks, or host-defined agent actions.
+
 Library source is in `package/`; the root manifest defines public exports.
 `internal/` contains date and chart utilities bundled into the distribution.
 The gallery lives in `src/`. Both builds use `vite.config.ts`; library builds
