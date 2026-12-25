@@ -1,43 +1,43 @@
-import { commonColors } from './common-palettes';
+import { runtimeColors } from './runtime-palette';
 
 /** Built-in colors; preserve concrete values for portable drawings and persisted defaults. */
 export const CHART_SERIES_COLORS = {
-  violet: commonColors.hex6647f0,
-  orange: commonColors.hexfc6d2d,
-  blue: commonColors.hex0091ff,
-  magenta: commonColors.hexff02f0,
-  teal: commonColors.hex00b8a6,
-  yellow: commonColors.hexf5b700,
-  pink: commonColors.hexe14b8d,
-  indigo: commonColors.hex6c78f4,
+  violet: runtimeColors.hex6647f0,
+  orange: runtimeColors.hexfc6d2d,
+  blue: runtimeColors.hex0091ff,
+  magenta: runtimeColors.hexff02f0,
+  teal: runtimeColors.hex00b8a6,
+  yellow: runtimeColors.hexf5b700,
+  pink: runtimeColors.hexe14b8d,
+  indigo: runtimeColors.hex6c78f4,
 } as const;
 
 export const CHART_THEME_LIGHT = {
-  background: commonColors.white,
-  foreground: commonColors.hex171717,
-  muted: commonColors.hex666666,
-  grid: commonColors.hexe0e0e0,
+  background: runtimeColors.white,
+  foreground: runtimeColors.hex171717,
+  muted: runtimeColors.hex666666,
+  grid: runtimeColors.hexe0e0e0,
 } as const;
 
 export const CHART_THEME_DARK = {
-  background: commonColors.hex1b1b1f,
-  foreground: commonColors.hexf5f5f5,
-  muted: commonColors.hexa3a3a3,
-  grid: commonColors.hex404040,
+  background: runtimeColors.hex1b1b1f,
+  foreground: runtimeColors.hexf5f5f5,
+  muted: runtimeColors.hexa3a3a3,
+  grid: runtimeColors.hex404040,
 } as const;
 
 export const CHART_GEOGRAPHIC_COLORS = {
-  markLight: commonColors.hex4285d4,
-  markDark: commonColors.hex60a5fa,
-  heatLight: commonColors.hexe8590c,
-  heatDark: commonColors.hexfb923c,
+  markLight: runtimeColors.hex4285d4,
+  markDark: runtimeColors.hex60a5fa,
+  heatLight: runtimeColors.hexe8590c,
+  heatDark: runtimeColors.hexfb923c,
 } as const;
 
 export const CHART_DRAWING_COLORS = {
-  black: commonColors.black,
-  white: commonColors.white,
-  annotation: commonColors.watermarkForeground,
-  textFallback: commonColors.hex171717,
+  black: runtimeColors.black,
+  white: runtimeColors.white,
+  annotation: runtimeColors.watermarkForeground,
+  textFallback: runtimeColors.hex171717,
 } as const;
 
 export const chartPalettes = [

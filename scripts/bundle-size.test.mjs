@@ -25,6 +25,22 @@ test('budgets reject growth and missing measurements instead of updating limits'
   );
 });
 
+test('aggregate UI bundles do not retain the product color catalog', async () => {
+  for (const entry of ['native.js', 'react.js']) {
+    const { code } = await measureEntry(entry);
+    assert(!code.includes('legacy_hex_'), `${entry} includes legacy colors`);
+    assert(
+      !code.includes('watermarkBackground'),
+      `${entry} includes unrelated trial colors`,
+    );
+  }
+  // The explicitly imported public color catalog must still provide these keys.
+  const { commonColors } =
+    await import('../dist/color-palette/common-palettes.js');
+  assert.equal(commonColors.legacy_hex_ddd, '#ddd');
+  assert.equal(commonColors.watermarkBackground, 'rgba(166, 0, 0, 0.9)');
+});
+
 test('a published React button import does not retain dropdown implementation', async () => {
   const result = await measureEntry('react.js', ['SvgButton']);
   assert(
