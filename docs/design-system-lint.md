@@ -80,7 +80,11 @@ recommends its available components instead of a Preact import.
 
 Native submit/reset buttons, dynamically typed/spread controls, native radio
 inputs, and specialized focus-owning triggers/options are intentionally left
-alone. A custom swatch or another specialized control can require a narrowly
+alone. A literal mixed pressed state is not a binary toggle. Groups with
+explicit orientation, labelled-by relationships or custom keyboard handlers,
+and switches with focus or interaction attributes outside the shared API,
+are not treated as ordinary shared compositions. The rule cannot infer the
+runtime type of dynamic values or inspect the behavior of event handlers. A custom swatch or another specialized control can require a narrowly
 documented exception. This is a conservative ownership guard, not a component
 migration codemod; there are no automatic edits.
 
