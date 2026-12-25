@@ -1,12 +1,12 @@
 import type { ClassPreset } from '../presets/types';
 import { TooltipText } from '../core/tooltip-text';
 import { h } from 'preact';
-import { AVATAR_CELL_BACKGROUNDS } from '../color-palette/common-palettes';
+import { AVATAR_CELL_BACKGROUNDS } from '../color-palette/runtime-palette';
 
 import { useState } from 'preact/hooks';
 import { createPreactElement } from '../preact-mount';
 
-export { AVATAR_CELL_BACKGROUNDS } from '../color-palette/common-palettes';
+export { AVATAR_CELL_BACKGROUNDS } from '../color-palette/runtime-palette';
 
 export type AvatarTemplateOptions = {
   preset?: ClassPreset;
