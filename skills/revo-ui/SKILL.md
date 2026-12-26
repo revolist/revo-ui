@@ -21,7 +21,7 @@ For a custom composition, reuse the smallest suitable control and the adapter's 
 
 ## Wire one interaction end to end
 
-1. Use [the matching adapter example](references/adapters.md). Connect the current value and one update path. Check which callbacks receive a scalar, an object or additional arguments. Derive presentation from state. Keep rendering free of writes and subscriptions.
+1. For plain TypeScript start with the public framework mount. Check its style option and teardown contract. Avoid adding a renderer dependency when the existing adapter fits. Use [the matching adapter example](references/adapters.md). Connect the current value and one update path. Check which callbacks receive a scalar, an object or additional arguments. Derive presentation from state. Keep rendering free of writes and subscriptions.
 2. Follow [styles and server rendering](references/delivery.md) when adding an entry, changing appearance or diagnosing unstyled controls. Stay within the host's design system. Revo UI needs no new utility CSS framework.
 3. Exercise keyboard and pointer input. Change the value, rerender from parent state, then reset it externally. Confirm one update per action and no write on cancellation. Check unmount and remount with an overlay open or a request pending.
 4. Run the host typecheck and relevant tests. Report the installed version, entry, CSS strategy, observed result and unverified paths. If a feature is missing, show the version constraint and a supported fallback.

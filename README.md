@@ -49,7 +49,7 @@ mount.render(uiComponents.Button, {
 
 ## Coding agents
 
-Install the [Revo UI skills](skills/README.md) from your application.
+Follow the [AI Skills guide](https://ui.rv-grid.com/frameworks/ai-skills/) to install the skills, verify activation and try a review. Run this in your application directory.
 
 ```sh
 npx skills add revolist/revo-ui --skill revo-ui --skill revo-ui-review

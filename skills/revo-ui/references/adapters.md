@@ -83,21 +83,40 @@ Inspect the component's bindable prop before using bind. For other events use de
 ```ts
 import { createFrameworkMount, uiComponents } from '@revolist/ui/framework';
 
-export function mountNotifications(host: HTMLElement) {
+export function mountNotifications(
+  host: HTMLElement,
+  initial: boolean,
+  save: (next: boolean) => void,
+) {
   const mount = createFrameworkMount(host, () => {});
-  function render(checked: boolean) {
+  let disposed = false;
+
+  function update(checked: boolean) {
+    if (disposed) return;
     mount.render(uiComponents.Switch, {
       label: 'Notifications',
       checked,
-      onChange: render,
+      onChange(next: boolean) {
+        if (disposed) return;
+        update(next);
+        save(next);
+      },
     });
   }
-  render(true);
-  return () => mount.destroy();
+
+  update(initial);
+  return {
+    update,
+    destroy() {
+      if (disposed) return;
+      disposed = true;
+      mount.destroy();
+    },
+  };
 }
 ```
 
-Keep one mount per host. Call the returned disposer before removing the view. This text-only control needs no framework content targets. If rendering host-framework content, use the matching adapter to manage its targets.
+Keep one mount per host. Pass the saved value and a persistence callback. Call `update(false)` for a silent parent reset or roll back a failed save with the last confirmed value. Call `destroy()` before removing the view. For extracted styles pass `{ styles: false }` as the third argument to createFrameworkMount and load the CSS in the host root. This text-only control needs no framework content targets. If rendering host-framework content, use the matching adapter to manage its targets.
 
 ## Beyond a switch
 
