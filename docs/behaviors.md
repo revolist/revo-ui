@@ -122,7 +122,14 @@ unregister();
 
 In an application, call the same `setStatus` command from the UI callback and
 agent handler. Read `agent.snapshot()` to discover registered actions and
-state. Use the action's abort signal in asynchronous commands. Keep
+state. Inputs, snapshots, action schemas and command results use JSON-compatible
+data (plain records, dense arrays, finite numbers, strings, booleans and null).
+Snapshots, approval metadata and results are detached copies: changing them
+does not run a host command. Convert dates, maps and other application objects
+to this data contract before returning them. A command may have committed even
+when its result is invalid; a rejected result is not a rollback signal.
+
+Use the action's abort signal in asynchronous commands. Keep
 permission checks and business validation in the host, including at the point
 of any asynchronous commit.
 
