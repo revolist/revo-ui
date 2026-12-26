@@ -235,3 +235,40 @@ test('popover preserves focus moved by an accepted dismissal callback', async ({
     page.getByRole('button', { name: 'Next application action' }),
   ).toBeFocused();
 });
+
+test('editor retains its draft when the application claims an outside press', async ({
+  page,
+}) => {
+  await page.evaluate(async () => {
+    const editorPopup = '/package/core/editor-popup.tsx';
+    const { mountEditorPopup } = await import(editorPopup);
+    const anchor = document.body.appendChild(document.createElement('button'));
+    anchor.textContent = 'Open draft';
+    const external = document.body.appendChild(
+      document.createElement('button'),
+    );
+    external.textContent = 'External command';
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        event.preventDefault();
+      },
+      { capture: true, once: true },
+    );
+    const input = document.createElement('input');
+    input.setAttribute('aria-label', 'Draft value');
+    const editor = mountEditorPopup(anchor, () => 'Editor surface', {
+      label: 'Protected draft',
+    });
+    editor.element.append(input);
+  });
+  const external = page.getByRole('button', { name: 'External command' });
+  const draft = page.getByRole('textbox', { name: 'Draft value' });
+  await draft.fill('Unsaved text');
+
+  await external.click();
+  await expect(draft).toHaveValue('Unsaved text');
+
+  await external.click();
+  await expect(draft).toHaveCount(0);
+});

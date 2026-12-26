@@ -182,3 +182,34 @@ it('unwinds a portalled popover, editor and dialog one Escape at a time', async 
     owner.destroy();
   }
 });
+
+it('retains the editor draft when an outside pointerdown was already claimed', () => {
+  const anchor = document.body.appendChild(document.createElement('button'));
+  const outside = document.body.appendChild(document.createElement('button'));
+  const onBeforeDismiss = vi.fn();
+  const prevent = (event: Event) => event.preventDefault();
+  document.addEventListener('pointerdown', prevent, {
+    capture: true,
+    once: true,
+  });
+  try {
+    act(() => {
+      close = mountEditorPopup(anchor, () => <input />, {
+        label: 'Draft',
+        onBeforeDismiss,
+      }).close;
+    });
+    const input = document.querySelector('input')!;
+    input.value = 'Unsaved';
+    act(() => {
+      outside.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, cancelable: true }),
+      );
+    });
+    expect(onBeforeDismiss).not.toHaveBeenCalled();
+    expect(input.isConnected).toBe(true);
+    expect(input.value).toBe('Unsaved');
+  } finally {
+    document.removeEventListener('pointerdown', prevent, true);
+  }
+});
