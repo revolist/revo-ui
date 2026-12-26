@@ -105,11 +105,11 @@ function watchOutsidePress(
     const target = pressTarget(event, options);
     const path = event.composedPath();
     if (
-      target !== 'content' &&
+      !path.includes(content) &&
       [...closedRoots].some((root) => path.includes(root.host))
     ) {
-      // The document sees the host, while the inner listener can distinguish
-      // the anchor and surface from siblings inside the same closed root.
+      // An owned host can hide an anchor press from the document. Let the
+      // inner listener identify the anchor and keep ownership as a fallback.
       document.defaultView?.setTimeout(() => {
         if (layer.isTop()) {
           dismissPress(

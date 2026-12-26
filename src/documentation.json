@@ -13,7 +13,7 @@
     "description": "Install Revo UI coding and review skills for Codex, Claude Code, Cursor and GitHub Copilot. Verify activation, build a controlled switch and audit a report.",
     "source": "ai-skills.md",
     "category": "Essentials",
-    "seoTitle": "AI Skills for Revo UI development and code review"
+    "seoTitle": "AI Skills for UI development and code review"
   },
   "javascript-cdn": {
     "label": "JavaScript / CDN",
