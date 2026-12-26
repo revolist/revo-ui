@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Revo UI'
+  short_description: 'Build and debug Revo UI integrations'
+  default_prompt: 'Use $revo-ui to implement the requested control in my existing framework and verify its state and styles.'
