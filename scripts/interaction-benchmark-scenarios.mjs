@@ -229,14 +229,26 @@ const scenarios = [
 
 export async function measureInteractions(
   api,
-  { trackResources = false } = {},
+  { names = [], trackResources = false } = {},
 ) {
+  const selected = names.length
+    ? scenarios.filter(([name]) => names.includes(name))
+    : scenarios;
+  if (
+    names.some(
+      (name) => !selected.some(([selectedName]) => name === selectedName),
+    )
+  ) {
+    throw new Error(
+      `Unknown scenario. Valid names: ${scenarios.map(([name]) => name).join(', ')}`,
+    );
+  }
   const results = {};
   const root = document.body.appendChild(document.createElement('main'));
   const fixture = { ...api, root };
   const initialNodes = document.body.querySelectorAll('*').length;
   try {
-    for (const [name, run, ...args] of scenarios) {
+    for (const [name, run, ...args] of selected) {
       const audit = trackResources ? trackInteractionResources() : undefined;
       const time = performance.now();
       let counts, resources;

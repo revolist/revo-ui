@@ -14,6 +14,9 @@ if (!Number.isInteger(samples) || samples < 1) {
   throw new Error('REVO_UI_BENCH_SAMPLES must be a positive integer');
 }
 
+const scenarios =
+  process.env.REVO_UI_BENCH_SCENARIOS?.split(',').filter(Boolean) ?? [];
+
 function quantiles(samples) {
   const values = [...samples].sort((a, b) => a - b);
   const at = (fraction) => values[Math.ceil(values.length * fraction) - 1];
@@ -68,13 +71,20 @@ async function sampleInPage(browser, bundle) {
   });
   try {
     await page.addScriptTag({ content: bundle });
-    await page.evaluate(() => globalThis.measureUiInteractions());
-    await page.evaluate(() => globalThis.measureUiInteractions());
-    const timing = await page.evaluate(() =>
-      globalThis.measureUiInteractions(),
+    for (let warmup = 0; warmup < 2; warmup++) {
+      await page.evaluate(
+        (names) => globalThis.measureUiInteractions({ names }),
+        scenarios,
+      );
+    }
+    const timing = await page.evaluate(
+      (names) => globalThis.measureUiInteractions({ names }),
+      scenarios,
     );
-    const resources = await page.evaluate(() =>
-      globalThis.measureUiInteractions({ trackResources: true }),
+    const resources = await page.evaluate(
+      (names) =>
+        globalThis.measureUiInteractions({ names, trackResources: true }),
+      scenarios,
     );
     return Object.fromEntries(
       Object.entries(timing).map(([name, result]) => [
@@ -123,6 +133,7 @@ try {
           browser: `Chromium ${browser.version()}`,
           viewport: { width: 1280, height: 900 },
           samples,
+          scenarios,
           warmupsPerSample: 2,
         },
         baseline: summarize(a),
