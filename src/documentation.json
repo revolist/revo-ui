@@ -7,6 +7,14 @@
     "category": "Essentials",
     "seoTitle": "Framework content and slots"
   },
+  "ai-skills": {
+    "label": "AI Skills",
+    "title": "AI Skills",
+    "description": "Install Revo UI coding and review skills for Codex, Claude Code, Cursor and GitHub Copilot. Verify activation, build a controlled switch and audit a report.",
+    "source": "ai-skills.md",
+    "category": "Essentials",
+    "seoTitle": "AI Skills for Revo UI development and code review"
+  },
   "javascript-cdn": {
     "label": "JavaScript / CDN",
     "title": "JavaScript / CDN",

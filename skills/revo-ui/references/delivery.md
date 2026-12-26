@@ -3,7 +3,7 @@
 ## Choose one CSS strategy
 
 - React, Vue, Angular and Svelte styled adapters prepare CSS in the owning root. For a missing popup style inspect the actual portal destination, including iframe or shadow root, before adding global overrides.
-- For extracted CSS use an exported unstyled adapter, for example `@revolist/ui/react/unstyled`, and import `@revolist/ui/styles.css` once in the application. Direct Preact and native rendering also need explicit styles.
+- For extracted CSS use an exported unstyled adapter, for example `@revolist/ui/react/unstyled`, and import `@revolist/ui/styles.css` in the application document where needed and in every shadow root containing controls. A document stylesheet cannot cross a shadow boundary. Load the emitted stylesheet in each root before first paint. For vanilla createFrameworkMount use the third argument `{ styles: false }` with extracted styles. Direct Preact and native rendering also need explicit styles.
 - To trim extracted CSS start with `@revolist/ui/styles/base.css` and add required families. A calendar inside a dialog can need both calendar.css and dialogs.css. Check the open state as well as the closed trigger. Compare production JS and CSS together before claiming savings.
 - Under a strict style policy prefer extracted CSS when appropriate. For automatic insertion configure `configureUiStyles({ nonce: serverProvidedNonce })` from `@revolist/ui/style-config` in the browser before mounting. Use the actual request nonce and correct root. External mode suppresses injection but retains bundled style strings.
 

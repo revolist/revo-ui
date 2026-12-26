@@ -104,9 +104,39 @@ test('vanilla example reuses its mount, applies false and disposes', async () =>
     },
     { Switch: component },
   );
-  const dispose = mount(host);
-  update(false);
+  const view = mount(host, false, (next) => calls.push(['save', next]));
   update(true);
-  dispose();
-  assert.deepEqual(calls, ['mount', true, false, true, 'destroy']);
+  view.update(false);
+  view.destroy();
+  view.destroy();
+  view.update(true);
+  update(true);
+  assert.deepEqual(calls, [
+    'mount',
+    false,
+    true,
+    ['save', true],
+    false,
+    'destroy',
+  ]);
+});
+
+test('AI Skills guide installs both skills and links to registered guides', () => {
+  const pages = JSON.parse(read('src/documentation.json'));
+  const guide = read('docs/' + pages['ai-skills'].source);
+  const command = guide.match(/^npx skills add .+$/m)[0];
+  assert.ok(read('README.md').includes(command));
+  const names = [...command.matchAll(/--skill (\S+)/g)].map(
+    (match) => match[1],
+  );
+  assert.deepEqual(names.sort(), ['revo-ui', 'revo-ui-review']);
+  for (const name of names) {
+    assert.ok(read('skills/' + name + '/SKILL.md').includes('name: ' + name));
+  }
+  for (const [, path] of guide.matchAll(/\]\(([^):]+\.md)\)/g)) {
+    assert.ok(
+      Object.values(pages).some((page) => page.source === path),
+      path,
+    );
+  }
 });

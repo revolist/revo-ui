@@ -1,5 +1,7 @@
 # Revo UI agent skills
 
+[Setup by agent, activation checks, example prompts and troubleshooting](../docs/ai-skills.md) · [Independent benchmark results and fixtures](../docs/benchmarks/ai-skills.md)
+
 Install both from your application with `npx skills add revolist/revo-ui --skill revo-ui --skill revo-ui-review`. For manual installation copy each complete directory into your agent's skills folder. Each skill works independently. An agent without skill discovery can read the corresponding SKILL.md by path.
 
 - [Build with Revo UI](revo-ui/SKILL.md) — “Replace my custom period picker with an accessible Revo UI control. Preserve the existing query and test keyboard selection.”

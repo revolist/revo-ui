@@ -199,6 +199,7 @@ export function FrameworksPage() {
                 {guide.name}
               </a>
             ))}
+            <a href={frameworkHref('ai-skills')}>AI Skills</a>
           </nav>
         </>
       )}
@@ -231,6 +232,7 @@ export function FrameworksPage() {
                 </a>
               ))}
               <a href={frameworkHref('bundle-size')}>Styles and bundle size</a>
+              <a href={frameworkHref('ai-skills')}>AI Skills</a>
               <a href={componentHref('buttons')}>Button examples</a>
             </nav>
           </section>
