@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Revo UI Review'
+  short_description: 'Audit Revo UI workflows and accessibility'
+  default_prompt: 'Use $revo-ui-review to review this screen and prioritize reproducible issues with concrete fixes.'
