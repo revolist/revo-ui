@@ -19,6 +19,7 @@ import { transform as compactJavaScript } from 'esbuild';
 import {
   forwardPublicDeclaration,
   sharePdfWorker,
+  sharePdfStyles,
   compactAngularRuntime,
   compactPublicModules,
   compactPublicDeclarations,
@@ -564,6 +565,7 @@ for (const name of ['OWNERSHIP.md', 'MIGRATION.md', 'LICENSE'])
   if (existsSync(resolve(root, name)))
     cpSync(resolve(root, name), resolve(output, name));
 sharePdfWorker(output);
+sharePdfStyles(output);
 await compactPublicModules(output);
 await compactAngularRuntime(output);
 compactPublicDeclarations(output);
