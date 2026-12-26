@@ -70,3 +70,24 @@ export function consumeEscape(event: KeyboardEvent): void {
   event.preventDefault();
   event.stopPropagation();
 }
+
+/** Native dialogs closer to the key target retain their keyboard defaults. */
+export function nativeDialogOwnsKey(
+  event: KeyboardEvent,
+  surface: HTMLElement,
+  anchor?: Element,
+): boolean {
+  const Dialog = surface.ownerDocument.defaultView?.HTMLDialogElement;
+  if (!Dialog) {
+    return false;
+  }
+  const owner = event
+    .composedPath()
+    .find(
+      (target) =>
+        target === surface ||
+        target === anchor ||
+        (target instanceof Dialog && target.open),
+    );
+  return owner !== undefined && owner !== surface && owner !== anchor;
+}

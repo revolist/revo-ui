@@ -3,6 +3,10 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button, Toolbar, ToolbarGroup, ToolbarSeparator } from './controls';
 import { RemoveButton } from './buttons/remove-button';
 import { getDialogFocusableElements } from './dialog/dialog.dom';
+import {
+  rovingFocusIndex,
+  rovingNavigationKey,
+} from './behaviors/roving-focus';
 import { SvgIcon } from './icons';
 import type { ClassPreset } from './presets/types';
 import { renderPreactInto } from './preact-mount';
@@ -154,15 +158,11 @@ export function ActionBar({
             hasFocus.current = false;
         }}
         onKeyDown={(event) => {
-          if (
-            event.defaultPrevented ||
-            event.altKey ||
-            event.ctrlKey ||
-            event.metaKey
-          )
+          const { currentTarget, target } = event;
+          const key = rovingNavigationKey(event, currentTarget, 'horizontal');
+          if (!key) {
             return;
-          const { key, currentTarget, target } = event;
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+          }
           if (
             !(target instanceof HTMLElement) ||
             !target.matches('button, a[href], [role="button"]')
@@ -172,16 +172,10 @@ export function ActionBar({
             (element) => element.matches('button, a[href], [role="button"]'),
           );
           const index = buttons.indexOf(target);
-          if (index < 0) return;
-          const rtl = getComputedStyle(currentTarget).direction === 'rtl';
-          const forward = (key === 'ArrowRight') !== rtl;
-          const next =
-            key === 'Home'
-              ? 0
-              : key === 'End'
-                ? buttons.length - 1
-                : (index + (forward ? 1 : -1) + buttons.length) %
-                  buttons.length;
+          if (index < 0) {
+            return;
+          }
+          const next = rovingFocusIndex(key, index, buttons.length);
           event.preventDefault();
           buttons[next].focus();
         }}

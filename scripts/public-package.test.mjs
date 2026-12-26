@@ -345,6 +345,10 @@ test('an isolated TypeScript consumer resolves published declarations without wo
     void [button, Input, vRvControl, rvControl, UiControlDirective];
   `,
   );
+  writeFileSync(
+    join(fixture, 'order-status.mts'),
+    readFileSync(join(root, 'examples/agent/order-status.ts')),
+  );
   for (const [module, moduleResolution] of [
     ['ESNext', 'bundler'],
     ['Node16', 'node16'],
@@ -365,7 +369,7 @@ test('an isolated TypeScript consumer resolves published declarations without wo
               noEmit: true,
               lib: ['ES2022', 'DOM', 'DOM.Iterable'],
             },
-            files: ['consumer.mts'],
+            files: ['consumer.mts', 'order-status.mts'],
           }),
         );
         const config = ts.readConfigFile(

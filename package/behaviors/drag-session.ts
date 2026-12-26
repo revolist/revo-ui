@@ -1,3 +1,5 @@
+import { acceptsEscape } from '../option-list/navigation';
+
 export interface DragSessionOptions {
   readonly onMove: (event: PointerEvent) => void;
 }
@@ -24,11 +26,21 @@ export function startDragSession(
     }
   }
 
+  function cancelFromKeyboard(event: KeyboardEvent) {
+    if (!acceptsEscape(event)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    release();
+  }
+
   function release() {
     document.removeEventListener('pointermove', move);
     document.removeEventListener('pointerup', end);
     document.removeEventListener('pointercancel', end);
     handle.removeEventListener('lostpointercapture', end);
+    handle.removeEventListener('keydown', cancelFromKeyboard);
     view?.removeEventListener('blur', release);
   }
 
@@ -36,6 +48,7 @@ export function startDragSession(
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
   handle.addEventListener('lostpointercapture', end);
+  handle.addEventListener('keydown', cancelFromKeyboard);
   view?.addEventListener('blur', release);
   return release;
 }
