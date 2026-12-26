@@ -729,7 +729,8 @@
     "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore",
     "lint:style": "eslint --config eslint.config.mjs .",
     "lint:style:fix": "eslint --config eslint.config.mjs . --fix",
-    "test:style": "node --test scripts/style-config.test.mjs"
+    "test:style": "node --test scripts/style-config.test.mjs",
+    "test:design-system": "node --test scripts/design-system-lint.test.mjs"
   },
   "dependencies": {
     "@revolist/ui-chart-utils": "workspace:*",
