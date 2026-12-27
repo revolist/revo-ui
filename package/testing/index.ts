@@ -19,7 +19,12 @@ export async function checkKeyboardNavigation(
   for (const { key, focus } of steps) {
     await press(key);
     const target = focus();
-    if (!target || activeFocus(document) !== target) {
+    const root = target?.getRootNode();
+    const focused =
+      root && 'activeElement' in root
+        ? activeFocus(root as Document | ShadowRoot)
+        : null;
+    if (!target || target.ownerDocument !== document || focused !== target) {
       throw new Error(
         `Unexpected focus after ${key}: expected ${target?.outerHTML ?? 'a mounted target'}.`,
       );

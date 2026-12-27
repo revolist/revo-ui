@@ -1,6 +1,10 @@
 import { h as preactH, type JSX } from 'preact';
 import { selectionSettle } from '../core/settle-motion';
 import {
+  rovingFocusIndex,
+  rovingNavigationKey,
+} from '../behaviors/roving-focus';
+import {
   motionAllowed,
   presetAnimation,
   type MotionPreset,
@@ -271,45 +275,33 @@ export function renderSegmentedSwitch<
   );
 
   const moveFocus = (event: KeyboardEvent, currentValue: T) => {
-    if (
-      ![
-        'ArrowLeft',
-        'ArrowRight',
-        'ArrowUp',
-        'ArrowDown',
-        'Home',
-        'End',
-      ].includes(event.key)
-    )
+    const button = event.currentTarget as HTMLButtonElement;
+    const root = button.parentElement;
+    if (!root || !enabledOptions.length) {
       return;
-    if (!enabledOptions.length) return;
+    }
+    const key = rovingNavigationKey(event, root, 'both');
+    if (!key) {
+      return;
+    }
+
     event.preventDefault();
     event.stopPropagation();
     const current = enabledOptions.findIndex(
       (option) => option.value === currentValue,
     );
-    const backwards = event.key === 'ArrowLeft' || event.key === 'ArrowUp';
-    const targetIndex =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? enabledOptions.length - 1
-          : (Math.max(0, current) +
-              (backwards ? -1 : 1) +
-              enabledOptions.length) %
-            enabledOptions.length;
+    const targetIndex = rovingFocusIndex(
+      key,
+      Math.max(0, current),
+      enabledOptions.length,
+    );
     const target = enabledOptions[targetIndex];
-    const buttons = (
-      event.currentTarget as HTMLButtonElement
-    ).parentElement?.querySelectorAll<HTMLButtonElement>(
+    const buttons = root.querySelectorAll<HTMLButtonElement>(
       '.rv-segmented-switch-item:not(:disabled)',
     );
-    const root = (event.currentTarget as HTMLButtonElement).parentElement;
-    const previous = (
-      event.currentTarget as HTMLButtonElement
-    ).getBoundingClientRect();
+    const previous = button.getBoundingClientRect();
     onChange(target.value, target, event);
-    if (root && buttons?.[targetIndex])
+    if (buttons[targetIndex]) {
       animateSelection(
         root,
         previous,
@@ -317,7 +309,8 @@ export function renderSegmentedSwitch<
         preset?.motion,
         () => selectionCallbacks.get(root)?.(target.value, target),
       );
-    buttons?.[targetIndex]?.focus();
+    }
+    buttons[targetIndex]?.focus();
   };
 
   return h(

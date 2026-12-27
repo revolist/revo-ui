@@ -35,8 +35,11 @@ already sets the tab stops.
 Use `createFocusRecovery(document, reveal)` for a logical target whose DOM
 element can mount after a render. Bind each mounted element to its key, call
 the disposer returned by `bind` on unmount, and call `destroy()` when the
-whole control unmounts. A newer request, intervening focus, or pointer press
-cancels the pending request.
+whole control unmounts. If the framework binds an element before it connects
+or while it is disabled, use `refresh()` in the commit that makes the element
+available. Pass the owning `ShadowRoot` instead of `document` for a control in
+a closed shadow tree. A newer request, a focus move, or a pointer press
+cancels a pending request.
 
 ## Popups, selection and resizing
 
@@ -51,7 +54,9 @@ cancels the pending request.
   `onChange(value)` retains its existing signature. Optional
   `onResize(value, details)` reports the interaction source and event. Use
   `startDragSession` when you own the drag's geometry and need to track a
-  single pointer with release, cancellation and blur cleanup.
+  single pointer with release, cancellation and blur cleanup. Escape on the
+  focused drag handle ends its session before that key can dismiss a containing
+  popup.
 
 The shared dismissal order applies to Revo UI dialogs, popovers, editor
 popups and dropdowns. Integrate custom overlays using `PopoverController`
@@ -76,8 +81,10 @@ Use `checkKeyboardNavigation` or `checkDirection` with a browser test
 driver's key-press callback. Use `checkFocusRecovery` for a single dismissal or
 `checkPopupOwnership` for an innermost-first sequence with one Escape per
 layer. Make the callback wait for the UI update if the host renders
-asynchronously. The checks cover specific contracts. Use browser accessibility
-scans and assistive-technology testing for wider coverage.
+asynchronously. The combobox check verifies the popup's declared role and
+the ownership of its active descendant. The slider check accepts the native
+range input's implicit role. Use browser accessibility scans and
+assistive-technology testing for wider coverage.
 
 ## Register actions for an agent
 
@@ -129,9 +136,18 @@ does not run a host command. Convert dates, maps and other application objects
 to this data contract before returning them. A command may have committed even
 when its result is invalid; a rejected result is not a rollback signal.
 
-Use the action's abort signal in asynchronous commands. Keep
-permission checks and business validation in the host, including at the point
-of any asynchronous commit.
+Use the action's abort signal in asynchronous commands. When the caller aborts
+or the control unregisters, the signal aborts. An asynchronous action that
+resolves after that point rejects with the signal's reason. Pass the signal to
+pending work and check it again before committing to host state. The host owns
+permissions and business validation at commit time.
+
+The native select example shares a status command between the control's
+change listener and approved agent actions. It validates inputs, checks for
+cancellation before applying a change and disposes both registrations.
+[View the native select example](https://github.com/revolist/revo-ui/blob/main/examples/agent/order-status.ts).
+
+Run the example checks with `pnpm exec vitest run package/agent/order-status-example.test.ts`.
 
 ## Component composition
 

@@ -2,6 +2,10 @@
 /** @jsxImportSource preact */
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { IconToolbar, type IconToolbarAction } from '../icon-toolbar';
+import {
+  rovingFocusIndex,
+  rovingNavigationKey,
+} from '../behaviors/roving-focus';
 import type { HtmlEngine, HtmlSelection, HtmlBlock } from './engine';
 import type { HtmlEditorText } from './translations';
 import bold from '@fortawesome/fontawesome-free/svgs/solid/bold.svg?raw';
@@ -140,27 +144,23 @@ export function HtmlToolbar({
           engine()?.focus();
           return;
         }
-        if (
-          !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) ||
-          event.altKey ||
-          event.ctrlKey ||
-          event.metaKey
-        )
+        const key = rovingNavigationKey(
+          event,
+          event.currentTarget,
+          'horizontal',
+        );
+        if (!key) {
           return;
-        const items = buttons(),
-          index = items.indexOf(event.target as SVGGElement);
-        if (index < 0 || !items.length) return;
+        }
+        const items = buttons();
+        const index = items.indexOf(event.target as SVGGElement);
+        if (index < 0) {
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
-        const rtl = getComputedStyle(host.current!).direction === 'rtl';
-        const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1;
-        const next =
-          event.key === 'Home'
-            ? items[0]
-            : event.key === 'End'
-              ? items.at(-1)!
-              : items[(index + step + items.length) % items.length];
-        next.focus();
+        const next = rovingFocusIndex(key, index, items.length);
+        items[next].focus();
       }}
     >
       {panels.map((panel) => (

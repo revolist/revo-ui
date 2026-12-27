@@ -9,38 +9,9 @@ export interface RovingFocusOptions {
   manageTabIndex?: boolean;
 }
 
-function navigationKey(
-  event: KeyboardEvent,
-  options: RovingFocusOptions,
-  root: HTMLElement,
-) {
-  if (event.key === 'Home' || event.key === 'End') {
-    return event.key;
-  }
-  if (options.orientation !== 'horizontal') {
-    return event.key === 'ArrowUp' || event.key === 'ArrowDown'
-      ? event.key
-      : undefined;
-  }
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
-    return;
-  }
-  const direction =
-    options.direction ??
-    root.ownerDocument.defaultView?.getComputedStyle(root).direction;
-  const forward =
-    event.key === (direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
-  return forward ? 'ArrowDown' : 'ArrowUp';
-}
+type RovingKey = 'Home' | 'End' | 'ArrowUp' | 'ArrowDown';
 
-function enabled(item: HTMLElement) {
-  return (
-    !item.matches(':disabled, [aria-disabled="true"]') &&
-    !item.closest('[hidden], [inert], [aria-hidden="true"]')
-  );
-}
-
-function skipNavigation(event: KeyboardEvent): boolean {
+function navigationClaimed(event: KeyboardEvent): boolean {
   return (
     event.defaultPrevented ||
     event.altKey ||
@@ -50,7 +21,52 @@ function skipNavigation(event: KeyboardEvent): boolean {
   );
 }
 
-function nextItem(key: string, current: number, count: number, wrap: boolean) {
+/** Normalize the navigation keys while leaving claimed keys with their owner. */
+export function rovingNavigationKey(
+  event: KeyboardEvent,
+  root: Element,
+  orientation: 'horizontal' | 'vertical' | 'both' = 'vertical',
+  direction?: 'ltr' | 'rtl',
+): RovingKey | undefined {
+  if (navigationClaimed(event)) {
+    return;
+  }
+  const { key } = event;
+  switch (key) {
+    case 'Home':
+    case 'End':
+      return key;
+    case 'ArrowUp':
+    case 'ArrowDown':
+      return orientation !== 'horizontal' ? key : undefined;
+    case 'ArrowLeft':
+    case 'ArrowRight': {
+      if (orientation === 'vertical') {
+        return;
+      }
+      const flow =
+        direction ??
+        root.ownerDocument.defaultView?.getComputedStyle(root).direction;
+      return key === (flow === 'rtl' ? 'ArrowLeft' : 'ArrowRight')
+        ? 'ArrowDown'
+        : 'ArrowUp';
+    }
+  }
+}
+
+function enabled(item: HTMLElement) {
+  return (
+    !item.matches(':disabled, [aria-disabled="true"]') &&
+    !item.closest('[hidden], [inert], [aria-hidden="true"]')
+  );
+}
+
+export function rovingFocusIndex(
+  key: RovingKey,
+  current: number,
+  count: number,
+  wrap = true,
+) {
   if (key === 'Home') {
     return 0;
   }
@@ -81,15 +97,18 @@ export function attachRovingFocus(
 
   function refresh() {
     if (options.manageTabIndex !== false) {
-      active = updateTabStops(items(), original, active);
+      const scope = root.getRootNode() as Document | ShadowRoot;
+      active = updateTabStops(items(), original, active, scope.activeElement);
     }
   }
 
   function keydown(event: KeyboardEvent) {
-    if (skipNavigation(event)) {
-      return;
-    }
-    const key = navigationKey(event, options, root);
+    const key = rovingNavigationKey(
+      event,
+      root,
+      options.orientation,
+      options.direction,
+    );
     if (!key) {
       return;
     }
@@ -99,8 +118,8 @@ export function attachRovingFocus(
     if (origin !== root && current < 0) {
       return;
     }
-    const next =
-      eligible[nextItem(key, current, eligible.length, options.wrap !== false)];
+    const index = rovingFocusIndex(key, current, eligible.length, options.wrap);
+    const next = eligible[index];
     if (!next) {
       return;
     }
@@ -140,6 +159,7 @@ function updateTabStops(
   current: readonly HTMLElement[],
   original: Map<HTMLElement, string | null>,
   active: HTMLElement | undefined,
+  focusedElement?: Element | null,
 ) {
   const present = new Set(current);
   for (const [item, value] of original) {
@@ -150,14 +170,18 @@ function updateTabStops(
   }
   const available = active && present.has(active) && enabled(active);
   const focused = current.find(
-    (item) => item.matches(':focus') && enabled(item),
+    (item) => item === focusedElement && enabled(item),
   );
   const stop = focused ?? (available ? active : current.find(enabled));
   for (const item of current) {
+    const previous = item.getAttribute('tabindex');
     if (!original.has(item)) {
-      original.set(item, item.getAttribute('tabindex'));
+      original.set(item, previous);
     }
-    item.tabIndex = item === stop ? 0 : -1;
+    const next = item === stop ? '0' : '-1';
+    if (previous !== next) {
+      item.setAttribute('tabindex', next);
+    }
   }
   return stop;
 }

@@ -18,7 +18,10 @@ import { createControlId } from './control-id';
 import { inheritPortalContext } from './portal-context';
 import { hideTopLayerPopup, showTopLayerPopup } from './top-layer-popup';
 import { bindPopoverDismissal } from './popover-dismissal';
-import { restoreFocus as focusTargets } from '../behaviors/focus-recovery';
+import {
+  activeFocus,
+  restoreFocus as focusTargets,
+} from '../behaviors/focus-recovery';
 import type { PopupDismissDetails } from '../behaviors/interaction';
 
 export interface PopoverOptions {
@@ -135,10 +138,18 @@ export class PopoverController {
       else position();
     };
     const dismiss = (details: PopupDismissDetails) => {
+      const checkFocus = details.restoreFocus && !!options.onBeforeDismiss;
+      const before = checkFocus ? activeFocus(document) : null;
       if (options.onBeforeDismiss?.(details) === false || disposed) return;
-      if (options.onDismissRequest)
-        options.onDismissRequest(details.restoreFocus);
-      else close(details.restoreFocus);
+      const after = checkFocus ? activeFocus(document) : null;
+      const externalFocus =
+        after &&
+        after !== before &&
+        after !== document.body &&
+        !content.contains(after);
+      const restoreFocus = details.restoreFocus && !externalFocus;
+      if (options.onDismissRequest) options.onDismissRequest(restoreFocus);
+      else close(restoreFocus);
     };
     // Keep wheel gestures inside this overlay, while allowing any nested
     // scrollport to consume them in the direction it can still scroll.

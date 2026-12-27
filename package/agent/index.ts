@@ -156,7 +156,11 @@ async function executePreparedAction(
 ): Promise<AgentValue | void> {
   const pending = run({ reason: 'execute-action', source: 'agent', signal });
   // Detach synchronous results before another invocation can mutate host state.
-  const result = isPendingResult(pending) ? await pending : pending;
+  const asynchronous = isPendingResult(pending);
+  const result = asynchronous ? await pending : pending;
+  if (asynchronous) {
+    signal.throwIfAborted();
+  }
   return result === undefined ? undefined : copyAgentValue(result);
 }
 

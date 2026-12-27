@@ -1,6 +1,7 @@
 import {
   acceptsEscape,
   consumeEscape,
+  nativeDialogOwnsKey,
   registerDismissalLayer,
 } from './dismissal-layer';
 import { ownsPopupTarget } from './popup-ownership';
@@ -31,8 +32,8 @@ function findClosedRoots(elements: readonly Element[]): Set<ShadowRoot> {
 function pressTarget(
   event: Event,
   { anchor, content }: PopoverOptions,
+  path: readonly EventTarget[],
 ): PressTarget {
-  const path = event.composedPath();
   if (path.includes(content)) {
     return 'content';
   }
@@ -54,11 +55,13 @@ export function bindPopoverDismissal(
   const layer = registerDismissalLayer(content, anchor);
   const releaseOutside = watchOutsidePress(options, dismiss, layer);
 
-  function keyboard(event: KeyboardEvent) {
+  function keyboard(keydown: Event) {
+    const event = keydown as KeyboardEvent;
     if (
       !layer.isTop() ||
       options.closeOnEscape === false ||
-      !acceptsEscape(event)
+      !acceptsEscape(event) ||
+      nativeDialogOwnsKey(event, content, anchor)
     ) {
       return;
     }
@@ -72,11 +75,13 @@ export function bindPopoverDismissal(
   }
 
   // Some compositions stop events at the surface before document bubbling.
+  anchor.addEventListener('keydown', keyboard);
   content.addEventListener('keydown', keyboard);
   document.addEventListener('keydown', keyboard);
   return () => {
     layer.release();
     releaseOutside();
+    anchor.removeEventListener('keydown', keyboard);
     content.removeEventListener('keydown', keyboard);
     document.removeEventListener('keydown', keyboard);
   };
@@ -88,11 +93,14 @@ function watchOutsidePress(
 ): () => void {
   const { anchor, content } = options;
   const document = anchor.ownerDocument;
+  const view = document.defaultView;
   const closedRoots = findClosedRoots([anchor, content]);
+  const closedHosts = Array.from(closedRoots, (root) => root.host);
   const shadowTargets = new WeakMap<Event, PressTarget>();
+  const pending = new Set<number>();
 
   function insideShadow(event: Event) {
-    const target = pressTarget(event, options);
+    const target = pressTarget(event, options, event.composedPath());
     if (target !== 'outside') {
       shadowTargets.set(event, target);
     }
@@ -102,15 +110,17 @@ function watchOutsidePress(
     if (!layer.isTop() || options.closeOnOutside === false) {
       return;
     }
-    const target = pressTarget(event, options);
     const path = event.composedPath();
+    const target = pressTarget(event, options, path);
     if (
+      view &&
       !path.includes(content) &&
-      [...closedRoots].some((root) => path.includes(root.host))
+      closedHosts.some((host) => path.includes(host))
     ) {
       // An owned host can hide an anchor press from the document. Let the
       // inner listener identify the anchor and keep ownership as a fallback.
-      document.defaultView?.setTimeout(() => {
+      const timer = view.setTimeout(() => {
+        pending.delete(timer);
         if (layer.isTop()) {
           dismissPress(
             options,
@@ -120,6 +130,7 @@ function watchOutsidePress(
           );
         }
       }, 0);
+      pending.add(timer);
       return;
     }
     dismissPress(options, dismiss, event, target);
@@ -134,6 +145,10 @@ function watchOutsidePress(
     for (const root of closedRoots) {
       root.removeEventListener('pointerdown', insideShadow, true);
     }
+    for (const timer of pending) {
+      view?.clearTimeout(timer);
+    }
+    pending.clear();
   };
 }
 
@@ -144,6 +159,7 @@ function dismissPress(
   target: PressTarget,
 ) {
   if (
+    event.defaultPrevented ||
     target === 'content' ||
     (target === 'anchor' && !options.closeOnAnchorPress)
   ) {

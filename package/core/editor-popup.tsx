@@ -4,6 +4,7 @@ import { applyPopupPosition } from './popup-position';
 import {
   acceptsEscape,
   consumeEscape,
+  nativeDialogOwnsKey,
   registerDismissalLayer,
 } from './dismissal-layer';
 import { activeFocus, restoreFocus } from '../behaviors/focus-recovery';
@@ -32,6 +33,31 @@ export interface EditorPopupOptions {
   isAvailable?: () => boolean;
 }
 const sessions = new WeakMap<Document, EditorPopupHandle>();
+
+function trapEditorTab(panel: HTMLElement, event: KeyboardEvent) {
+  if (
+    !panel.contains(event.target as Node) ||
+    nativeDialogOwnsKey(event, panel)
+  ) {
+    return;
+  }
+  const fields = [
+    ...panel.querySelectorAll<HTMLElement>(
+      'button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[contenteditable="true"],[tabindex="0"]',
+    ),
+  ].filter((field) => field.tabIndex >= 0 && field.getClientRects().length);
+  const first = fields[0];
+  const last = fields.at(-1);
+  const active = activeFocus(panel.ownerDocument);
+  if (event.shiftKey && active === first) {
+    event.preventDefault();
+    last?.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first?.focus();
+  }
+}
+
 /** Shared non-modal editor lifecycle. The anchor owns the popup across virtualization and theme inheritance. */
 export function mountEditorPopup(
   anchor: HTMLElement,
@@ -56,7 +82,7 @@ export function mountEditorPopup(
     observer.disconnect();
     resizeObserver?.disconnect();
     document.removeEventListener('pointerdown', outside, true);
-    document.removeEventListener('keydown', keydown, true);
+    document.removeEventListener('keydown', keydown);
     document.removeEventListener('scroll', scroll, true);
     view.removeEventListener('resize', close);
     hideTopLayerPopup(panel, mode);
@@ -64,7 +90,12 @@ export function mountEditorPopup(
     panel.remove();
     if (sessions.get(document)?.element === panel) sessions.delete(document);
     options.onClose?.();
-    if (returnFocus) restoreFocus([anchor]);
+    if (returnFocus) {
+      const active = activeFocus(document);
+      if (!active || active === document.body) {
+        restoreFocus([anchor]);
+      }
+    }
   };
   const close = () => closeWithFocus(true);
   // Related portalled dropdowns are owned by a descendant trigger via aria-controls.
@@ -73,7 +104,7 @@ export function mountEditorPopup(
     return ownsPopupTarget(panel, target);
   };
   const outside = (event: Event) => {
-    if (!layer.isTop()) return;
+    if (!layer.isTop() || event.defaultPrevented) return;
     const target = event.target as Node | null;
     if (
       owns(target) ||
@@ -105,8 +136,13 @@ export function mountEditorPopup(
     closeWithFocus(false);
   };
   const keydown = (event: KeyboardEvent) => {
-    if (!layer.isTop()) return;
+    if (!layer.isTop() || event.defaultPrevented) {
+      return;
+    }
     if (acceptsEscape(event)) {
+      if (nativeDialogOwnsKey(event, panel, anchor)) {
+        return;
+      }
       consumeEscape(event);
       if (
         options.onBeforeDismiss?.({
@@ -119,23 +155,8 @@ export function mountEditorPopup(
         close();
       return;
     }
-    if (event.key === 'Tab' && panel.contains(event.target as Node)) {
-      const fields = [
-        ...panel.querySelectorAll<HTMLElement>(
-          'button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[contenteditable="true"],[tabindex="0"]',
-        ),
-      ].filter(
-        (element) => element.tabIndex >= 0 && element.getClientRects().length,
-      );
-      const first = fields[0],
-        last = fields.at(-1);
-      if (event.shiftKey && activeFocus(document) === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && activeFocus(document) === last) {
-        event.preventDefault();
-        first?.focus();
-      }
+    if (event.key === 'Tab') {
+      trapEditorTab(panel, event);
     }
   };
   const scroll = (event: Event) => {
@@ -155,7 +176,10 @@ export function mountEditorPopup(
       role="dialog"
       aria-label={options.label}
       // The grid listens on document; popup drafts own their editing keys.
-      onKeyDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        keydown(event);
+        event.stopPropagation();
+      }}
       onKeyUp={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
@@ -207,7 +231,7 @@ export function mountEditorPopup(
   const grid = anchor.closest('revo-grid');
   if (grid && options.isAvailable) observer.observe(grid, { attributes: true });
   document.addEventListener('pointerdown', outside, true);
-  document.addEventListener('keydown', keydown, true);
+  document.addEventListener('keydown', keydown);
   document.addEventListener('scroll', scroll, true);
   view.addEventListener('resize', close);
   const handle = { element: panel, close };
