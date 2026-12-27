@@ -67,7 +67,7 @@ export function DropdownPopup({
   dropdownMenuId,
   popupClassName,
   closeOnClickOutside = false,
-  dismissWithOwner = closeOnClickOutside,
+  dismissWithOwner = false,
   onClose,
   align = 'start',
   matchTriggerWidth = false,

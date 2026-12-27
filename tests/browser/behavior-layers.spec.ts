@@ -294,3 +294,39 @@ test('commits multi-lookup once on the same press outside editor and option list
   await expect(editor).toHaveCount(0);
   await expect(outside).toHaveAttribute('data-commits', '[[1,2]]');
 });
+
+test('ordinary dropdown retains its public onClose callback and one-layer dismissal', async ({
+  page,
+}) => {
+  await page.evaluate(async () => {
+    const moduleUrl = '/tests/browser/fixtures/popup-layers/lookup.tsx';
+    const { mountOrdinaryDropdown } = await import(moduleUrl);
+    mountOrdinaryDropdown();
+  });
+  const editor = page.getByRole('dialog', { name: 'Ordinary editor' });
+  const outside = page.getByRole('button', { name: 'Outside' });
+  const combo = editor.getByRole('combobox');
+  await combo.click();
+  await expect(
+    page.getByRole('option', { name: 'Two', exact: true }),
+  ).toBeVisible();
+  await editor.getByRole('button', { name: 'Inside editor' }).click();
+  await expect(outside).toHaveAttribute('data-closes', '["dropdown:false"]');
+  await expect(editor).toBeVisible();
+  await combo.click();
+  await expect(
+    page.getByRole('option', { name: 'Two', exact: true }),
+  ).toBeVisible();
+  await outside.click();
+  await expect(outside).toHaveAttribute(
+    'data-closes',
+    '["dropdown:false","dropdown:false"]',
+  );
+  await expect(editor).toBeVisible();
+  await outside.click();
+  await expect(outside).toHaveAttribute(
+    'data-closes',
+    '["dropdown:false","dropdown:false","editor"]',
+  );
+  await expect(editor).toHaveCount(0);
+});

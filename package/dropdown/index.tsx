@@ -7,6 +7,7 @@ import { renderPreactInto } from '../preact-mount';
 
 import './editor-dropdown.style.scss';
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -21,6 +22,7 @@ import { AutocompleteDropdown } from './autocomplete';
 import { chevronDownIcon } from '../icons';
 import { opensOptionList } from '../option-list/opening-keys';
 import { useTriggerTooltip } from './trigger-tooltip';
+import { DropdownOwnerDismissalContext } from './owner-dismissal';
 
 export * from './dropdown.types';
 export { DropdownPopup } from './popup';
@@ -114,7 +116,8 @@ function DropdownSelect<T = any>({
   onClose,
   beforeOutsideClose,
   environment,
-}: DropdownProps<T>): any {
+  dismissWithOwner = false,
+}: DropdownProps<T> & { dismissWithOwner?: boolean }): any {
   const disabled = disabledProp ?? preset?.props?.disabled ?? false;
   const config = { ...preset?.props?.config, ...configProp };
   // Default configuration
@@ -439,7 +442,12 @@ function DropdownSelect<T = any>({
       <DropdownPopup
         onPointerRelease={environment?.onPointerRelease}
         topLayer={config.topLayer}
-        dismissWithOwner={closeOnClickOutside && !beforeOutsideClose}
+        dismissWithOwner={
+          dismissWithOwner &&
+          closeOnClickOutside &&
+          !beforeOutsideClose &&
+          !onClose
+        }
         triggerRef={triggerRef}
         portalTarget={portalTarget}
         theme={theme}
@@ -559,11 +567,17 @@ function DropdownSelect<T = any>({
 
 /** Shared select-only or editable dropdown, selected through the public config. */
 export function Dropdown<T = any>(props: DropdownProps<T>): any {
-  return (props.config?.autocomplete || props.config?.tags) &&
-    !props.renderContent ? (
-    <AutocompleteDropdown {...props} />
-  ) : (
-    <DropdownSelect {...props} />
+  const dismissWithOwner = useContext(DropdownOwnerDismissalContext);
+  return (
+    // The opt-in belongs to this field, not user-rendered nested dropdowns.
+    <DropdownOwnerDismissalContext.Provider value={false}>
+      {(props.config?.autocomplete || props.config?.tags) &&
+      !props.renderContent ? (
+        <AutocompleteDropdown {...props} />
+      ) : (
+        <DropdownSelect {...props} dismissWithOwner={dismissWithOwner} />
+      )}
+    </DropdownOwnerDismissalContext.Provider>
   );
 }
 
