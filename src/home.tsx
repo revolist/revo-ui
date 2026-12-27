@@ -1,5 +1,6 @@
 import { HomeReleaseRollout } from './home-release-rollout';
-import { componentHref, frameworkHref, siteHref } from './routing';
+import { componentHref, siteHref } from './routing';
+import { HomeAiSkills, HomeFrameworks } from './home-integrations';
 import { FrameworkLogo, frameworkLogos } from './framework-logos';
 import { WeeklyPlanning } from './home-planning';
 import { SliderField } from '@revolist/ui/filter/filters/slider/single';
@@ -139,18 +140,20 @@ export function GalleryHome({
           <div class="home-actions">
             <Button
               rounded
+              size="large"
               variant="primary"
               className="home-primary"
               href={componentHref('buttons')}
             >
-              Explore components
+              Explore
             </Button>
             <Button
               rounded
+              size="large"
               className="home-secondary"
               href={siteHref('customize/')}
             >
-              Customize components
+              Customize
             </Button>
           </div>
           <nav class="home-framework-links" aria-label="Supported frameworks">
@@ -190,6 +193,8 @@ export function GalleryHome({
             </Button>
           </div>
         </div>
+        <HomeFrameworks />
+        <HomeAiSkills />
       </section>
       <div class="home-showcase-heading">
         <h2>From financial insight to project progress.</h2>
@@ -401,48 +406,6 @@ export function GalleryHome({
           </article>
         }
       />
-      <section
-        id="frameworks"
-        class="home-frameworks"
-        aria-labelledby="home-frameworks-title"
-      >
-        <div>
-          <span class="home-eyebrow">YOUR FRAMEWORK. ONE SHARED SYSTEM.</span>
-          <h2 id="home-frameworks-title">Fits the stack you already use.</h2>
-          <p>
-            Build financial apps, reporting dashboards, and project workspaces
-            with the same components across frameworks. Keep your application
-            state and workflows in your stack.
-          </p>
-          <Button rounded href={siteHref('frameworks/')}>
-            Explore framework guides →
-          </Button>
-        </div>
-        <div class="home-framework-grid">
-          {[
-            ['React', 'Named components, React state, and callbacks.'],
-            ['Vue', 'Vue components, events, and slots.'],
-            ['Angular', 'Standalone host with props and events.'],
-            ['Svelte', 'Svelte 5 host with reactive props and snippets.'],
-            ['Preact', 'Direct components with Preact hooks.'],
-            ['Vanilla TypeScript', 'Mount, update, and dispose in the DOM.'],
-          ].map(([name, description]) => (
-            <Button
-              className="home-framework-card"
-              href={frameworkHref(name.toLowerCase().replaceAll(' ', '-'))}
-            >
-              <strong>
-                <span class="home-framework-name">
-                  <FrameworkLogo name={name} />
-                  {name}
-                </span>
-                <span aria-hidden="true">↗</span>
-              </strong>
-              <span>{description}</span>
-            </Button>
-          ))}
-        </div>
-      </section>
       <section class="home-browse">
         <h2>Find your next building block</h2>
         <p>Start with a component. Build something that feels like you.</p>

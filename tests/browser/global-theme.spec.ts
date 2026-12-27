@@ -103,7 +103,7 @@ test('home buttons follow the selected global style', async ({ page }) => {
   await panel.getByRole('button', { name: 'Cyan', exact: true }).click();
   await panel.getByRole('button', { name: 'Radius 8px' }).click();
   const action = page
-    .getByRole('link', { name: 'Explore components', exact: true })
+    .getByRole('link', { name: 'Explore', exact: true })
     .first();
   await expect(action).toHaveCSS('background-color', 'rgb(8, 145, 178)');
   await expect(action).toHaveCSS('border-top-left-radius', '8px');

@@ -40,7 +40,7 @@ for (const width of [390, 1280]) {
       ).toBe(true);
       await page
         .locator('.home-hero')
-        .getByRole('link', { name: 'Explore components', exact: true })
+        .getByRole('link', { name: 'Explore', exact: true })
         .click();
       await expect(page).toHaveURL(/\/components\/buttons\/$/);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

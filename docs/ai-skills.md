@@ -11,19 +11,58 @@ npx skills add revolist/revo-ui --skill revo-ui --skill revo-ui-review
 npx skills list
 ```
 
-For a single client, append the flag below to the **add** command. To install only one skill, keep just its `--skill` argument.
+To install both skills for one agent, run its command from your project. To install only one skill, keep just its `--skill` argument.
 
-| Agent          | Flag                | Where to check in your project |
-| -------------- | ------------------- | ------------------------------ |
-| Codex          | `-a codex`          | `.agents/skills/`              |
-| Claude Code    | `-a claude-code`    | `.claude/skills/`              |
-| Cursor         | `-a cursor`         | `.agents/skills/`              |
-| GitHub Copilot | `-a github-copilot` | `.agents/skills/`              |
-| Gemini CLI     | `-a gemini-cli`     | `.agents/skills/`              |
-| Windsurf       | `-a windsurf`       | `.agents/skills/`              |
-| OpenCode       | `-a opencode`       | `.agents/skills/`              |
-| Cline          | `-a cline`          | `.agents/skills/`              |
-| Roo Code       | `-a roo`            | `.agents/skills/`              |
+### Codex setup
+
+```sh
+npx skills add revolist/revo-ui --skill revo-ui --skill revo-ui-review -a codex
+```
+
+Check for both skill directories under `.agents/skills/`.
+
+### Claude Code setup
+
+```sh
+npx skills add revolist/revo-ui --skill revo-ui --skill revo-ui-review -a claude-code
+```
+
+Check for both skill directories under `.claude/skills/`.
+
+### Cursor setup
+
+```sh
+npx skills add revolist/revo-ui --skill revo-ui --skill revo-ui-review -a cursor
+```
+
+Check for both skill directories under `.agents/skills/`.
+
+### GitHub Copilot setup
+
+```sh
+npx skills add revolist/revo-ui --skill revo-ui --skill revo-ui-review -a github-copilot
+```
+
+Check for both skill directories under `.agents/skills/`.
+
+### Windsurf setup
+
+```sh
+npx skills add revolist/revo-ui --skill revo-ui --skill revo-ui-review -a windsurf
+```
+
+Check for both skill directories under `.agents/skills/`.
+
+### Other agents
+
+Append the agent flag to the general install command at the start of this section.
+
+| Agent      | Flag            | Where to check in your project |
+| ---------- | --------------- | ------------------------------ |
+| Gemini CLI | `-a gemini-cli` | `.agents/skills/`              |
+| OpenCode   | `-a opencode`   | `.agents/skills/`              |
+| Cline      | `-a cline`      | `.agents/skills/`              |
+| Roo Code   | `-a roo`        | `.agents/skills/`              |
 
 For manual setup, copy the complete [coding](https://github.com/revolist/revo-ui/tree/main/skills/revo-ui) or [review](https://github.com/revolist/revo-ui/tree/main/skills/revo-ui-review) directory under the path above. Keep the references beside SKILL.md. If your client cannot discover skills, point it at that file explicitly.
 

@@ -8,7 +8,7 @@ test('curated home widgets work and lead to component documentation', async ({
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Components fordata-rich applications.',
   );
-  await expect(page.locator('.home-widget')).toHaveCount(7);
+  await expect(page.locator('.home-widget')).toHaveCount(8);
   await expect(page.locator('.catalog-sidebar')).toHaveCount(0);
   const portraits = page.locator('.finance-transaction img');
   await expect(portraits).toHaveCount(3);
@@ -68,7 +68,7 @@ test('curated home widgets work and lead to component documentation', async ({
     '$15,000.00 of $20,000.00',
   );
   await page
-    .getByRole('link', { name: 'Explore components', exact: true })
+    .getByRole('link', { name: 'Explore', exact: true })
     .first()
     .click();
   await expect(page).toHaveURL(/\/components\/buttons\/$/);
@@ -142,7 +142,7 @@ test('mobile overview and component code stay within the viewport', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.locator('.home-widget')).toHaveCount(7);
+  await expect(page.locator('.home-widget')).toHaveCount(8);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
@@ -253,7 +253,7 @@ test('UI-only finance previews, portfolio breakdown and invoice table work toget
   await expect(holdings).toBeVisible();
 
   await page
-    .getByRole('link', { name: 'Explore components', exact: true })
+    .getByRole('link', { name: 'Explore', exact: true })
     .first()
     .click();
   await page.goBack();
@@ -453,7 +453,7 @@ test('solid home navigation button retains contrasting text', async ({
 }) => {
   await page.goto('/');
   const button = page
-    .getByRole('link', { name: 'Explore components', exact: true })
+    .getByRole('link', { name: 'Explore', exact: true })
     .first();
   const colors = await button.evaluate((el) => ({
     text: getComputedStyle(el).color,
@@ -616,7 +616,7 @@ test('overview introduces frameworks and links to adapter pages', async ({
   page,
 }) => {
   await page.goto('/');
-  const section = page.locator('.home-frameworks');
+  const section = page.locator('.home-hero .home-frameworks');
   await expect(section.getByRole('heading')).toHaveText(
     'Fits the stack you already use.',
   );
@@ -653,6 +653,66 @@ test('framework hero and cards load SVG logos', async ({ page }) => {
       ),
     )
     .toBe(true);
+});
+
+test('home AI skills link reaches the project installation instructions', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  const skills = page.locator('.home-hero').getByRole('region', {
+    name: 'Revo UI skills for your coding agent',
+  });
+  const agents = skills.getByRole('listitem');
+  await expect(agents).toHaveCount(5);
+  const marks = agents.locator('img');
+  await expect(marks).toHaveCount(5);
+  await expect
+    .poll(() =>
+      marks.evaluateAll((images: HTMLImageElement[]) =>
+        images.every((image) => image.complete && image.naturalWidth > 0),
+      ),
+    )
+    .toBe(true);
+  await expect(agents.locator('strong')).toHaveText([
+    'Codex',
+    'Claude Code',
+    'Cursor',
+    'GitHub Copilot',
+    'Windsurf',
+  ]);
+  await expect(agents.filter({ hasText: 'GitHub Copilot' })).toContainText(
+    'Review component usage',
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+
+  await skills.getByRole('link', { name: 'Set up AI skills' }).click();
+  await expect(page).toHaveURL(
+    /\/frameworks\/ai-skills\/#install-in-your-project$/,
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Install in your project' }),
+  ).toBeVisible();
+
+  for (const [name, flag] of [
+    ['Codex', 'codex'],
+    ['Claude Code', 'claude-code'],
+    ['Cursor', 'cursor'],
+    ['GitHub Copilot', 'github-copilot'],
+    ['Windsurf', 'windsurf'],
+  ]) {
+    await page.goto('/');
+    await agents.getByRole('link', { name: new RegExp(`^${name} `) }).click();
+    await expect(page).toHaveURL(`/frameworks/ai-skills/#${flag}-setup`);
+    const heading = page.getByRole('heading', { name: `${name} setup` });
+    await expect(heading).toBeInViewport();
+    await expect(page.locator(`#${flag}-setup + pre`)).toContainText(
+      `-a ${flag}`,
+    );
+  }
 });
 
 test('resource selection page includes user photos in selected value and options', async ({
