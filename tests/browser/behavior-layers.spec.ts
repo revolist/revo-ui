@@ -272,3 +272,25 @@ test('editor retains its draft when the application claims an outside press', as
   await external.click();
   await expect(draft).toHaveCount(0);
 });
+
+test('commits multi-lookup once on the same press outside editor and option list', async ({
+  page,
+}) => {
+  await page.evaluate(async () => {
+    const moduleUrl = '/tests/browser/fixtures/popup-layers/lookup.tsx';
+    const { mountLookup } = await import(moduleUrl);
+    mountLookup();
+  });
+  const editor = page.getByRole('dialog', { name: 'Lookup' });
+  const outside = page.getByRole('button', { name: 'Outside' });
+  await editor.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Two', exact: true }).click();
+  await expect(editor).toBeVisible();
+  await expect(
+    page.getByRole('option', { name: 'Two', exact: true }),
+  ).toBeVisible();
+  await expect(outside).not.toHaveAttribute('data-commits');
+  await outside.click();
+  await expect(editor).toHaveCount(0);
+  await expect(outside).toHaveAttribute('data-commits', '[[1,2]]');
+});

@@ -26,6 +26,8 @@ export type DropdownPopupProps = {
   dropdownMenuId?: string;
   popupClassName?: string;
   closeOnClickOutside?: boolean;
+  /** Internal: an owning editor may handle a press outside both surfaces. */
+  dismissWithOwner?: boolean;
   onClose?: () => void;
   align?: 'start' | 'end';
   matchTriggerWidth?: boolean;
@@ -65,6 +67,7 @@ export function DropdownPopup({
   dropdownMenuId,
   popupClassName,
   closeOnClickOutside = false,
+  dismissWithOwner = closeOnClickOutside,
   onClose,
   align = 'start',
   matchTriggerWidth = false,
@@ -274,10 +277,14 @@ export function DropdownPopup({
   useLayoutEffect(() => {
     const popup = dropdownRef.current;
     if (!popup) return;
-    const layer = registerDismissalLayer(popup, triggerRef.current);
+    const layer = registerDismissalLayer(
+      popup,
+      triggerRef.current,
+      dismissWithOwner,
+    );
     dismissal.current = layer;
     return layer.release;
-  }, [portalTarget, triggerRef]);
+  }, [portalTarget, triggerRef, dismissWithOwner]);
 
   useLayoutEffect(() => {
     const popup = dropdownRef.current;

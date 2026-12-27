@@ -439,6 +439,7 @@ function DropdownSelect<T = any>({
       <DropdownPopup
         onPointerRelease={environment?.onPointerRelease}
         topLayer={config.topLayer}
+        dismissWithOwner={closeOnClickOutside && !beforeOutsideClose}
         triggerRef={triggerRef}
         portalTarget={portalTarget}
         theme={theme}
