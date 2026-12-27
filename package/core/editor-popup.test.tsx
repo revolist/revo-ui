@@ -2,6 +2,8 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mountEditorPopup } from './editor-popup';
+import { LookupField } from '../dropdown/lookup-field';
+import { registerDismissalLayer } from './dismissal-layer';
 let close: (() => void) | undefined;
 it('preserves anchor direction when portalled outside its styled owner', () => {
   const owner = document.createElement('div'),
@@ -211,5 +213,93 @@ it('retains the editor draft when an outside pointerdown was already claimed', (
     expect(input.value).toBe('Unsaved');
   } finally {
     document.removeEventListener('pointerdown', prevent, true);
+  }
+});
+
+it('commits multi-lookup once when leaving both editor and open option list', async () => {
+  const anchor = document.body.appendChild(document.createElement('button'));
+  const outside = document.body.appendChild(document.createElement('button'));
+  const items = [
+    { value: 1, label: 'One' },
+    { value: 2, label: 'Two' },
+  ];
+  const apply = vi.fn();
+  await act(async () => {
+    close = mountEditorPopup(
+      anchor,
+      (cancel) => (
+        <LookupField
+          initial={[1]}
+          context={null}
+          options={{
+            multiple: true,
+            dataSource: {
+              search: async () => ({ items }),
+              resolve: async ({ ids }) =>
+                items.filter((item) => ids.includes(item.value)),
+            },
+          }}
+          apply={apply}
+          cancel={cancel}
+        />
+      ),
+      { label: 'Lookup' },
+    ).close;
+  });
+  const trigger = document.querySelector<HTMLElement>('[role="combobox"]')!;
+  await act(async () => trigger.click());
+  const option = await vi.waitFor(() => {
+    const found = [
+      ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+    ].find((node) => node.textContent?.includes('Two'));
+    expect(found).toBeTruthy();
+    return found!;
+  });
+  await act(async () => {
+    option.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, cancelable: true }),
+    );
+    option.click();
+  });
+  expect(apply).not.toHaveBeenCalled();
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  await act(async () => {
+    outside.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, cancelable: true }),
+    );
+  });
+  expect(apply).toHaveBeenCalledExactlyOnceWith([1, 2]);
+  expect(document.querySelector('.rv-editor-popup')).toBeNull();
+});
+
+it('does not pass outside presses through independent or validating layers', () => {
+  const panel = document.body.appendChild(document.createElement('div'));
+  const childTrigger = panel.appendChild(document.createElement('button'));
+  const childSurface = document.body.appendChild(document.createElement('div'));
+  const outsideTrigger = document.body.appendChild(
+    document.createElement('button'),
+  );
+  const unrelatedSurface = document.body.appendChild(
+    document.createElement('div'),
+  );
+  const owner = registerDismissalLayer(panel);
+  const child = registerDismissalLayer(childSurface, childTrigger, true);
+  try {
+    expect(owner.isTop()).toBe(false);
+    expect(owner.allowsOutsidePress()).toBe(true);
+    const unrelated = registerDismissalLayer(
+      unrelatedSurface,
+      outsideTrigger,
+      true,
+    );
+    expect(owner.allowsOutsidePress()).toBe(false);
+    unrelated.release();
+    const blocking = registerDismissalLayer(unrelatedSurface, childTrigger);
+    expect(owner.allowsOutsidePress()).toBe(false);
+    blocking.release();
+    expect(owner.allowsOutsidePress()).toBe(true);
+  } finally {
+    child.release();
+    owner.release();
   }
 });

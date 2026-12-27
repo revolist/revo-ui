@@ -104,7 +104,7 @@ export function mountEditorPopup(
     return ownsPopupTarget(panel, target);
   };
   const outside = (event: Event) => {
-    if (!layer.isTop() || event.defaultPrevented) return;
+    if (!layer.allowsOutsidePress() || event.defaultPrevented) return;
     const target = event.target as Node | null;
     if (
       owns(target) ||

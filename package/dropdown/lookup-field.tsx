@@ -2,6 +2,7 @@
 import type { ClassPreset } from '../presets/types';
 import { useRef, useState } from 'preact/hooks';
 import { Dropdown } from './index';
+import { DropdownOwnerDismissalContext } from './owner-dismissal';
 import type {
   DropdownDataSource,
   DropdownOption,
@@ -90,45 +91,49 @@ export function LookupField({
         }
       }}
     >
-      <Dropdown
-        preset={preset}
-        presetSurface
-        className="rv-select"
-        source={options.source ?? []}
-        dataSource={options.dataSource}
-        dataContext={context}
-        remoteText={options.text}
-        value={draft === null ? undefined : draft}
-        onChange={(next) => {
-          dirty.current = true;
-          setTouched(true);
-          current.current = next;
-          setDraft(next);
-          const nextEmpty =
-            next === null || (Array.isArray(next) && !next.length);
-          if (
-            autoApply &&
-            !options.multiple &&
-            !(options.required && nextEmpty)
-          ) {
-            dirty.current = false;
-            apply(next);
-          }
-        }}
-        placeholder={options.placeholder ?? options.text?.placeholder}
-        renderOption={options.renderOption}
-        renderValue={options.renderValue}
-        config={{
-          search: true,
-          multiSelect: options.multiple,
-          topLayer: true,
-          autoFocus: true,
-          ariaLabel: options.text?.label ?? 'Linked records',
-          searchPlaceholder: options.text?.searchPlaceholder,
-          searchAriaLabel: options.text?.searchLabel,
-          removeLabel: options.text?.removeLabel,
-        }}
-      />
+      <DropdownOwnerDismissalContext.Provider
+        value={autoApply && !!options.multiple}
+      >
+        <Dropdown
+          preset={preset}
+          presetSurface
+          className="rv-select"
+          source={options.source ?? []}
+          dataSource={options.dataSource}
+          dataContext={context}
+          remoteText={options.text}
+          value={draft === null ? undefined : draft}
+          onChange={(next) => {
+            dirty.current = true;
+            setTouched(true);
+            current.current = next;
+            setDraft(next);
+            const nextEmpty =
+              next === null || (Array.isArray(next) && !next.length);
+            if (
+              autoApply &&
+              !options.multiple &&
+              !(options.required && nextEmpty)
+            ) {
+              dirty.current = false;
+              apply(next);
+            }
+          }}
+          placeholder={options.placeholder ?? options.text?.placeholder}
+          renderOption={options.renderOption}
+          renderValue={options.renderValue}
+          config={{
+            search: true,
+            multiSelect: options.multiple,
+            topLayer: true,
+            autoFocus: true,
+            ariaLabel: options.text?.label ?? 'Linked records',
+            searchPlaceholder: options.text?.searchPlaceholder,
+            searchAriaLabel: options.text?.searchLabel,
+            removeLabel: options.text?.removeLabel,
+          }}
+        />
+      </DropdownOwnerDismissalContext.Provider>
       {options.required && empty && touched && (
         <span role="alert" class="rv-editor-error">
           {options.text?.requiredValue ?? 'Select at least one record.'}
