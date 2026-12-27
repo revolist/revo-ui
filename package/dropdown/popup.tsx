@@ -10,8 +10,15 @@ import { activeFocus, restoreFocus } from '../behaviors/focus-recovery';
 import { ownsPopupTarget } from '../core/popup-ownership';
 import { h, type ComponentChildren, type RefObject, render } from 'preact';
 import { inheritPortalContext } from '../core/portal-context';
-import { createPortal, useLayoutEffect, useRef, useState } from 'preact/compat';
+import {
+  createPortal,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'preact/compat';
 import { hideTopLayerPopup, showTopLayerPopup } from '../core/top-layer-popup';
+import { DropdownOwnerDismissalContext } from './owner-dismissal';
 
 // DropdownPopup component - Handles positioning and portal rendering
 export type DropdownPopupProps = {
@@ -26,8 +33,6 @@ export type DropdownPopupProps = {
   dropdownMenuId?: string;
   popupClassName?: string;
   closeOnClickOutside?: boolean;
-  /** Internal: an owning editor may handle a press outside both surfaces. */
-  dismissWithOwner?: boolean;
   onClose?: () => void;
   align?: 'start' | 'end';
   matchTriggerWidth?: boolean;
@@ -67,7 +72,6 @@ export function DropdownPopup({
   dropdownMenuId,
   popupClassName,
   closeOnClickOutside = false,
-  dismissWithOwner = false,
   onClose,
   align = 'start',
   matchTriggerWidth = false,
@@ -75,6 +79,8 @@ export function DropdownPopup({
   observePopupResize = true,
   topLayer = false,
 }: DropdownPopupProps) {
+  const dismissWithOwner =
+    useContext(DropdownOwnerDismissalContext) && !onClose;
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition>({
     top: 0,
@@ -354,7 +360,9 @@ export function DropdownPopup({
             : `${dropdownPosition.width}px`,
       }}
     >
-      {children}
+      <DropdownOwnerDismissalContext.Provider value={false}>
+        {children}
+      </DropdownOwnerDismissalContext.Provider>
     </div>
   );
 

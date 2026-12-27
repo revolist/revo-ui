@@ -438,16 +438,10 @@ function DropdownSelect<T = any>({
 
   // Render the popup only when open
   const renderPopup = () => {
-    return (
+    const popup = (
       <DropdownPopup
         onPointerRelease={environment?.onPointerRelease}
         topLayer={config.topLayer}
-        dismissWithOwner={
-          dismissWithOwner &&
-          closeOnClickOutside &&
-          !beforeOutsideClose &&
-          !onClose
-        }
         triggerRef={triggerRef}
         portalTarget={portalTarget}
         theme={theme}
@@ -509,6 +503,18 @@ function DropdownSelect<T = any>({
           />
         )}
       </DropdownPopup>
+    );
+    return (
+      <DropdownOwnerDismissalContext.Provider
+        value={
+          dismissWithOwner &&
+          closeOnClickOutside &&
+          !beforeOutsideClose &&
+          !onClose
+        }
+      >
+        {popup}
+      </DropdownOwnerDismissalContext.Provider>
     );
   };
 
