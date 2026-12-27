@@ -152,6 +152,9 @@ export default defineConfig(({ mode }) => {
         lib: { entry: entries, formats: ['es'] },
         rolldownOptions: {
           external: (id) =>
+            // Package the viewer stylesheet as a lazy asset. The consumer
+            // should only resolve the optional PDF.js JavaScript peer.
+            id !== 'pdfjs-dist/web/pdf_viewer.css?url' &&
             !id.endsWith('?worker&url') &&
             /^(?:pdfjs-dist|react|react-dom|svelte|vue|@angular\/core)(?:\/|$)/.test(
               id,

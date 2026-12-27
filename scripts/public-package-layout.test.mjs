@@ -140,7 +140,7 @@ test('public package stays below the unpacked footprint budget with named APIs',
   }
 });
 
-test('bundlers resolve the shared worker from styled and unstyled PDF entry points', async () => {
+test('bundlers resolve shared PDF assets from both style modes', async () => {
   const { build } = await import('vite');
   for (const mode of ['', 'unstyled/']) {
     const result = await build({
@@ -164,6 +164,11 @@ test('bundlers resolve the shared worker from styled and unstyled PDF entry poin
     const worker = output.find(
       (file) => file.type === 'asset' && /pdf\.worker/.test(file.fileName),
     );
+    const stylesheet = output.find(
+      (file) => file.type === 'asset' && /pdf_viewer/.test(file.fileName),
+    );
+    assert(stylesheet, `${mode || 'styled'} must emit the viewer stylesheet`);
+    assert.match(Buffer.from(stylesheet.source).toString(), /\.textLayer/);
     assert(worker, `${mode || 'styled'} must emit its module worker`);
     assert(
       worker.source.length > 1_000_000,

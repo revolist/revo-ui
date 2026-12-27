@@ -101,6 +101,33 @@ export function sharePdfWorker(output) {
   for (const file of workers) rmSync(file);
 }
 
+/** Styled and unstyled controls share the same lazy PDF.js viewer stylesheet. */
+export function sharePdfStyles(output) {
+  const canonical = resolve(output, 'pdf_viewer.css');
+  const duplicate = resolve(output, 'unstyled/pdf_viewer.css');
+  if (!readFileSync(duplicate).equals(readFileSync(canonical))) {
+    throw new Error('Public PDF viewer styles differ across module builds');
+  }
+  let rewritten = false;
+  for (const file of files(resolve(output, 'unstyled/_chunks'))) {
+    if (!file.endsWith('.js')) {
+      continue;
+    }
+    const source = readFileSync(file, 'utf8');
+    const before = JSON.stringify(modulePath(file, duplicate));
+    if (!source.includes(before)) {
+      continue;
+    }
+    const after = JSON.stringify(modulePath(file, canonical));
+    writeFileSync(file, source.replaceAll(before, after));
+    rewritten = true;
+  }
+  if (!rewritten) {
+    throw new Error('Unresolved generated PDF viewer style URL');
+  }
+  rmSync(duplicate);
+}
+
 /** Trim generated declaration indentation without touching comments or token text. */
 export function compactPublicDeclarations(output) {
   const vendor = resolve(output, '_vendor');

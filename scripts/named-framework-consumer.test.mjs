@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import test, { after } from 'node:test';
 import ts from 'typescript';
 import { build } from 'esbuild';
+import { build as buildWithVite } from 'vite';
 import { compile } from 'svelte/compiler';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -183,6 +184,32 @@ async function buttonBundle(framework, unstyled, selective = false) {
     logLevel: 'silent',
   });
 }
+
+test('Vue barrels build in Vite without the optional PDF peer', async () => {
+  assert(!existsSync(join(fixture, 'node_modules/pdfjs-dist')));
+  const entry = join(fixture, 'vue-vite-consumer.js');
+  const html = join(fixture, 'vue-vite-consumer.html');
+  writeFileSync(
+    html,
+    '<div id="app"></div><script type="module" src="./vue-vite-consumer.js"></script>',
+  );
+  for (const style of ['', '/unstyled']) {
+    writeFileSync(
+      entry,
+      `
+      import { createApp, h } from 'vue';
+      import { Button } from '@revolist/ui/vue${style}';
+      createApp({ render: () => h(Button, {}, () => 'Save') }).mount('#app');
+      `,
+    );
+    await buildWithVite({
+      root: fixture,
+      configFile: false,
+      logLevel: 'silent',
+      build: { write: false, rolldownOptions: { input: html } },
+    });
+  }
+});
 
 test('named Angular and Svelte archive exports cover the complete catalog in both style modes', () => {
   for (const entry of [
