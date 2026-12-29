@@ -278,7 +278,7 @@ export function attachDashboardLayout<T extends DashboardWidget>(
   if (!isDashboardLayout(options.widgets, columns)) {
     throw new RangeError('Invalid dashboard layout');
   }
-  const points = prepareBreakpoints(
+  const points = prepareBreakpoints<T>(
     options.breakpoints ?? [],
     options.widgets,
     columns,
@@ -286,9 +286,9 @@ export function attachDashboardLayout<T extends DashboardWidget>(
   const match = () => points.find((point) => host.clientWidth < point.maxWidth);
   let current = match();
   const resolve = () =>
-    configure(
+    configure<T>(
       host,
-      current ? breakpointOptions(options, current) : options,
+      current ? breakpointOptions<T>(options, current) : options,
       current?.mode,
     );
   let binding = bindBoard(resolve());
