@@ -6,21 +6,15 @@ import {
   Toolbar,
   WidgetGrid,
   type WidgetGridBindings,
-  type WidgetGridItem,
 } from '@revolist/ui/preact';
 import '@revolist/ui/styles.css';
 
 const sampleWidgets = [
-  {
-    title: 'Total revenue',
-    value: '$128,400',
-    x: 0,
-    y: 0,
-    width: 6,
-    height: 2,
-  },
-  { title: 'Orders', value: '846', x: 6, y: 0, width: 6, height: 2 },
-] satisfies (WidgetGridItem & { title: string; value: string })[];
+  { title: 'Total revenue', value: '$128,400' },
+  { title: 'Orders', value: '846' },
+];
+
+const options = { columns: 8 };
 
 type SampleWidget = (typeof sampleWidgets)[number];
 
@@ -65,7 +59,7 @@ export function ReportWidgets() {
       <Toolbar label="Layout controls">
         <Button onClick={() => setLayout(sampleWidgets)}>Reset layout</Button>
       </Toolbar>
-      <WidgetGrid layout={layout} onLayoutChange={setLayout}>
+      <WidgetGrid layout={layout} onLayoutChange={setLayout} options={options}>
         {(widget, bindings) =>
           widget.title === 'Orders' ? (
             <OrderCard widget={widget} bindings={bindings} />

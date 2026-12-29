@@ -16,7 +16,12 @@ import {
   PublishedVersionProvider,
 } from './published-version';
 import { ApiReference, type ComponentApi } from './component-api';
-import { ExampleCode, examples, slug } from './example-source';
+import {
+  ExampleCode,
+  examples,
+  slug,
+  type ExampleSource,
+} from './example-source';
 import { SvgIcon } from '@revolist/ui/icons/icon';
 import codeIcon from '@fortawesome/fontawesome-free/svgs/solid/code.svg?raw';
 import arrowDownIcon from '@fortawesome/fontawesome-free/svgs/solid/arrow-right.svg?raw';
@@ -331,11 +336,13 @@ export function Example({
   children,
   wide = false,
   usage,
+  fullSource,
 }: {
   title: string;
   children: ComponentChildren;
   wide?: boolean;
   usage?: string;
+  fullSource?: ExampleSource;
 }) {
   const labels = useContext(exampleLabels);
   const example = examples.find((item) => item.title === title);
@@ -368,7 +375,7 @@ export function Example({
         </h3>
       </div>
       <div class="catalog-specimen">{children}</div>
-      <ExampleCode title={title} usage={usage} />
+      <ExampleCode title={title} usage={usage} fullSource={fullSource} />
     </div>
   );
 }

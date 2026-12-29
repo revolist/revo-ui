@@ -7,8 +7,15 @@ import {
 import type { DashboardAction, DashboardWidget } from './layout';
 import type { DashboardBreakpoint } from './breakpoints';
 import type { DashboardPalette } from './palette';
+import {
+  defaultSize,
+  resolveWidgetLayout,
+  type WidgetGridItem,
+} from './default-layout';
 
-export type WidgetGridItem = Omit<DashboardWidget, 'id'>;
+export type { WidgetGridItem } from './default-layout';
+type GridInput<T> = T & WidgetGridItem;
+type GridOutput<T> = T & Omit<DashboardWidget, 'id'>;
 
 export interface WidgetGridBindings {
   /** Spread onto the single root of the widget. */
@@ -19,43 +26,50 @@ export interface WidgetGridBindings {
   resize: { 'data-rv-resize': 'se' };
 }
 
-export interface WidgetGridChange<T extends WidgetGridItem> {
-  item: T;
+export interface WidgetGridChange<T extends object> {
+  item: GridOutput<T>;
   action: DashboardAction;
   breakpoint?: string;
 }
 
-export type WidgetGridOptions<T extends WidgetGridItem = WidgetGridItem> = Omit<
+export type WidgetGridOptions<T extends object = WidgetGridItem> = Omit<
   DashboardLayoutOptions,
   'widgets' | 'onChange' | 'breakpoints' | 'palette'
 > & {
   breakpoints?: readonly (Omit<DashboardBreakpoint, 'widgets'> & {
-    widgets?: readonly T[];
+    widgets?: readonly GridInput<T>[];
   })[];
   palette?: Omit<DashboardPalette, 'create'> & {
-    create: (key: string) => Omit<T, 'x' | 'y'> | undefined;
+    create: (key: string) => Omit<GridInput<T>, 'x' | 'y'> | undefined;
   };
 };
 
-export interface WidgetGridProps<T extends WidgetGridItem = WidgetGridItem> {
-  layout: readonly T[];
-  onLayoutChange: (layout: T[], change: WidgetGridChange<T>) => void;
+export interface WidgetGridProps<T extends object = WidgetGridItem> {
+  layout: readonly GridInput<T>[];
+  onLayoutChange: (
+    layout: GridOutput<T>[],
+    change: WidgetGridChange<T>,
+  ) => void;
   /** Supply a stable key for reconstructed items or alternate saved layouts. */
-  getKey?: (item: T) => string;
+  getKey?: (item: GridInput<T>) => string;
   options?: WidgetGridOptions<T>;
   /** Render the entire widget, including any title, content and controls. */
-  children: (widget: T, bindings: WidgetGridBindings) => ComponentChildren;
+  children: (
+    widget: GridInput<T>,
+    bindings: WidgetGridBindings,
+  ) => ComponentChildren;
   hostRef?: RefObject<HTMLDivElement>;
   className?: string;
 }
 
-type Keyed<T extends WidgetGridItem> = DashboardWidget & { item: T };
+type Draft<T> = WidgetGridItem & { id: string; item: GridInput<T> };
+type Keyed<T> = DashboardWidget & { item: GridInput<T> };
 
-function createKeys<T extends WidgetGridItem>() {
+function createKeys<T extends object>() {
   const keys = new WeakMap<T, string>();
   let sequence = 0;
   return (getKey?: WidgetGridProps<T>['getKey']) => {
-    function identify(item: T): Keyed<T> {
+    function identify(item: GridInput<T>): Draft<T> {
       let id = getKey ? getKey(item) : keys.get(item);
       if (id === undefined) {
         id = 'rv-grid-' + ++sequence;
@@ -63,7 +77,14 @@ function createKeys<T extends WidgetGridItem>() {
       }
       return { ...item, id, item };
     }
-    function restore({ id, item, x, y, width, height }: Keyed<T>): T {
+    function restore({
+      id,
+      item,
+      x,
+      y,
+      width,
+      height,
+    }: Keyed<T>): GridOutput<T> {
       const result = { ...item, x, y, width, height };
       keys.set(result, id);
       return result;
@@ -72,29 +93,39 @@ function createKeys<T extends WidgetGridItem>() {
   };
 }
 
-function nativeOptions<T extends WidgetGridItem>(
-  identify: (item: T) => Keyed<T>,
+function nativeOptions<T extends object>(
+  identify: (item: GridInput<T>) => Draft<T>,
   options?: WidgetGridOptions<T>,
 ) {
-  const { breakpoints, palette, ...metrics } = options ?? {};
+  const { breakpoints, palette, columns = 12, ...metrics } = options ?? {};
   return {
     ...metrics,
+    columns,
     breakpoints: breakpoints?.map((point) => ({
       ...point,
-      widgets: point.widgets?.map(identify),
+      widgets:
+        point.widgets &&
+        resolveWidgetLayout(
+          point.widgets.map(identify),
+          point.columns ?? columns,
+        ),
     })),
     palette: palette && {
       element: palette.element,
-      create(key: string) {
-        const item = palette.create(key);
-        return item && identify({ ...item, x: 0, y: 0 } as T);
+      create(key: string, activeColumns = columns) {
+        const input = palette.create(key);
+        if (!input) {
+          return;
+        }
+        const item = { ...input, x: 0, y: 0 } as GridInput<T>;
+        return { ...identify(item), ...defaultSize(item, activeColumns) };
       },
     },
   };
 }
 
 /** Lay out caller-provided widgets. Compose toolbar controls separately. */
-export function WidgetGrid<T extends WidgetGridItem>({
+export function WidgetGrid<T extends object>({
   layout,
   onLayoutChange,
   getKey,
@@ -108,7 +139,10 @@ export function WidgetGrid<T extends WidgetGridItem>({
   const keys = useRef<ReturnType<typeof createKeys<T>>>();
   keys.current ??= createKeys<T>();
   const { identify, restore } = keys.current(getKey);
-  const widgets = layout.map(identify);
+  const widgets = resolveWidgetLayout(
+    layout.map(identify),
+    options?.columns ?? 12,
+  );
   useLayoutEffect(() => {
     return attachDashboardLayout<Keyed<T>>(host.current!, {
       ...nativeOptions(identify, options),
@@ -116,11 +150,10 @@ export function WidgetGrid<T extends WidgetGridItem>({
       onChange(next, id, action, breakpoint) {
         const updated = next.map(restore);
         const index = next.findIndex((widget) => widget.id === id);
+        const removed =
+          index === -1 && widgets.find((widget) => widget.id === id);
         // Removed widgets are still available in the pre-edit layout.
-        const item =
-          index === -1
-            ? widgets.find((widget) => widget.id === id)?.item
-            : updated[index];
+        const item = removed ? restore(removed) : updated[index];
         if (item) {
           onLayoutChange(updated, { item, action, breakpoint });
         }

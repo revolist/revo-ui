@@ -139,8 +139,9 @@ test('keeps content usable in the gallery and returns focus', async ({
   await expect(page.getByRole('dialog')).toContainText('Full year 2025');
   await page.keyboard.press('Escape');
   await expect(button(page, 'Expand Revenue vs. budget')).toBeFocused();
-  await button(page, 'View code').click();
-  const usage = page.getByLabel('Widget grid usage');
+  const example = page.locator('#example-widget-grid');
+  await example.getByRole('button', { name: 'View code' }).click();
+  const usage = example.getByLabel('Widget grid usage');
   await expect(usage).toContainText('const sampleWidgets');
   await expect(usage).toContainText('onLayoutChange={setLayout}');
   await button(page, 'Full source').click();

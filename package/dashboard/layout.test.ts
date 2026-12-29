@@ -46,6 +46,27 @@ it('swaps neighbors and preserves unrelated widgets and input', () => {
   expect(next).toEqual([{ ...b, x: 0 }, { ...a, x: 3 }, c]);
   expect(initial).toEqual(before);
 });
+it('moves down past a crossed card, preserving both unequal sizes', () => {
+  const small = { id: 'small', x: 0, y: 0, width: 3, height: 2 };
+  const large = { id: 'large', x: 0, y: 2, width: 4, height: 3 };
+  const aside = { id: 'aside', x: 4, y: 0, width: 2, height: 2 };
+  const widgets = [small, large, aside];
+  const next = changeLayout(
+    widgets,
+    small,
+    'move',
+    { dx: 0, dy: 2, float: true },
+    6,
+  );
+
+  expect(next).toEqual([{ ...large, y: 0 }, aside, { ...small, y: 3 }]);
+  expect(isDashboardLayout(next, 6)).toBe(true);
+  expect(widgets[1].y).toBe(2);
+
+  const locked = [small, { ...large, locked: true }, aside];
+  expect(changeLayout(locked, small, 'move', { dx: 0, dy: 2 }, 6)).toBe(locked);
+});
+
 it('honors spans and pushes a chain of collisions below the new size', () => {
   const next = changeLayout(initial, a, 'resize', { dx: 30, dy: 30 }, 6);
   expect(next).toEqual([

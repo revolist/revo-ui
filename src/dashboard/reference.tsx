@@ -5,6 +5,8 @@ import adaptiveSource from './adaptive-example.tsx?raw';
 import { ApiCodeExample } from '../api-disclosure';
 import { ReportWidgets } from './widget-grid-usage';
 import widgetGridUsage from './widget-grid-usage.tsx?raw';
+import widgetExampleStyles from './widget-examples.css?raw';
+import { componentHref } from '../routing';
 
 const usage = `import { attachDashboardLayout } from '@revolist/ui/native';
 import '@revolist/ui/styles.css';
@@ -90,6 +92,7 @@ export function DashboardExamples() {
     <section aria-labelledby="api-examples" class="component-api-content">
       <h3 id="api-examples">Examples</h3>
       <WidgetGridReference />
+      <WidgetPlaygroundReferences />
       <ApiCodeExample
         title="Native widget markup"
         label="Widget markup · HTML"
@@ -139,8 +142,15 @@ function WidgetGridReference() {
     <>
       <p>
         Pass your widgets to <code>WidgetGrid</code> as <code>layout</code> and
-        save edits with <code>onLayoutChange</code>. The grid assigns keys when
-        you omit IDs. Pass an empty array to start with an empty canvas.
+        save edits with <code>onLayoutChange</code>. Pass an empty array for an
+        empty canvas or provide just the fields your cards render.
+      </p>
+      <p>
+        Omit <code>x</code> and <code>y</code> to place widgets in the first
+        open slots in array order. The grid reserves explicit positions first
+        and honors any row or column you supply. The default card spans four
+        columns and two rows, subject to the available columns and any size
+        limits. Layout edits return the resolved positions and sizes.
       </p>
       <ReportWidgets />
       <ApiCodeExample
@@ -165,6 +175,33 @@ function WidgetGridReference() {
         with the affected item, action, and active breakpoint. The native
         controller uses IDs on both the records and widget elements.
       </p>
+    </>
+  );
+}
+
+function WidgetPlaygroundReferences() {
+  const page = componentHref('dashboard');
+  return (
+    <>
+      <h4>Try the layout and card examples</h4>
+      <p>
+        <a href={page + '#example-resize-and-fill-gaps'}>
+          Resize and fill gaps
+        </a>{' '}
+        shows how five empty cards expand into vacant tracks.{' '}
+        <a href={page + '#example-customize-widget-cards'}>
+          Customize widget cards
+        </a>{' '}
+        shows a shared panel, an independent header and filter, and a custom
+        card shell. Open <strong>View code</strong> for a short example or
+        <strong> Full source</strong> for the complete TSX. Save these styles
+        alongside the example as <code>widget-examples.css</code>.
+      </p>
+      <ApiCodeExample
+        title="Widget example styles"
+        label="Widget example styles · CSS"
+        code={widgetExampleStyles}
+      />
     </>
   );
 }

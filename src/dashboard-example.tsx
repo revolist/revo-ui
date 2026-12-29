@@ -29,7 +29,15 @@ import './dashboard/editor.css';
 import { Picker, WidgetLibrary } from './dashboard/editor';
 import { LayoutFiles } from './dashboard/layouts';
 import { WidgetFrame } from './dashboard/widgets';
-import widgetGridUsage from './dashboard/widget-grid-usage.tsx?raw';
+import { EmptyCards } from './dashboard/empty-cards-example';
+import emptyCardsSource from './dashboard/empty-cards-example.tsx?raw';
+import { CardCustomization } from './dashboard/card-customization-example';
+import cardCustomizationSource from './dashboard/card-customization-example.tsx?raw';
+import {
+  cardCustomizationUsage,
+  emptyCardsUsage,
+  widgetGridUsage,
+} from './dashboard/usage-snippets';
 
 function ReportDialog({
   period,
@@ -240,8 +248,53 @@ export function WidgetGridDemo({
 
 export function WidgetGridExample() {
   return (
-    <Example title="Widget grid" wide usage={widgetGridUsage}>
-      <ReportGridDemo sample={sampleWidgets} />
-    </Example>
+    <>
+      <Example title="Widget grid" wide usage={widgetGridUsage}>
+        <ReportGridDemo sample={sampleWidgets} />
+      </Example>
+      <Example
+        title="Resize and fill gaps"
+        wide
+        usage={emptyCardsUsage}
+        fullSource={{
+          file: 'empty-cards-example.tsx',
+          source: emptyCardsSource,
+        }}
+      >
+        <p class="widget-example-notes">
+          Drag a card by its name or resize it from its corner. You can also use
+          the arrow keys on either handle. On wider layouts,{' '}
+          <strong>Fill gaps</strong> starts on <strong>Both</strong>. Choose{' '}
+          <strong>Off</strong> to see the manual sizes and open tracks.
+        </p>
+        <EmptyCards />
+      </Example>
+      <Example
+        title="Customize widget cards"
+        wide
+        usage={cardCustomizationUsage}
+        fullSource={{
+          file: 'card-customization-example.tsx',
+          source: cardCustomizationSource,
+        }}
+      >
+        <ul class="widget-example-notes">
+          <li>
+            <strong>Revenue</strong> uses the shared Panel with move and resize
+            controls.
+          </li>
+          <li>
+            <strong>Invoice queue</strong> supplies its own header and filter.
+            Its Move button is separate from the filter, and{' '}
+            <code>noResize</code> keeps the card the same size.
+          </li>
+          <li>
+            <strong>Storage usage</strong> renders its own card shell around a
+            donut chart. The same grid bindings still power Move and Resize.
+          </li>
+        </ul>
+        <CardCustomization />
+      </Example>
+    </>
   );
 }

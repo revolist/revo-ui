@@ -4,10 +4,7 @@ import { act } from 'preact/test-utils';
 import { expect, it, vi } from 'vitest';
 import { WidgetGrid, type WidgetGridItem } from './view';
 
-const sampleWidgets = [
-  { title: 'Income', x: 0, y: 0, width: 4, height: 2 },
-  { title: 'Orders', x: 4, y: 0, width: 4, height: 2 },
-] satisfies (WidgetGridItem & { title: string })[];
+const sampleWidgets = [{ title: 'Income' }, { title: 'Orders' }];
 
 function Card({ children }: { children: ComponentChildren }) {
   const [count, setCount] = useState(0);
@@ -86,7 +83,14 @@ it('keeps caller-rendered widgets and their local state through ID-free layout e
     expect(
       grid.querySelector('[aria-label="Orders"] [data-rv-resize]'),
     ).toBeNull();
-    expect(sampleWidgets[0].x).toBe(0);
+    expect(sampleWidgets[0]).toEqual({ title: 'Income' });
+    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({
+      title: 'Orders',
+      x: 0,
+      y: 0,
+      width: 4,
+      height: 2,
+    });
   } finally {
     act(() => render(null, host));
     host.remove();

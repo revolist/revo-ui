@@ -7,7 +7,7 @@ export interface DashboardPalette<T extends DashboardWidget = DashboardWidget> {
   /** Container with focusable data-rv-add="type" controls. */
   element: HTMLElement;
   /** Create a unique instance for each drag. Return nothing to reject it. */
-  create: (type: string) => Omit<T, 'x' | 'y'> | undefined;
+  create: (type: string, columns?: number) => Omit<T, 'x' | 'y'> | undefined;
 }
 
 export function containsPoint(el: Element, event: PointerEvent) {
@@ -149,7 +149,7 @@ export function paletteEntry<T extends DashboardWidget>(
   if (!source || board.stacked() || source.matches(':disabled')) {
     return;
   }
-  const entry = board.palette?.create(source.dataset.rvAdd!);
+  const entry = board.palette?.create(source.dataset.rvAdd!, board.columns);
   if (!entry) {
     return;
   }

@@ -98,22 +98,30 @@ export function Highlight({ code }: { code: string }) {
   );
 }
 
+export type ExampleSource = {
+  file: string;
+  source: string;
+};
+
 export function ExampleCode({
   title,
   usage,
+  fullSource,
 }: {
   title: string;
   usage?: string;
+  fullSource?: ExampleSource;
 }) {
   const example = examples.find((item) => item.title === title);
   const [expanded, setExpanded] = useState(false);
   const [full, setFull] = useState(false);
   if (!example) return null;
-  const code = full ? example.source : (usage ?? example.code);
+  const source = fullSource ?? example;
+  const code = full ? source.source : (usage ?? example.code);
   return (
     <div class={`example-code${expanded ? ' is-expanded' : ''}`}>
       <div class="example-code-toolbar">
-        <span>{full ? example.file : 'Usage · TSX'}</span>
+        <span>{full ? source.file : 'Usage · TSX'}</span>
         <div>
           {expanded && (
             <Button

@@ -1,18 +1,12 @@
+import { firstFreePosition, intersects, type WidgetRect } from './geometry';
+
 /** Dashboard or per-widget axes for filling vacant grid cells. */
 export type DashboardGapFill = 'off' | 'horizontal' | 'vertical' | 'both';
 
 /** Zero-based column and row. Width and height are spans in grid tracks. */
-export interface DashboardWidget {
+export interface DashboardWidget extends WidgetRect {
   /** Unique key matching data-rv-widget. */
   id: string;
-  /** Zero-based column. */
-  x: number;
-  /** Zero-based row. */
-  y: number;
-  /** Width in columns. */
-  width: number;
-  /** Height in rows. */
-  height: number;
   /** Minimum width in columns. */
   minWidth?: number;
   /** Minimum height in rows. */
@@ -62,15 +56,6 @@ function validFlags(item: DashboardWidget) {
 
 export function dashboardOrder(a: DashboardWidget, b: DashboardWidget) {
   return a.y - b.y || a.x - b.x;
-}
-
-function intersects(a: DashboardWidget, b: DashboardWidget) {
-  return (
-    a.x < b.x + b.width &&
-    b.x < a.x + a.width &&
-    a.y < b.y + b.height &&
-    b.y < a.y + a.height
-  );
 }
 
 function validRange(value: number, min = 1, max = Number.MAX_SAFE_INTEGER) {
@@ -144,16 +129,15 @@ export function addDashboardWidget<T extends DashboardWidget>(
       'Expected a unique widget ID and valid dashboard spans',
     );
   }
-  const rows = new Set([0, ...widgets.map((w) => w.y + w.height)]);
-  for (const y of [...rows].sort((a, b) => a - b)) {
-    for (let x = 0; x <= columns - item.width; x++) {
-      const next = { ...item, x, y };
-      if (!widgets.some((w) => intersects(next, w))) {
-        return [...widgets, next].sort(dashboardOrder);
-      }
-    }
+  const position = firstFreePosition(
+    widgets,
+    { width: item.width, height: item.height },
+    columns,
+  );
+  if (!position) {
+    throw new RangeError('No space for dashboard widget');
   }
-  throw new RangeError('No space for dashboard widget');
+  return [...widgets, { ...item, ...position }].sort(dashboardOrder);
 }
 
 function settle<T extends DashboardWidget>(
@@ -264,6 +248,46 @@ export function place<T extends DashboardWidget>(
   return placed.sort(dashboardOrder);
 }
 
+function placeBelowCrossed<T extends DashboardWidget>(
+  widgets: readonly T[],
+  from: T,
+  target: T,
+  delta: Delta,
+) {
+  if (target.y <= from.y) {
+    return;
+  }
+  const others = widgets.filter((widget) => widget.id !== from.id);
+  const hitsLock = (box: DashboardWidget) =>
+    others.some((widget) => widget.locked && intersects(widget, box));
+  if (hitsLock(target)) {
+    return;
+  }
+  let y = target.y;
+  let changed = false;
+  const lifted = others.map((widget) => {
+    const crossed = widget.y > from.y && widget.y <= target.y;
+    if (widget.locked || !crossed || !intersects(widget, target)) {
+      return widget;
+    }
+    const candidate = { ...widget, y: from.y };
+    // Promote only into free space in the row the dragged widget is vacating.
+    const occupied = others.some(
+      (other) => other !== widget && intersects(other, candidate),
+    );
+    if (occupied || !intersects(candidate, from)) {
+      return widget;
+    }
+    changed = true;
+    y = Math.max(y, candidate.y + candidate.height);
+    return candidate;
+  });
+  const below = { ...target, y };
+  if (changed && !hitsLock(below)) {
+    return place(lifted, below, delta.float, delta.onBlocked);
+  }
+}
+
 export function changeLayout<T extends DashboardWidget>(
   widgets: readonly T[],
   item: T,
@@ -298,7 +322,9 @@ export function changeLayout<T extends DashboardWidget>(
       target,
     ].sort(dashboardOrder);
   }
-  return place(widgets, target, delta.float, delta.onBlocked);
+  const reordered =
+    action === 'move' && placeBelowCrossed(widgets, item, target, delta);
+  return reordered || place(widgets, target, delta.float, delta.onBlocked);
 }
 
 /** A phone edits reading order while retaining each desktop span. */

@@ -1,0 +1,129 @@
+.widget-example {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.widget-gap-example {
+  padding: clamp(10px, 2vw, 18px);
+  border-radius: var(--rv-ui-radius, 8px);
+  border: 1px solid var(--rv-ui-border);
+  background: var(--rv-ui-surface-sunken, var(--rv-ui-surface));
+}
+
+.widget-example .widget-example-toolbar {
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.widget-example-fill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.widget-example-fill > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+.widget-example-fill .rv-dropdown-container {
+  min-inline-size: 126px;
+}
+
+.widget-gap-example:has(.rv-dashboard[data-rv-stacked])
+  .widget-example-toolbar {
+  display: none;
+}
+
+.widget-example-empty {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 4px;
+}
+
+.widget-example-resize {
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+
+.widget-example-panel,
+.widget-example-custom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: clamp(10px, 2vw, 16px);
+  block-size: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.widget-example-custom {
+  border: 1px solid var(--rv-ui-border);
+  border-radius: var(--rv-ui-radius, 8px);
+  background: var(--rv-ui-surface-sunken, var(--rv-ui-surface));
+}
+
+.widget-example-header,
+.widget-example-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 8px;
+  width: 100%;
+}
+
+.widget-example-header,
+.widget-example-custom small {
+  font-size: 13px;
+}
+
+.widget-example-custom small {
+  color: var(--rv-ui-text-muted);
+}
+
+.widget-example-chart {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+
+.widget-example-chart .widget-example-donut {
+  inline-size: 88px;
+  flex: none;
+}
+
+.widget-example-donut .rv-distribution-chart__donut-label {
+  font-size: 14px;
+}
+
+.widget-example-value {
+  margin-inline: 8px;
+  font-size: clamp(20px, 3vw, 30px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.widget-example-notes {
+  margin: 0;
+  color: var(--rv-ui-text-muted);
+  font-size: 14px;
+}
+
+ul.widget-example-notes {
+  padding-inline-start: 1.25rem;
+}
+
+.widget-example-notes li + li {
+  margin-block-start: 6px;
+}
