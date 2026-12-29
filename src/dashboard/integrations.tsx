@@ -1,5 +1,5 @@
 import { h } from 'preact';
-import { Highlight } from '../example-source';
+import { CodeExample } from '../example-source';
 
 const custom = `import {
   arrangeDashboard, editDashboardWidget,
@@ -76,9 +76,12 @@ export function DashboardIntegrations() {
         <code>arrangeDashboard</code> to fill gaps across columns, or{' '}
         <code>compactDashboard</code> to keep columns in place.
       </p>
-      <pre tabIndex={0} style={{ overflow: 'auto' }}>
-        <Highlight code={custom} />
-      </pre>
+      <CodeExample
+        title="Dashboard layout commands"
+        label="Custom layouts · TypeScript"
+        code={custom}
+        preview={false}
+      />
       <h4>Framework bindings</h4>
       <p>
         Use the markup above with <code>data-rv-widget</code> set to each tile
@@ -87,14 +90,21 @@ export function DashboardIntegrations() {
         after rendering and dispose before rebinding or unmounting.
       </p>
       {Object.entries(bindings).map(([name, code]) => (
-        <details key={name}>
-          <summary>{name}</summary>
-          <pre tabIndex={0} style={{ overflow: 'auto' }}>
-            <Highlight code={code} />
-          </pre>
-        </details>
+        <CodeExample
+          key={name}
+          title={`Dashboard ${name} binding`}
+          label={name}
+          code={code}
+          preview={false}
+        />
       ))}
-      <h4>Card themes</h4>
+      <h4>Layout persistence and themes</h4>
+      <p>
+        Store widget geometry separately from report data. Validate saved
+        geometry with <code>isDashboardLayout</code> and check the widget IDs
+        before restoring the layout. The gallery demonstrates JSON import and
+        export under Layouts.
+      </p>
       <p>
         Set <code>data-rv-card</code> on any widget to use the Revo UI surface,
         text and border tokens. To customize just the dashboard, set

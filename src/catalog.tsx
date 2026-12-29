@@ -1,4 +1,3 @@
-import { DashboardReference } from './dashboard/reference';
 import { GlobalSearch } from './global-search';
 import {
   GlobalThemePanel,
@@ -322,11 +321,7 @@ export function Section({
       >
         {children}
       </div>
-      {title === 'Dashboard' ? (
-        <DashboardReference />
-      ) : (
-        <ApiReference family={title} />
-      )}
+      <ApiReference family={title} />
     </section>
   );
 }

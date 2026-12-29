@@ -25,5 +25,6 @@ export type ComponentApi = {
   props: ApiMember[];
   events: ApiMember[];
   methods: ApiMember[];
+  widgetFields?: ApiMember[];
   types: ApiType[];
 };

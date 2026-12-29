@@ -381,3 +381,34 @@ test('every documented component has example CSS hook metadata', () => {
     assert.ok(Array.isArray(value.states), name);
   }
 });
+
+test('Dashboard has a gallery API for the public layout contract', async () => {
+  const catalog = componentApi(gallery, gallery, undefined, {
+    dashboard: true,
+  });
+  const dashboard = catalog.find((item) => item.name === 'Dashboard');
+  assert.deepEqual(dashboard.families, ['Dashboard']);
+  assert.ok(dashboard.props.some((option) => option.name === 'stackBelow'));
+  assert.ok(dashboard.widgetFields.some((field) => field.name === 'noResize'));
+  assert.deepEqual(
+    dashboard.events.map((event) => event.name),
+    ['onChange'],
+  );
+  assert.deepEqual(
+    dashboard.methods.map((method) => method.name),
+    [
+      'attachDashboardLayout',
+      'addDashboardWidget',
+      'arrangeDashboard',
+      'compactDashboard',
+      'editDashboardWidget',
+      'isDashboardLayout',
+    ],
+  );
+  assert.match(dashboard.methods[0].type, /DashboardLayoutOptions/);
+  const module = apiModule([dashboard]);
+  const { default: restored } = await import(
+    `data:text/javascript;base64,${Buffer.from(module).toString('base64')}`
+  );
+  assert.deepEqual(restored, [dashboard]);
+});

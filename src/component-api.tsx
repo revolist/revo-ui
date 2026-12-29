@@ -389,6 +389,10 @@ export function ComponentReference({
   );
   const [open, setOpen] = useState(expanded);
   const [nativeOpen, setNativeOpen] = useState(false);
+  const widgetFields = component.widgetFields;
+  const propsTitle = widgetFields ? 'Options' : 'Props';
+  const eventsTitle = widgetFields ? 'Callbacks' : 'Events and callbacks';
+  const methodsTitle = widgetFields ? 'Functions' : 'Methods';
   const props = component.props.filter((member) => !member.inherited);
   const events = component.events.filter((member) => !member.inherited);
   const inheritedProps = component.props.filter((member) => member.inherited);
@@ -407,26 +411,45 @@ export function ComponentReference({
             <Chevron />
             <code>{component.name}</code>
             <span class="component-api-counts">
-              <span>{props.length} props</span>
+              <span>
+                {props.length} {propsTitle.toLowerCase()}
+              </span>
               <span>{events.length} callbacks</span>
-              <span>{component.methods.length} methods</span>
+              <span>
+                {component.methods.length} {methodsTitle.toLowerCase()}
+              </span>
             </span>
           </>
         }
       >
         {open && (
           <div class="component-api-content">
-            <PresetReference name={component.name} />
-            <MemberHeading title="Props" count={props.length} />
+            {!widgetFields && <PresetReference name={component.name} />}
+            <MemberHeading title={propsTitle} count={props.length} />
             {props.length ? (
-              <MemberTable title={`${component.name} props`} members={props} />
+              <MemberTable
+                title={`${component.name} ${propsTitle.toLowerCase()}`}
+                members={props}
+              />
             ) : (
               <p class="component-api-empty">No component-specific props.</p>
             )}
-            <MemberHeading title="Events and callbacks" count={events.length} />
+            {widgetFields && (
+              <>
+                <MemberHeading
+                  title="Widget fields"
+                  count={widgetFields.length}
+                />
+                <MemberTable
+                  title="Dashboard widget fields"
+                  members={widgetFields}
+                />
+              </>
+            )}
+            <MemberHeading title={eventsTitle} count={events.length} />
             {events.length ? (
               <MemberTable
-                title={`${component.name} events and callbacks`}
+                title={`${component.name} ${eventsTitle.toLowerCase()}`}
                 members={events}
               />
             ) : (
@@ -434,10 +457,13 @@ export function ComponentReference({
                 No component-specific events or callbacks.
               </p>
             )}
-            <MemberHeading title="Methods" count={component.methods.length} />
+            <MemberHeading
+              title={methodsTitle}
+              count={component.methods.length}
+            />
             {component.methods.length ? (
               <MemberTable
-                title={`${component.name} methods`}
+                title={`${component.name} ${methodsTitle.toLowerCase()}`}
                 members={component.methods}
                 methods
               />

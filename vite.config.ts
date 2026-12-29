@@ -187,8 +187,11 @@ export default defineConfig(({ mode }) => {
           if (id !== '\0virtual:component-api') return;
           const library = resolve(import.meta.dirname);
           return apiModule(
-            componentApi(library, import.meta.dirname, (file) =>
-              this.addWatchFile(file),
+            componentApi(
+              library,
+              import.meta.dirname,
+              (file) => this.addWatchFile(file),
+              { dashboard: true },
             ),
           );
         },

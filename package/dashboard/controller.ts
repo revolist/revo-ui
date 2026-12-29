@@ -16,6 +16,7 @@ import { paint, widgetNodes } from './presentation';
 export interface DashboardLayoutOptions<
   T extends DashboardWidget = DashboardWidget,
 > {
+  /** Controlled layout, with an ID matching each direct widget element. */
   widgets: readonly T[];
   /** Preserve empty rows when moving or resizing other widgets. */
   float?: boolean;
@@ -23,12 +24,15 @@ export interface DashboardLayoutOptions<
   palette?: DashboardPalette<T>;
   /** Dropping a move handle here proposes removal through onChange. */
   removeTarget?: HTMLElement;
-  /** Defaults to 12 columns, 72px rows and 12px gaps. */
+  /** Number of columns. Defaults to 12. */
   columns?: number;
+  /** Height of each row in pixels. Defaults to 72. */
   rowHeight?: number;
+  /** Space between tracks in pixels. Defaults to 12. */
   gap?: number;
-  /** Stack in reading order below this container width. Set to 0 to disable. */
+  /** Stack below this container width in pixels (640 by default). Moves change reading order and resizing changes height. Set to 0 to disable. */
   stackBelow?: number;
+  /** Receives the committed layout, affected widget ID and action. Removed IDs are absent from the next layout. Rebind after rendering it. */
   onChange: (widgets: T[], id: string, action: DashboardAction) => void;
 }
 

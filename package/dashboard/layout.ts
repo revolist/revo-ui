@@ -1,13 +1,22 @@
 /** Zero-based column and row. Width and height are spans in grid tracks. */
 export interface DashboardWidget {
+  /** Unique key matching data-rv-widget. */
   id: string;
+  /** Zero-based column. */
   x: number;
+  /** Zero-based row. */
   y: number;
+  /** Width in columns. */
   width: number;
+  /** Height in rows. */
   height: number;
+  /** Minimum width in columns. */
   minWidth?: number;
+  /** Minimum height in rows. */
   minHeight?: number;
+  /** Maximum width in columns. */
   maxWidth?: number;
+  /** Maximum height in rows. */
   maxHeight?: number;
   /** Fix the rectangle during direct edits, compaction and collision resolution. */
   locked?: boolean;

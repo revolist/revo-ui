@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { DashboardIntegrations } from './integrations';
-import { Highlight } from '../example-source';
+import { CodeExample } from '../example-source';
 
 const usage = `import { attachDashboardLayout } from '@revolist/ui/native';
 import '@revolist/ui/styles.css';
@@ -53,82 +53,42 @@ onChange(next, id, action) {
   dispose = bind();
 },`;
 
-export function DashboardReference() {
+export function DashboardExamples() {
   return (
-    <section class="component-api" id="dashboard-api">
-      <h3>API reference</h3>
+    <section aria-labelledby="api-examples" class="component-api-content">
+      <h3 id="api-examples">Examples</h3>
       <p>
-        Use <code>attachDashboardLayout</code> with your own charts and tables.
-        Map one direct child to each widget ID. The host keeps the data and the
-        saved layout.
+        Use both snippets for a native dashboard. Provide a move handle and an
+        optional resize handle inside each widget.
       </p>
-      <pre tabIndex={0} style={{ overflow: 'auto' }}>
-        <Highlight code={markup} />
-      </pre>
-      <pre tabIndex={0} style={{ overflow: 'auto' }}>
-        <Highlight code={usage} />
-      </pre>
+      <CodeExample
+        title="Dashboard markup"
+        label="Widget markup · HTML"
+        code={markup}
+        preview={false}
+      />
+      <CodeExample
+        title="Dashboard setup"
+        label="Attach the layout · TypeScript"
+        code={usage}
+        preview={false}
+      />
       <p>
-        Positions start at zero. Set <code>columns</code>,{' '}
-        <code>rowHeight</code> and <code>gap</code> to change the default 12
-        columns, 72px rows and 12px gaps. Each widget accepts minimum and
-        maximum spans on both axes.
+        Accept incoming drops from a palette or remove widgets at a drop target.
+        Offer a click-to-add action for keyboard users and narrow layouts.
       </p>
+      <CodeExample
+        title="Dashboard widget library"
+        label="Adding and removing widgets · TypeScript"
+        code={library}
+        preview={false}
+      />
       <p>
-        Use <code>addDashboardWidget</code> for the first available space,{' '}
-        <code>compactDashboard</code> after removing a widget and{' '}
-        <code>isDashboardLayout</code> to check stored positions before
-        restoring them.
+        Focus a handle and use the arrow keys to move or resize. Escape cancels
+        a drag. Use <code>data-rv-resize</code> with n, s, e, w, ne, nw, se or
+        sw. East is the inline end, which reverses in RTL.
       </p>
-      <h4>Editing and placement</h4>
-      <p>
-        Drag a handle or focus it and use the arrow keys. Escape cancels an
-        active drag. Set <code>data-rv-resize</code> to n, s, e, w, ne, nw, se
-        or sw. The default is se. East is the inline end, which reverses in RTL.
-        Set <code>locked</code> to reserve a rectangle. Use <code>noMove</code>{' '}
-        or <code>noResize</code> to disable only the direct gesture while
-        allowing neighboring widgets to push that item.
-      </p>
-      <p>
-        Choose Fix sizes to keep all current spans, or toggle Fix size in a
-        single widget header. A fixed widget still moves. Its width and height
-        are measured in grid tracks and adapt to the container. Lock also pins
-        its position. Compact fills available spaces across columns without
-        changing spans. Auto-pack closes vertical gaps during edits and packs
-        the remaining widgets after removal. Turn it off to keep gaps (
-        <code>float: true</code>).
-      </p>
-      <p>
-        Below <code>stackBelow</code> (640px by default), vertical moves edit
-        reading order and vertical resizing edits height. Set it to zero to keep
-        all columns.
-      </p>
-      <LibraryReference />
       <DashboardIntegrations />
     </section>
-  );
-}
-
-function LibraryReference() {
-  return (
-    <>
-      <h4>Adding, removing and saving widgets</h4>
-      <pre tabIndex={0} style={{ overflow: 'auto' }}>
-        <Highlight code={library} />
-      </pre>
-      <p>
-        Each accepted drop calls <code>onChange(next, id, action)</code> once.
-        Actions are move, resize, add and remove. The removed ID is absent from
-        the next layout. Style <code>[data-rv-hover]</code> on the removal
-        target for feedback. Keep a click handler on library buttons for
-        keyboard use and stacked screens.
-      </p>
-      <p>
-        In the example, choose Layouts to export or import JSON. Save the widget
-        array separately from report data. Validate geometry with{' '}
-        <code>isDashboardLayout</code> and check IDs against your permitted
-        widget types before rendering saved layouts.
-      </p>
-    </>
   );
 }
