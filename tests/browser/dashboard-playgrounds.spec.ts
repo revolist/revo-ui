@@ -81,8 +81,15 @@ test('uses the corner to set sizes and redistribute fill without moving the save
   const original = (await first.boundingBox())!;
   const right = (await second.boundingBox())!;
   const bottom = (await third.boundingBox())!;
-  await expect(second).toContainText('4 cols · Auto height');
-  await expect(third).toContainText('Auto width · 2 rows');
+  await expect(
+    second.getByRole('button', { name: 'Card 2 uses automatic height' }),
+  ).toBeVisible();
+  await expect(
+    second.getByRole('button', { name: 'Set width to Auto for Card 2' }),
+  ).toHaveText('4 cols');
+  await expect(
+    third.getByRole('button', { name: 'Card 3 uses automatic width' }),
+  ).toBeVisible();
   await leftEdge.dispatchEvent('keydown', { key: 'ArrowRight' });
   await topEdge.dispatchEvent('keydown', { key: 'ArrowDown' });
   expect(await first.boundingBox()).toEqual(original);
@@ -92,12 +99,16 @@ test('uses the corner to set sizes and redistribute fill without moving the save
   expect((await first.boundingBox())!.width).toBeLessThan(original.width);
   expect((await second.boundingBox())!.width).toBeGreaterThan(right.width);
   await expect(first).toContainText('7 cols');
-  await expect(second).toContainText('4 cols · Auto height');
+  await expect(
+    second.getByRole('button', { name: 'Set width to Auto for Card 2' }),
+  ).toHaveText('4 cols');
 
   await second
     .getByRole('button', { name: 'Resize Card 2' })
     .press('ArrowLeft');
-  await expect(second).toContainText('3 cols · Auto height');
+  await expect(
+    second.getByRole('button', { name: 'Set width to Auto for Card 2' }),
+  ).toHaveText('3 cols');
   expect((await second.boundingBox())!.x).toBeCloseTo(right.x, 0);
 
   await handle.scrollIntoViewIfNeeded();
@@ -127,12 +138,37 @@ test('uses the corner to set sizes and redistribute fill without moving the save
   for (let step = 0; step < 4; step++) {
     await handle.press('ArrowLeft');
   }
-  await expect(first).toContainText('3 cols · 1 row');
+  const autoWidth = first.getByRole('button', {
+    name: 'Set width to Auto for Card 1',
+  });
+  const autoHeight = first.getByRole('button', {
+    name: 'Set height to Auto for Card 1',
+  });
+  await expect(autoWidth).toHaveText('3 cols');
+  await expect(autoHeight).toHaveText('1 row');
   expect((await third.boundingBox())!.width).toBeCloseTo(
     (await first.boundingBox())!.width,
     0,
   );
-  await expect(third).toContainText('Auto width · 2 rows');
+  await expect(
+    third.getByRole('button', { name: 'Card 3 uses automatic width' }),
+  ).toBeVisible();
+  const manual = (await first.boundingBox())!;
+  await autoWidth.click();
+  const automaticWidth = first.getByRole('button', {
+    name: 'Card 1 uses automatic width',
+  });
+  await expect(automaticWidth).toBeFocused();
+  await expect(automaticWidth).toBeDisabled();
+  await expect(autoHeight).toHaveText('1 row');
+  expect((await first.boundingBox())!.width).toBeGreaterThan(manual.width);
+
+  await autoHeight.press('Enter');
+  await expect(
+    first.getByRole('button', { name: 'Card 1 uses automatic height' }),
+  ).toBeDisabled();
+  await expect(automaticWidth).toBeDisabled();
+  expect((await first.boundingBox())!.height).toBeGreaterThan(manual.height);
   await expect(
     example.getByRole('combobox', { name: 'Fill gaps' }),
   ).toContainText('Both');

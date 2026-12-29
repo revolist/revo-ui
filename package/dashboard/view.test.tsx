@@ -180,7 +180,7 @@ it('fills only the omitted dimension and keeps it automatic through a move', () 
   document.body.append(host);
   const items = [
     { title: 'Fixed', width: 4, height: 2 },
-    { title: 'Flexible', height: 2 },
+    { title: 'Flexible', height: 2, gapFill: 'off' as const },
   ];
   const onChange = vi.fn();
 
@@ -226,6 +226,7 @@ it('fills only the omitted dimension and keeps it automatic through a move', () 
       x: 4,
       y: 1,
       height: 2,
+      gapFill: 'off',
     });
   } finally {
     act(() => render(null, host));

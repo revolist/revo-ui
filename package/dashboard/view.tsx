@@ -77,13 +77,10 @@ type Draft<T> = WidgetGridItem &
 type Keyed<T> = Draft<T> & DashboardWidget;
 
 function automaticFill(item: WidgetGridItem, inherited: DashboardGapFill) {
-  if (item.gapFill !== undefined) {
+  if (item.width !== undefined && item.height !== undefined) {
     return item.gapFill;
   }
-  if (item.width !== undefined && item.height !== undefined) {
-    return;
-  }
-  const axes = fillAxes(inherited);
+  const axes = fillAxes(item.gapFill ?? inherited);
   return fillMode(
     axes.horizontal || item.width === undefined,
     axes.vertical || item.height === undefined,

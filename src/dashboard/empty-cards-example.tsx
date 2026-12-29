@@ -7,13 +7,16 @@ import {
   Tooltip,
   WidgetGrid,
   type WidgetGridBindings,
+  type WidgetGridItem,
 } from '@revolist/ui/preact';
 import { Select } from '@revolist/ui/select';
 import type { DashboardGapFill } from '@revolist/ui/native';
 import '@revolist/ui/styles.css';
 import './widget-examples.css';
 
-const sampleWidgets = [
+type EmptyWidget = WidgetGridItem & { title: string };
+
+const sampleWidgets: EmptyWidget[] = [
   { title: 'Card 1', x: 0, y: 0, width: 4, height: 2 },
   { title: 'Card 2', x: 8, y: 0, width: 4 },
   { title: 'Card 3', x: 0, y: 4, height: 2 },
@@ -21,8 +24,76 @@ const sampleWidgets = [
   { title: 'Card 5', x: 8, y: 4, width: 4, height: 2 },
 ].map((widget) => ({ ...widget, minWidth: 3 }));
 
+type Dimension = 'width' | 'height';
+const widgetKey = (widget: EmptyWidget) => widget.title;
+
+function SizeButton({
+  title,
+  dimension,
+  value,
+  clear,
+}: {
+  title: string;
+  dimension: Dimension;
+  value?: number;
+  clear: (dimension: Dimension) => void;
+}) {
+  const automatic = value === undefined;
+  const unit = dimension === 'width' ? 'col' : 'row';
+  const label = automatic
+    ? `Auto ${dimension}`
+    : `${value} ${unit}${value === 1 ? '' : 's'}`;
+  return (
+    <Tooltip
+      text={
+        automatic
+          ? `Resize the card to set its ${dimension}`
+          : `Set ${dimension} to Auto`
+      }
+    >
+      <Button
+        className="widget-example-dimension"
+        size="compact"
+        variant="ghost"
+        aria-label={
+          automatic
+            ? `${title} uses automatic ${dimension}`
+            : `Set ${dimension} to Auto for ${title}`
+        }
+        aria-disabled={automatic}
+        onClick={() => {
+          if (!automatic) {
+            clear(dimension);
+          }
+        }}
+      >
+        <span class="widget-example-dimension-label">{label}</span>
+      </Button>
+    </Tooltip>
+  );
+}
+
 const grip =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M7 20 20 7m-6 13 6-6"/></svg>';
+
+type CardSizeProps = Pick<EmptyWidget, 'title' | 'width' | 'height'> & {
+  clear: (dimension: Dimension) => void;
+};
+
+function CardSize({ title, width, height, clear }: CardSizeProps) {
+  return (
+    <div class="widget-example-size">
+      <SizeButton title={title} dimension="width" value={width} clear={clear} />
+      <span aria-hidden="true">·</span>
+      <SizeButton
+        title={title}
+        dimension="height"
+        value={height}
+        clear={clear}
+      />
+    </div>
+  );
+}
 
 function EmptyCard({
   title,
@@ -31,15 +102,8 @@ function EmptyCard({
   root,
   move,
   resize,
-}: WidgetGridBindings & { title: string; width?: number; height?: number }) {
-  const widthLabel =
-    width === undefined
-      ? 'Auto width'
-      : `${width} ${width === 1 ? 'col' : 'cols'}`;
-  const heightLabel =
-    height === undefined
-      ? 'Auto height'
-      : `${height} ${height === 1 ? 'row' : 'rows'}`;
+  clear,
+}: WidgetGridBindings & CardSizeProps) {
   return (
     <article
       {...root}
@@ -56,9 +120,7 @@ function EmptyCard({
         >
           {title}
         </Button>
-        <small>
-          {widthLabel} · {heightLabel}
-        </small>
+        <CardSize title={title} width={width} height={height} clear={clear} />
       </div>
       <SvgButton
         data-rv-resize="w"
@@ -83,6 +145,14 @@ export function EmptyCards() {
   const [layout, setLayout] = useState(sampleWidgets);
   const [gapFill, setGapFill] = useState<DashboardGapFill>('both');
 
+  function clearSize(widget: EmptyWidget, dimension: Dimension) {
+    setLayout((current) =>
+      current.map((item) =>
+        item === widget ? { ...item, [dimension]: undefined } : item,
+      ),
+    );
+  }
+
   return (
     <div class="widget-example widget-gap-example">
       <Toolbar
@@ -106,15 +176,24 @@ export function EmptyCards() {
       <WidgetGrid
         layout={layout}
         onLayoutChange={setLayout}
+        getKey={widgetKey}
         options={{
           gapFill,
           float: true,
-          rowHeight: 44,
+          rowHeight: 48,
           gap: 12,
-          stackBelow: 540,
+          breakpoints: [
+            { id: 'phone', maxWidth: 540, mode: 'stack', rowHeight: 56 },
+          ],
         }}
       >
-        {(widget, bindings) => <EmptyCard {...widget} {...bindings} />}
+        {(widget, bindings) => (
+          <EmptyCard
+            {...widget}
+            {...bindings}
+            clear={(dimension) => clearSize(widget, dimension)}
+          />
+        )}
       </WidgetGrid>
     </div>
   );

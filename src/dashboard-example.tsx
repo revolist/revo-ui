@@ -265,8 +265,8 @@ export function WidgetGridExample() {
           Drag a card by its name or use its lower corner to set the size. Arrow
           keys work on either handle. <strong>Fill gaps</strong> starts on{' '}
           <strong>Both</strong> in wider layouts. Choose <strong>Off</strong> to
-          see open tracks and resize from the edges. Card labels show the saved
-          sizes and which dimensions are automatic.
+          see open tracks and resize from the edges. Click a saved width or
+          height to make that dimension automatic.
         </p>
         <EmptyCards />
       </Example>

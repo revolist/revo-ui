@@ -57,17 +57,51 @@
 }
 
 .widget-example-card-info [data-rv-move] {
-  min-block-size: 22px;
+  min-block-size: 20px;
   min-inline-size: 0;
   padding-block: 0;
 }
 
-.widget-example-card-info small {
-  margin-inline: 8px;
+.widget-example-size {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: 4px;
   color: var(--rv-ui-text-muted);
   font-size: 11px;
   line-height: 12px;
   font-variant-numeric: tabular-nums;
+}
+
+.widget-example-size .widget-example-dimension {
+  min-block-size: 18px;
+  min-inline-size: 0;
+  padding: 0 4px;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.widget-example-dimension-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget-example-dimension:not([aria-disabled='true'])
+  .widget-example-dimension-label {
+  text-decoration: underline dotted var(--rv-ui-border);
+  text-underline-offset: 2px;
+}
+
+.widget-example-size .widget-example-dimension[aria-disabled='true'] {
+  background: transparent;
+  cursor: default;
+}
+
+@media (pointer: coarse) {
+  .widget-example-size .widget-example-dimension {
+    min-block-size: 24px;
+  }
 }
 
 .widget-example .widget-example-edge {

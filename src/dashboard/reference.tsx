@@ -153,7 +153,7 @@ function WidgetGridReference() {
         limits. An omitted height follows the tallest peer in its row. An
         omitted width follows the widest peer in its column. Cards without a
         sized peer use the available space. Resizing records a manual size on
-        the edited axis.
+        the edited axis. Clear that field to make it automatic again.
       </p>
       <ReportWidgets />
       <ApiCodeExample
