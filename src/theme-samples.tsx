@@ -449,7 +449,7 @@ const names = new Set([
 ]);
 export const hasThemeSample = (name: string) => names.has(name);
 
-function Sample({
+export function Sample({
   name,
   preset,
 }: {

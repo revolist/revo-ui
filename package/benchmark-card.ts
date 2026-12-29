@@ -4,14 +4,23 @@ import { renderProgressBar } from './progress/bar';
 
 /** Display-ready content; all language and number formatting belongs to the host. */
 export interface BenchmarkCardContent {
+  /** Card heading. */
   title: string;
+  /** Supporting text below the heading. */
   description?: string;
+  /** Optional short badge in the header. */
   badge?: string;
+  /** Formatted metric value. */
   value: string;
+  /** Supporting text below the metric value. */
   detail?: string;
+  /** Formatted change text. */
   change?: string;
+  /** Semantic tone for the change text. Defaults to neutral. */
   changeTone?: 'positive' | 'negative' | 'neutral';
+  /** Formatted benchmark comparison text. */
   benchmark?: string;
+  /** Optional progress meter with an accessible label. Its default range is 0–100. */
   progress?: { value: number; min?: number; max?: number; label: string };
 }
 

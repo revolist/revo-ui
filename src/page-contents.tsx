@@ -3,12 +3,23 @@ import { useEffect, useState } from 'preact/hooks';
 
 export type ContentsItem = { id: string; title: string };
 
+function restoreContentsFragment(items: ContentsItem[]) {
+  const target = items.find((item) => `#${item.id}` === location.hash);
+  return requestAnimationFrame(() => {
+    if (target) {
+      document.getElementById(target.id)?.scrollIntoView({ block: 'start' });
+    }
+  });
+}
+
 export function PageContents({
   items,
   label,
+  restoreFragment = true,
 }: {
   items: ContentsItem[];
   label: string;
+  restoreFragment?: boolean;
 }) {
   const [active, setActive] = useState(items[0]?.id);
   const key = items.map((item) => item.id).join('|');
@@ -33,21 +44,18 @@ export function PageContents({
         headings
           .filter((element) => element.getBoundingClientRect().top <= 150)
           .at(-1) ?? headings[0];
-      if (current) setActive(current.id);
+      if (current) {
+        setActive(current.id);
+      }
     };
     update();
-    const frame = requestAnimationFrame(() => {
-      const target = items.find((item) => `#${item.id}` === location.hash);
-      if (target) {
-        document.getElementById(target.id)?.scrollIntoView({ block: 'start' });
-      }
-    });
+    const frame = restoreFragment ? restoreContentsFragment(items) : 0;
     window.addEventListener('scroll', update, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', update);
     };
-  }, [key]);
+  }, [key, restoreFragment]);
   return (
     <aside class="page-contents">
       <nav aria-label={label}>

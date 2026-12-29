@@ -42,7 +42,7 @@ for (const width of [390, 1280]) {
         .locator('.home-hero')
         .getByRole('link', { name: 'Explore', exact: true })
         .click();
-      await expect(page).toHaveURL(/\/components\/buttons\/$/);
+      await expect(page).toHaveURL(/\/components\/button\/$/);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(invitation).toHaveCount(0);
     });

@@ -79,13 +79,19 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('legacy File Tree links open its examples on the shared Tree page', async ({
+test('legacy Tree example links open the dedicated File Tree page', async ({
   page,
 }) => {
-  await page.goto('/components/file-tree/');
-  await expect(page).toHaveURL(/\/components\/tree\/#example-changed-files$/);
-  await expect(page.getByRole('tree', { name: 'Files' })).toBeVisible();
+  await page.goto('/components/tree/#example-changed-files');
+  await expect(page).toHaveURL(
+    /\/components\/file-tree\/#example-changed-files$/,
+  );
   await expect(
     page.getByRole('list', { name: 'Project changes' }),
   ).toBeVisible();
+  await expect(page.locator('#example-files-from-paths')).toBeVisible();
+  const files = page.getByRole('tree', { name: 'Files', exact: true });
+  await expect(files).toHaveCount(0);
+  await page.goto('/components/tree/');
+  await expect(files).toBeVisible();
 });

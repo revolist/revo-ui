@@ -1,20 +1,22 @@
 import { h, type RefObject } from 'preact';
-import { useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { slug } from './example-source';
 import { PageContents, type ContentsItem } from './page-contents';
 
 export function ComponentContents({
   family,
+  route,
   content,
   labelsVersion,
 }: {
   family: string;
+  route: string;
   content: RefObject<HTMLDivElement>;
   labelsVersion: number;
 }) {
   const [examples, setExamples] = useState<ContentsItem[]>([]);
-  useLayoutEffect(() => {
-    // The rendered page owns example order, including examples inside compositions.
+  useEffect(() => {
+    // Read after context subscribers have applied the loaded API labels to nested examples.
     const entries = Array.from(
       content.current?.querySelectorAll<HTMLElement>('.catalog-example') ?? [],
     ).map((element) => ({
@@ -22,10 +24,19 @@ export function ComponentContents({
       title: element.querySelector('h3')?.textContent?.trim() ?? '',
     }));
     setExamples(entries.filter((entry) => entry.id && entry.title));
-  }, [family, content, labelsVersion]);
+  }, [route, content, labelsVersion]);
   const items = [
     ...examples,
-    { id: `${slug(family)}-api`, title: 'API reference' },
+    {
+      id: `${slug(family)}-api`,
+      title: 'API reference',
+    },
   ];
-  return <PageContents label="Component page contents" items={items} />;
+  return (
+    <PageContents
+      label="Component page contents"
+      items={items}
+      restoreFragment={false}
+    />
+  );
 }

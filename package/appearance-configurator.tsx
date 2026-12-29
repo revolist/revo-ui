@@ -21,10 +21,15 @@ export interface AppearanceConfiguratorState {
   movable: boolean;
 }
 export interface AppearanceConfiguratorProps {
+  /** Localized headings, field labels and reset button text. */
   labels: AppearanceConfiguratorLabels;
+  /** Density choices with host-defined values and display labels. */
   densityOptions: readonly { value: string; label: string }[];
+  /** Current appearance state supplied by the host. */
   state: AppearanceConfiguratorState;
+  /** Receives a patch containing the setting changed by the user. */
   onChange: (patch: Partial<AppearanceConfiguratorState>) => void;
+  /** Requests that the host restore its defaults. */
   onReset: () => void;
 }
 /** Controlled, localizable appearance controls for a grid host. */

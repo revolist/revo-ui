@@ -1,4 +1,6 @@
 {
+  "search-input": "search#example-search-input",
+  "search-action-bar": "search#example-search-action-bar",
   "action-bar": "menus-and-toolbars#example-bulk-file-actions",
   "history-review": "history#example-grid-version-history",
   "backup-history": "history#example-backup-snapshots",
@@ -7,5 +9,7 @@
   "filter-bar": "inputs-and-forms#example-filter-bar",
   "selects-chips-and-resources": "multi-selects-autocomplete",
   "file-tree": "tree#example-changed-files",
-  "remote-lookup-field": "multi-selects-autocomplete#example-remote-lookup-field"
+  "remote-lookup-field": "multi-selects-autocomplete#example-remote-lookup-field",
+  "buttons": "button",
+  "editors": "html-editor"
 }

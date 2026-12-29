@@ -1,3 +1,4 @@
+import { DirectoryGrid } from './component-directory';
 import { GlobalSearch } from './global-search';
 import {
   GlobalThemePanel,
@@ -9,6 +10,16 @@ import { documentationPage } from './documentation';
 import { accessibilityArticle } from './accessibility';
 import { GallerySettings } from './gallery-settings';
 import { ComponentContents } from './component-contents';
+import {
+  controlPages,
+  controlPageForExample,
+  controlPageForName,
+  hasFamilyOverview,
+  type ControlPage,
+} from './component-catalog-pages';
+import { RelatedControls } from './control-page-links';
+import { ComponentPlayground } from './component-playground';
+import { useCatalogMobileNavigation } from './catalog-mobile-navigation';
 import { CatalogNavigationIcon } from './catalog-navigation-icons';
 import { GalleryHome } from './home';
 import {
@@ -24,7 +35,7 @@ import {
 } from './example-source';
 import { SvgIcon } from '@revolist/ui/icons/icon';
 import codeIcon from '@fortawesome/fontawesome-free/svgs/solid/code.svg?raw';
-import arrowDownIcon from '@fortawesome/fontawesome-free/svgs/solid/arrow-right.svg?raw';
+import arrowRightIcon from '@fortawesome/fontawesome-free/svgs/solid/arrow-right.svg?raw';
 import {
   createContext,
   h,
@@ -50,7 +61,10 @@ import {
 import pages from './pages.json';
 import {
   currentRoute,
+  apiHref,
   componentHref,
+  exampleHref,
+  familyHref,
   frameworkHref,
   siteHref,
 } from './routing';
@@ -58,9 +72,6 @@ const families = pages.components;
 const familyLabel = (title: string) =>
   title === 'Formatting controls' ? 'Typography controls' : title;
 const nativeGalleryControls = [
-  ...examples
-    .filter((example) => example.family === 'Dashboard')
-    .map(({ title }) => ({ name: title, families: ['Dashboard'] })),
   { name: 'CalendarNavigator', families: ['Calendar and dates'] },
   { name: 'AppearanceConfigurator', families: ['Field configurators'] },
   { name: 'FieldGroup', families: ['Field configurators'] },
@@ -70,8 +81,8 @@ const nativeGalleryControls = [
 ];
 const groups = [
   'Buttons',
-  'Inputs',
   'Selection',
+  'Inputs',
   'Dropdowns & pickers',
   'Dates & time',
   'Menus & toolbars',
@@ -120,6 +131,7 @@ const documentationGroups = [
   })),
 ];
 const Route = createContext('');
+const ActiveControlPage = createContext<ControlPage | undefined>(undefined);
 export const sectionId = (title: string) =>
   title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const componentLabel = (value: string) =>
@@ -137,6 +149,13 @@ const normalizeSearch = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+function distinctFamilyLabel(label: string, controls: ControlPage[]) {
+  const match = controls.some(
+    (entry) => normalizeSearch(entry.title) === normalizeSearch(label),
+  );
+  return match ? `${label} overview` : label;
+}
+
 /** Prefer the control's own example; related components without one open their family. */
 const componentExampleHref = (family: string, name: string) => {
   const candidates = examples.filter((example) => example.family === family);
@@ -161,12 +180,60 @@ const componentExampleHref = (family: string, name: string) => {
 };
 
 type GalleryControl = { name: string; families: string[] };
+type GroupedControl = { name: string; href: string; aliases: string[] };
+
+function dedicatedNavigationLinks({
+  controls,
+  grouped,
+  active,
+  matches,
+}: {
+  controls: ControlPage[];
+  grouped: GroupedControl[];
+  active: string;
+  matches: (text: string) => boolean;
+}) {
+  const aliasesByName = new Map(
+    grouped.flatMap((item) =>
+      item.aliases.map((name) => [name, item.aliases] as const),
+    ),
+  );
+  return controls.flatMap((entry) => {
+    const aliases = aliasesByName.get(entry.name);
+    if (
+      !matches(entry.title) &&
+      !matches(entry.name) &&
+      !entry.playgrounds?.some(
+        (playground) => matches(playground.title) || matches(playground.name),
+      ) &&
+      !aliases?.some(matches)
+    ) {
+      return [];
+    }
+    return [
+      {
+        label: entry.title,
+        href: componentHref(entry.id),
+        family: entry.family,
+        aliases,
+        component: entry.name,
+        current: active === entry.id,
+      },
+    ];
+  });
+}
+
+function ownsDedicatedRoute(family: string, item: GroupedControl) {
+  const example = item.href.split('#example-')[1];
+  return (
+    controlPageForExample(family, example) ||
+    item.aliases.some((name) => controlPageForName(name, family))
+  );
+}
+
 const exampleLabels = createContext<Record<string, string>>({});
 function groupFamilyControls(family: string, controls: GalleryControl[]) {
-  const grouped = new Map<
-    string,
-    { name: string; href: string; aliases: string[] }
-  >();
+  const grouped = new Map<string, GroupedControl>();
   // Prefer a plural composition over its singular building block.
   // Both names remain searchable even when examples use different anchors.
   const familyItems = controls
@@ -292,6 +359,7 @@ export function Section({
   columns?: number;
 }) {
   const route = useContext(Route);
+  const controlPage = useContext(ActiveControlPage);
   if (
     route &&
     route !== 'components' &&
@@ -305,8 +373,22 @@ export function Section({
   }
   const family = families.find((family) => family.title === title)!;
   const id = sectionId(title);
+  const specimens = controlPage?.playgrounds
+    ? controlPage.playgrounds.map((playground) => {
+        const example = examples.find(
+          (item) => item.id === playground.id && item.family === title,
+        );
+        return (
+          example && (
+            <Example key={playground.id} title={example.title}>
+              {null}
+            </Example>
+          )
+        );
+      })
+    : children;
   const cardCount =
-    toChildArray(children).filter(
+    toChildArray(specimens).filter(
       (child) => isValidElement(child) && child.type === Example,
     ).length || 3;
   return (
@@ -328,11 +410,24 @@ export function Section({
         class="examples"
         style={{ '--catalog-columns': Math.min(3, columns ?? cardCount) }}
       >
-        {children}
+        {specimens}
       </div>
-      <ApiReference family={title} />
+      <ApiReference family={title} component={controlPage} />
     </section>
   );
+}
+
+function specimenHref(
+  example: (typeof examples)[number] | undefined,
+  title: string,
+) {
+  if (example && /^(colors|built-in-palettes)\.tsx$/.test(example.file)) {
+    return siteHref('customize/');
+  }
+  if (example?.family) {
+    return exampleHref(example.family, example.id);
+  }
+  return familyHref(title);
 }
 
 export function Example({
@@ -349,39 +444,133 @@ export function Example({
   fullSource?: ExampleSource;
 }) {
   const labels = useContext(exampleLabels);
+  const [expanded, setExpanded] = useState(false);
   const example = examples.find((item) => item.title === title);
   const displayTitle = example?.family
     ? (labels[`${example.family}#${example.id}`] ?? title)
     : title;
+  const controlPage = useContext(ActiveControlPage);
+  if (controlPage && !controlPage.examples.includes(slug(title))) {
+    return null;
+  }
+  const href = specimenHref(example, title);
+  const playground = controlPage?.playgrounds?.find(
+    (item) => item.id === slug(title),
+  );
   return (
     <div
       id={`example-${slug(title)}`}
-      class={`catalog-example${wide ? ' catalog-example--wide' : ''}`}
+      class={`catalog-example${wide || playground ? ' catalog-example--wide' : ''}`}
     >
       <div class="catalog-example-heading">
         <h3>
-          <a
-            href={
-              /^(colors|built-in-palettes)\.tsx$/.test(
-                examples.find((item) => item.title === title)?.file ?? '',
-              )
-                ? siteHref('customize/')
-                : componentHref(
-                    sectionId(
-                      examples.find((item) => item.title === title)?.family ??
-                        title,
-                    ),
-                  )
-            }
-          >
-            {displayTitle}
-          </a>
+          <a href={href}>{playground?.title ?? displayTitle}</a>
         </h3>
+        {example && !playground && (
+          <Button
+            variant="ghost"
+            size="compact"
+            aria-expanded={expanded}
+            aria-controls={`code-${example.id}`}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <SvgIcon svg={codeIcon} size={13} />
+            {expanded ? 'Collapse code' : 'View code'}
+          </Button>
+        )}
       </div>
-      <div class="catalog-specimen">{children}</div>
-      <ExampleCode title={title} usage={usage} fullSource={fullSource} />
+      {playground ? (
+        <ComponentPlayground
+          key={playground.id}
+          page={playground}
+          label={playground.title + ' playground'}
+        />
+      ) : (
+        <div class="catalog-specimen">{children}</div>
+      )}
+      {example && !playground && (
+        <ExampleCode
+          example={example}
+          expanded={expanded}
+          usage={usage}
+          fullSource={fullSource}
+        />
+      )}
     </div>
   );
+}
+
+function ComponentIntro({
+  family,
+  controlPage,
+}: {
+  family: (typeof families)[number];
+  controlPage?: ControlPage;
+}) {
+  const title = controlPage?.title ?? familyLabel(family.title);
+  const api = controlPage?.playgrounds
+    ? `#${sectionId(family.title)}-api`
+    : controlPage
+      ? apiHref(controlPage.name)
+      : `${siteHref('api/')}?family=${encodeURIComponent(family.title)}`;
+  return (
+    <div class="component-intro">
+      <nav aria-label="Breadcrumb">
+        <a href={siteHref('components/')}>Components</a>
+        <svg
+          class="component-breadcrumb-chevron"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <path d="m6 4 4 4-4 4" />
+        </svg>
+        <span aria-current={controlPage ? undefined : 'page'}>
+          {family.group}
+        </span>
+        {controlPage && (
+          <>
+            <svg
+              class="component-breadcrumb-chevron"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path d="m6 4 4 4-4 4" />
+            </svg>
+            <span aria-current="page">{title}</span>
+          </>
+        )}
+      </nav>
+      <div class="component-title">
+        <h1>{title}</h1>
+        <Button href={api} size="compact" className="component-api-link">
+          API reference
+          <SvgIcon svg={arrowRightIcon} size={11} />
+        </Button>
+      </div>
+      <p>{controlPage?.description ?? family.description}</p>
+    </div>
+  );
+}
+
+function ComponentDirectory() {
+  const entries = families.flatMap((family) => {
+    const id = sectionId(family.title);
+    const controls = controlPages.filter(
+      (entry) => entry.family === family.title,
+    );
+    if (!hasFamilyOverview(family.title, id)) {
+      return controls;
+    }
+    const overview = {
+      id,
+      family: family.title,
+      title: distinctFamilyLabel(familyLabel(family.title), controls),
+      description: family.description,
+      name: undefined,
+    };
+    return [overview, ...controls];
+  });
+  return <DirectoryGrid entries={entries} />;
 }
 
 export function CatalogShell({
@@ -399,9 +588,15 @@ export function CatalogShell({
   onThemeChange: (value: string) => void;
   onRtlChange: (value: boolean) => void;
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const {
+    open: mobileOpen,
+    setOpen: setMobileOpen,
+    close: closeNavigation,
+    button: browseComponents,
+  } = useCatalogMobileNavigation();
   const [themeOpen, setThemeOpen] = useState(false);
   const [galleryTheme, setGalleryTheme] = useState(readGalleryTheme);
+  const defaultStyle = page === 'components' ? 'compact' : 'standard';
   useEffect(() => {
     const style = document.documentElement.style;
     if (galleryTheme.radius === undefined)
@@ -432,7 +627,6 @@ export function CatalogShell({
     window.addEventListener('keydown', dismiss);
     return () => window.removeEventListener('keydown', dismiss);
   }, [themeOpen]);
-  const mobileNavButton = useRef<HTMLButtonElement>(null);
   const componentSidebar = useRef<HTMLElement>(null);
   const [motion, setMotion] = useState('system');
   const content = useRef<HTMLDivElement>(null);
@@ -484,17 +678,13 @@ export function CatalogShell({
       window.removeEventListener('popstate', update);
     };
   }, []);
-  useEffect(() => {
-    if (!anchor || page !== 'components') return;
-    const frame = requestAnimationFrame(() =>
-      document
-        .getElementById(decodeURIComponent(anchor.slice(1)))
-        ?.scrollIntoView({ block: 'start' }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [active, anchor, page]);
+  const controlPage =
+    page === 'components'
+      ? controlPages.find((entry) => entry.id === active)
+      : undefined;
   const knownRoute =
     page === 'api' ||
+    !!controlPage ||
     (page === 'frameworks' &&
       (!active ||
         pages.frameworks.some((name) => sectionId(name) === active) ||
@@ -507,11 +697,15 @@ export function CatalogShell({
   const selectedExample = active.startsWith('component/')
     ? examples.find((item) => item.id === active.slice(10))
     : undefined;
-  const component = families.find(
-    (family) =>
+  const component = families.find((family) => {
+    if (controlPage) {
+      return family.title === controlPage.family;
+    }
+    return (
       sectionId(family.title) === active ||
-      family.title === selectedExample?.family,
-  );
+      family.title === selectedExample?.family
+    );
+  });
   const params = new URLSearchParams(location.search);
   const included = params.getAll('section'),
     excluded = params.getAll('exclude');
@@ -549,6 +743,31 @@ export function CatalogShell({
     }
     return { controls, controlsByFamily, labels };
   }, [apiComponents]);
+  const anchoredControls =
+    (component && controlsByFamily.get(component.title)) ?? [];
+  const matchingControls = anchor
+    ? anchoredControls.filter((item) => item.href.endsWith(anchor))
+    : [];
+  const selectedControl =
+    matchingControls.find((item) => item.name === activeControl) ??
+    matchingControls[0];
+  const control = controlPage?.name ?? selectedControl?.name ?? '';
+  const playground =
+    controlPage?.playgrounds || component?.title === 'Dashboard'
+      ? undefined
+      : (controlPage ?? controlPageForName(control));
+  useEffect(() => {
+    const previewAnchor = history.state?.galleryPlayground;
+    if (!anchor || page !== 'components' || anchor === previewAnchor) {
+      return;
+    }
+    const frame = requestAnimationFrame(() =>
+      document
+        .getElementById(decodeURIComponent(anchor.slice(1)))
+        ?.scrollIntoView({ block: 'start' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [active, anchor, page, playground]);
   const matchesQuery = (text: string) =>
     normalizeSearch(text).includes(normalizedQuery);
   const visible = families.filter(
@@ -556,6 +775,11 @@ export function CatalogShell({
       inScope(family.title) &&
       (matchesQuery(family.group) ||
         matches(family, normalizedQuery) ||
+        controlPages.some(
+          (entry) =>
+            entry.family === family.title &&
+            (matchesQuery(entry.title) || matchesQuery(entry.name)),
+        ) ||
         controls.some(
           (item) =>
             item.families.includes(family.title) &&
@@ -599,7 +823,7 @@ export function CatalogShell({
         ? accessibilityArticle.title
         : home
           ? 'Revo UI — Components for Data-Rich Applications'
-          : `${component?.title ?? (page === 'frameworks' ? (frameworkName ? `${frameworkName} UI components and integration` : 'Getting started') : page === 'customize' ? 'Customize components' : 'UI components')} · Revo UI`;
+          : `${controlPage?.title ?? component?.title ?? (page === 'frameworks' ? (frameworkName ? `${frameworkName} UI components and integration` : 'Getting started') : page === 'customize' ? 'Customize components' : 'UI components')} · Revo UI`;
     document.title = title;
     document
       .querySelector('meta[property="og:type"]')
@@ -618,7 +842,8 @@ export function CatalogShell({
           ? `Integrate Revo UI components with ${frameworkName}. Start with a small typed example, then follow the linked SSR, styling and bundle-size guides.`
           : home
             ? 'Build data-rich applications with charts, AI chat, PDF viewing, timelines and date controls for React, Vue, Angular, Svelte, Preact and TypeScript.'
-            : (component?.description ??
+            : (controlPage?.description ??
+              component?.description ??
               (page === 'customize'
                 ? 'Create and share reusable component presets with live previews.'
                 : page === 'frameworks'
@@ -744,7 +969,7 @@ export function CatalogShell({
       });
       document.head.append(structured);
     }
-  }, [active, home, page, component?.title]);
+  }, [active, home, page, component?.title, controlPage]);
   return (
     <PublishedVersionProvider>
       <div
@@ -792,6 +1017,7 @@ export function CatalogShell({
         </a>
         <header class="catalog-topbar">
           <div class="catalog-topbar-inner">
+            {page === 'components' && !home && browseComponents}
             <a href={siteHref()} class="catalog-title">
               <img
                 class="catalog-logo"
@@ -811,7 +1037,7 @@ export function CatalogShell({
                 Overview
               </a>
               <a
-                href={componentHref('buttons')}
+                href={componentHref('button')}
                 aria-current={
                   !home && page === 'components' ? 'page' : undefined
                 }
@@ -915,6 +1141,7 @@ export function CatalogShell({
           {themeOpen && (
             <GlobalThemePanel
               value={galleryTheme}
+              defaultStyle={defaultStyle}
               onChange={(value) => {
                 setGalleryTheme(value);
                 saveGalleryTheme(value);
@@ -937,21 +1164,11 @@ export function CatalogShell({
         </header>
         <main
           id="components"
+          data-rv-style={galleryTheme.style ? undefined : defaultStyle}
           class={`catalog-workspace${page === 'api' ? ' catalog-workspace--api' : ''}${page === 'customize' || page === 'accessibility' ? ' catalog-workspace--colors' : ''}${home ? ' catalog-workspace--home' : ''}${component ? ' catalog-workspace--component' : ''}`}
           dir={rtl ? 'rtl' : 'ltr'}
           tabIndex={-1}
         >
-          {page === 'components' && !home && !mobileOpen && (
-            <Button
-              ref={mobileNavButton}
-              className="catalog-mobile-nav"
-              aria-expanded={mobileOpen}
-              aria-controls="component-navigation"
-              onClick={() => setMobileOpen(!mobileOpen)}
-            >
-              Browse components
-            </Button>
-          )}
           {page === 'components' && !home && (
             <aside
               id="component-navigation"
@@ -972,12 +1189,7 @@ export function CatalogShell({
                 <DialogCloseButton
                   class="catalog-navigation-close"
                   aria-label="Close navigation"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    requestAnimationFrame(() =>
-                      mobileNavButton.current?.focus(),
-                    );
-                  }}
+                  onClick={closeNavigation}
                 />
               </div>
               <nav
@@ -1010,9 +1222,14 @@ export function CatalogShell({
                     return;
                   event.preventDefault();
                   const selectedName = link.dataset.component ?? null;
+                  const opensPlayground =
+                    !!selectedName && !!controlPageForName(selectedName);
                   const state = {
                     ...history.state,
                     galleryComponent: selectedName,
+                    galleryPlayground: opensPlayground
+                      ? destination.hash
+                      : null,
                   };
                   if (destination.href !== location.href)
                     history.pushState(state, '', destination.href);
@@ -1021,15 +1238,9 @@ export function CatalogShell({
                   setAnchor(location.hash);
                   setActiveControl(selectedName);
                   setMobileOpen(false);
-                  if (!destination.hash) window.scrollTo(0, 0);
-                  else
-                    requestAnimationFrame(() =>
-                      document
-                        .getElementById(
-                          decodeURIComponent(destination.hash.slice(1)),
-                        )
-                        ?.scrollIntoView({ block: 'start' }),
-                    );
+                  if (!destination.hash || opensPlayground) {
+                    window.scrollTo(0, 0);
+                  }
                 }}
               >
                 <a
@@ -1050,6 +1261,15 @@ export function CatalogShell({
                       const label =
                         family.sidebarLabel ?? familyLabel(family.title);
                       const grouped = controlsByFamily.get(family.title) ?? [];
+                      const direct = controlPages.filter(
+                        (entry) => entry.family === family.title,
+                      );
+                      const directLinks = dedicatedNavigationLinks({
+                        controls: direct,
+                        grouped,
+                        active,
+                        matches: matchesCategory ? () => true : matchesQuery,
+                      });
                       const matchesLabel = (name: string) =>
                         normalizeSearch(name) === normalizeSearch(label);
                       const primary = grouped.find((item) =>
@@ -1061,6 +1281,7 @@ export function CatalogShell({
                         .filter(
                           (item) =>
                             item !== primary &&
+                            !ownsDedicatedRoute(family.title, item) &&
                             (matchesCategory ||
                               item.aliases.some(matchesQuery) ||
                               matchesQuery(
@@ -1083,11 +1304,12 @@ export function CatalogShell({
                         matching.find((item) =>
                           item.aliases.includes(activeControl ?? ''),
                         ) ?? matching[0];
-                      const sameFamily = component?.title === family.title;
+                      const sameFamily =
+                        !controlPage && component?.title === family.title;
                       const overview = {
-                        label,
+                        label: distinctFamilyLabel(label, direct),
                         family: family.title,
-                        href: componentHref(sectionId(family.title)),
+                        href: familyHref(family.title),
                         aliases: primary?.aliases,
                         component: undefined,
                         current:
@@ -1109,12 +1331,20 @@ export function CatalogShell({
                         component: item.name,
                         current: sameFamily && item === selected,
                       }));
-                      return matchesCategory ||
-                        !examples.length ||
-                        matchesQuery(label) ||
-                        primary?.aliases.some(matchesQuery)
-                        ? [overview, ...exampleLinks]
-                        : exampleLinks;
+                      const showOverview =
+                        hasFamilyOverview(
+                          family.title,
+                          sectionId(family.title),
+                        ) &&
+                        (matchesCategory ||
+                          (!examples.length && !directLinks.length) ||
+                          matchesQuery(label) ||
+                          primary?.aliases.some(matchesQuery));
+                      return [
+                        ...(showOverview ? [overview] : []),
+                        ...directLinks,
+                        ...exampleLinks,
+                      ];
                     });
                   if (!links.length) return null;
                   const choice = groupExpansion[group];
@@ -1238,78 +1468,67 @@ export function CatalogShell({
             ) : home ? (
               <GalleryHome theme={theme} motion={motion} />
             ) : (
-              <div class={component ? 'component-document-layout' : undefined}>
+              <div
+                class={component ? 'component-document-layout' : undefined}
+                data-inline-contents={
+                  playground ||
+                  controlPage?.playgrounds ||
+                  component?.title === 'Dashboard'
+                    ? ''
+                    : undefined
+                }
+              >
+                {component && (
+                  <ComponentIntro
+                    family={component}
+                    controlPage={controlPage}
+                  />
+                )}
+                {component && playground && (
+                  <ComponentPlayground key={playground.id} page={playground} />
+                )}
+                {component && (
+                  <ComponentContents
+                    family={component.title}
+                    route={active}
+                    content={content}
+                    labelsVersion={apiComponents.length}
+                  />
+                )}
                 <div class="component-document-main" ref={content}>
                   <exampleLabels.Provider value={labels}>
                     <Route.Provider
                       value={component ? sectionId(component.title) : active}
                     >
-                      {active === 'components' && (
-                        <div class="component-intro">
-                          <h1>UI components</h1>
-                          <p>
-                            Explore charts, AI chat, PDF viewing, timelines,
-                            date controls, and more.
-                          </p>
-                        </div>
-                      )}
-                      {component && (
-                        <div class="component-intro">
-                          <a href={componentHref('buttons')}>Components</a>
-                          <span> / </span>
-                          <span>{familyLabel(component.title)}</span>
-                          <h1>{familyLabel(component.title)}</h1>
-                          <p>
-                            Explore every variant and expand each example’s
-                            formatted usage code.
-                          </p>
-                          <div class="component-intro-actions">
-                            <Button
-                              href={`${siteHref('api/')}?family=${encodeURIComponent(component.title)}`}
-                              size="compact"
-                              className="component-api-link"
-                            >
-                              <SvgIcon svg={codeIcon} size={14} />
-                              API reference
-                              <SvgIcon svg={arrowDownIcon} size={11} />
-                            </Button>
+                      <ActiveControlPage.Provider value={controlPage}>
+                        {active === 'components' && included.length > 0 && (
+                          <div class="component-intro">
+                            <h1>UI components</h1>
+                            <p>
+                              Browse live examples, source code and API
+                              references by component family.
+                            </p>
                           </div>
-                        </div>
-                      )}
-                      {/* Explicit section queries retain focused specimen links. */}
-                      {active === 'components' && !included.length ? (
-                        <nav
-                          class="component-directory"
-                          aria-label="All components"
-                        >
-                          {families.map((family) => (
-                            <a href={componentHref(sectionId(family.title))}>
-                              <strong>{familyLabel(family.title)}</strong>
-                              <span>{family.description}</span>
+                        )}
+                        {/* Explicit section queries retain focused specimen links. */}
+                        {active === 'components' && !included.length ? (
+                          <ComponentDirectory />
+                        ) : knownRoute ? (
+                          scopedChildren
+                        ) : (
+                          <div class="component-intro">
+                            <h1>Component not found</h1>
+                            <p>Choose a component from the navigation.</p>
+                            <a href={componentHref('button')}>
+                              Browse components
                             </a>
-                          ))}
-                        </nav>
-                      ) : knownRoute ? (
-                        scopedChildren
-                      ) : (
-                        <div class="component-intro">
-                          <h1>Component not found</h1>
-                          <p>Choose a component from the navigation.</p>
-                          <a href={componentHref('buttons')}>
-                            Browse components
-                          </a>
-                        </div>
-                      )}
+                          </div>
+                        )}
+                      </ActiveControlPage.Provider>
                     </Route.Provider>
                   </exampleLabels.Provider>
+                  {controlPage && <RelatedControls page={controlPage} />}
                 </div>
-                {component && (
-                  <ComponentContents
-                    family={component.title}
-                    content={content}
-                    labelsVersion={apiComponents.length}
-                  />
-                )}
               </div>
             )}
             <footer class="catalog-footer">
@@ -1324,7 +1543,7 @@ export function CatalogShell({
                 <a href="https://rv-grid.com/jsscheduler/">Scheduler</a> and{' '}
                 <a href="https://rv-grid.com/kanban/">Kanban</a>.
               </p>
-              <a href={componentHref('buttons')}>Explore components</a>
+              <a href={componentHref('button')}>Explore components</a>
             </footer>
           </div>
         </main>

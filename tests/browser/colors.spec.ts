@@ -25,7 +25,7 @@ test('header library links support pointer and keyboard navigation', async ({
   ).toBeVisible();
   await components.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/components\/buttons\/$/);
+  await expect(page).toHaveURL(/\/components\/button\/$/);
   await expect(
     page.getByRole('navigation', { name: 'Component sections' }),
   ).toBeVisible();

@@ -60,22 +60,29 @@ test('date/time APIs and old calendar example links lead to their new categories
   await page.goto('/api/datetimefield/');
   await expect(
     page.getByRole('link', {
-      name: 'View date and time fields examples →',
+      name: 'View Date and Time Field examples →',
       exact: true,
     }),
-  ).toHaveAttribute('href', '/components/date-and-time-fields/');
+  ).toHaveAttribute('href', '/components/date-time-field/');
+  await page.goto('/api/temporalpicker/');
   await expect(
     page.getByRole('link', {
-      name: 'View time pickers examples →',
+      name: 'View Date & Time Picker examples →',
       exact: true,
     }),
-  ).toHaveAttribute('href', '/components/time-pickers/');
+  ).toHaveAttribute('href', '/components/date-and-time-picker/');
+  await expect(
+    page.getByRole('link', {
+      name: 'View Time Picker examples →',
+      exact: true,
+    }),
+  ).toHaveAttribute('href', '/components/time-picker/');
   for (const [anchor, route] of [
-    ['time-picker-options', 'time-pickers'],
-    ['date-and-time-calendar', 'date-and-time-fields'],
-    ['date-and-time-fields', 'date-and-time-fields'],
-    ['date-field-with-calendar-and-time-popup', 'date-and-time-fields'],
-    ['shared-date-time-editor-options', 'date-and-time-fields'],
+    ['time-picker-options', 'time-picker'],
+    ['date-and-time-calendar', 'date-time-field'],
+    ['date-and-time-fields', 'date-time-field'],
+    ['date-field-with-calendar-and-time-popup', 'date-time-field'],
+    ['shared-date-time-editor-options', 'date-and-time-picker'],
   ]) {
     await page.goto(`/components/calendar-and-dates/#example-${anchor}`);
     await expect(page).toHaveURL(

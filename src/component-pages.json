@@ -1,0 +1,797 @@
+[
+  {
+    "id": "button",
+    "family": "Buttons",
+    "name": "Button",
+    "title": "Button",
+    "description": "Trigger an action or take someone to a new page.",
+    "examples": [
+      "button-variants",
+      "button-sizes",
+      "buttons-with-icons",
+      "rounded-buttons",
+      "busy-buttons"
+    ]
+  },
+  {
+    "id": "button-group",
+    "family": "Buttons",
+    "name": "ButtonGroup",
+    "title": "Button Group",
+    "description": "Keep related commands together in a single row.",
+    "examples": ["button-group"]
+  },
+  {
+    "id": "icon-button",
+    "family": "Buttons",
+    "name": "IconButton",
+    "title": "Icon Button",
+    "description": "Use a symbol for an action and give it an accessible name.",
+    "examples": ["icon-button"]
+  },
+  {
+    "id": "toggle-button",
+    "family": "Buttons",
+    "name": "ToggleButton",
+    "title": "Toggle Button",
+    "description": "Turn an option on and off without leaving the current view.",
+    "examples": ["toggle-button"]
+  },
+  {
+    "id": "checkbox",
+    "family": "Selection controls",
+    "name": "Checkbox",
+    "title": "Checkbox",
+    "description": "Select independent options and represent mixed selection.",
+    "examples": ["checkboxes"]
+  },
+  {
+    "id": "switch",
+    "family": "Selection controls",
+    "name": "Switch",
+    "title": "Switch",
+    "description": "Apply a setting immediately when its state changes.",
+    "examples": ["switches"]
+  },
+  {
+    "id": "radio-group",
+    "family": "Selection controls",
+    "name": "RadioGroup",
+    "title": "Radio Group",
+    "description": "Choose one option from a list of mutually exclusive choices.",
+    "examples": ["radio-choices"]
+  },
+  {
+    "id": "choice-chips",
+    "family": "Selection controls",
+    "name": "ChoiceChips",
+    "title": "Choice Chips",
+    "description": "Select an option using a compact group of labeled chips.",
+    "examples": ["choice-chips"]
+  },
+  {
+    "id": "option-button",
+    "family": "Selection controls",
+    "name": "OptionButton",
+    "title": "Option Button",
+    "description": "Select options in rows that combine labels, icons, and controls.",
+    "examples": ["option-rows"]
+  },
+  {
+    "id": "segmented-switch",
+    "family": "Tabs and lists",
+    "name": "SegmentedSwitch",
+    "title": "Segmented Switch",
+    "description": "Choose one option from a short list of related views.",
+    "examples": ["segmented-switch"]
+  },
+  {
+    "id": "tabs",
+    "family": "Tabs and lists",
+    "name": "Tabs",
+    "title": "Tabs",
+    "description": "Switch between panels of related content.",
+    "examples": ["segmented-tabs"]
+  },
+  {
+    "id": "listbox",
+    "family": "Tabs and lists",
+    "name": "Listbox",
+    "title": "Listbox",
+    "description": "Present selectable items in a list with grouping, keyboard navigation, and virtualization.",
+    "examples": ["selection-list", "virtualized-list"]
+  },
+  {
+    "id": "text-input",
+    "family": "Inputs and forms",
+    "name": "TextInput",
+    "title": "Text Input",
+    "description": "Collect a single line of text with a clear label.",
+    "examples": ["text-input"]
+  },
+  {
+    "id": "search",
+    "family": "Inputs and forms",
+    "name": "SearchInput",
+    "title": "Search",
+    "description": "Find matching records with a search field or add related commands in a toolbar.",
+    "examples": ["search-input", "search-action-bar"],
+    "playgrounds": [
+      { "id": "search-input", "name": "SearchInput", "title": "Search Input" },
+      {
+        "id": "search-action-bar",
+        "name": "SearchActionBar",
+        "title": "Search Action Bar"
+      }
+    ]
+  },
+  {
+    "id": "textarea",
+    "family": "Inputs and forms",
+    "name": "Textarea",
+    "title": "Textarea",
+    "description": "Collect a message or other text across multiple lines.",
+    "examples": ["message"]
+  },
+  {
+    "id": "filter-bar",
+    "family": "Inputs and forms",
+    "name": "FilterBar",
+    "title": "Filter Bar",
+    "description": "Display active filters and provide controls to add, remove, or clear them.",
+    "examples": ["filter-bar"]
+  },
+  {
+    "id": "form-field",
+    "family": "Inputs and forms",
+    "name": "FormField",
+    "title": "Form Field",
+    "description": "Associate a control with its label, hint, and validation message.",
+    "examples": ["form-fields-and-validation"]
+  },
+  {
+    "id": "highlighted-text-input",
+    "family": "Inputs and forms",
+    "name": "HighlightedTextInput",
+    "title": "Highlighted Text Input",
+    "description": "Highlight parts of editable text while retaining a normal text input.",
+    "examples": ["highlighted-text-input"]
+  },
+  {
+    "id": "inline-field-group",
+    "family": "Inputs and forms",
+    "name": "InlineFieldGroup",
+    "title": "Inline Field Group",
+    "description": "Compose related editors in a single inline field.",
+    "examples": ["inline-field-group"]
+  },
+  {
+    "id": "number-input",
+    "family": "Inputs and forms",
+    "name": "NumberInput",
+    "title": "Number Input",
+    "description": "Collect numeric values with a labeled input.",
+    "examples": ["number-input"]
+  },
+  {
+    "id": "number-stepper",
+    "family": "Inputs and forms",
+    "name": "NumberStepper",
+    "title": "Number Stepper",
+    "description": "Adjust a number with increment and decrement controls.",
+    "examples": ["number-stepper"]
+  },
+  {
+    "id": "combobox",
+    "family": "Multi/selects, autocomplete",
+    "name": "Combobox",
+    "title": "Combobox",
+    "description": "Find and choose an option using an editable search field.",
+    "examples": ["autocomplete-input", "searchable-select"]
+  },
+  {
+    "id": "dropdown",
+    "family": "Multi/selects, autocomplete",
+    "name": "Dropdown",
+    "title": "Dropdown",
+    "description": "Present a list of options in a popup with virtualization for long lists.",
+    "examples": ["virtualized-dropdown"]
+  },
+  {
+    "id": "lookup-field",
+    "family": "Multi/selects, autocomplete",
+    "name": "LookupField",
+    "title": "Lookup Field",
+    "description": "Search a remote source and resolve selected records by ID.",
+    "examples": ["remote-lookup-field"]
+  },
+  {
+    "id": "multi-select",
+    "family": "Multi/selects, autocomplete",
+    "name": "MultiSelect",
+    "title": "Multi Select",
+    "description": "Choose multiple options and display selected values as tags.",
+    "examples": [
+      "multiple-selection",
+      "editable-tags",
+      "virtualized-multiselect"
+    ]
+  },
+  {
+    "id": "select",
+    "family": "Multi/selects, autocomplete",
+    "name": "Select",
+    "title": "Select",
+    "description": "Choose one value from a predefined set of options.",
+    "examples": ["select"]
+  },
+  {
+    "id": "circular-slider",
+    "family": "Sliders",
+    "name": "CircularSlider",
+    "title": "Circular Slider",
+    "description": "Set an angle or value along a circular track.",
+    "examples": [
+      "circular-form-control",
+      "controlled-rotation",
+      "heading-with-compass-markers",
+      "circular-slider-states"
+    ]
+  },
+  {
+    "id": "range-slider",
+    "family": "Sliders",
+    "name": "PreactRangeSlider",
+    "title": "Range Slider",
+    "description": "Choose the lower and upper bounds of an interval.",
+    "examples": ["range-slider"]
+  },
+  {
+    "id": "single-value-slider",
+    "family": "Sliders",
+    "name": "SingleValueSlider",
+    "title": "Single Value Slider",
+    "description": "Adjust one value along a track.",
+    "examples": ["scalar-slider", "disabled-slider"]
+  },
+  {
+    "id": "slider-field",
+    "family": "Sliders",
+    "name": "SliderField",
+    "title": "Slider Field",
+    "description": "Give a slider a label, units, and a value callout.",
+    "examples": [
+      "slider-labels-and-value-callouts",
+      "stacked-slider-with-units"
+    ]
+  },
+  {
+    "id": "calendar",
+    "family": "Calendar and dates",
+    "name": "Calendar",
+    "title": "Calendar",
+    "description": "Render a calendar for one date, multiple dates, or a range.",
+    "examples": ["calendar"]
+  },
+  {
+    "id": "calendar-navigator",
+    "family": "Calendar and dates",
+    "name": "CalendarNavigator",
+    "title": "Calendar Navigator",
+    "description": "Move between calendar periods and jump to a specific date.",
+    "examples": ["calendar-navigator"]
+  },
+  {
+    "id": "calendar-picker",
+    "family": "Calendar and dates",
+    "name": "CalendarPicker",
+    "title": "Calendar Picker",
+    "description": "Choose dates in a configurable calendar, including localized calendar systems.",
+    "examples": [
+      "calendar-presets",
+      "range-calendar",
+      "multiple-dates",
+      "month-and-year-dropdowns",
+      "booked-dates-and-custom-cells",
+      "calendar-week-numbers",
+      "persian-calendar",
+      "hijri-calendar",
+      "timezone-safe-calendar",
+      "natural-weeks-and-locked-navigation"
+    ]
+  },
+  {
+    "id": "date-picker",
+    "family": "Calendar and dates",
+    "name": "DatePicker",
+    "title": "Date Picker",
+    "description": "Enter a date or select one from a calendar popup.",
+    "examples": ["date-pickers"]
+  },
+  {
+    "id": "date-range-picker",
+    "family": "Calendar and dates",
+    "name": "DateRangePicker",
+    "title": "Date Range Picker",
+    "description": "Choose start and end dates using a range calendar.",
+    "examples": ["date-range"]
+  },
+  {
+    "id": "mini-calendar",
+    "family": "Calendar and dates",
+    "name": "MiniCalendar",
+    "title": "Mini Calendar",
+    "description": "Show a compact date or week selector alongside a larger schedule.",
+    "examples": [
+      "mini-calendar",
+      "mini-calendar-week",
+      "localized-mini-calendar"
+    ]
+  },
+  {
+    "id": "date-input",
+    "family": "Date and time fields",
+    "name": "DateInput",
+    "title": "Date Input",
+    "description": "Enter a date in a segmented field, with an optional calendar picker.",
+    "examples": ["date-input", "date-input-with-calendar"]
+  },
+  {
+    "id": "time-picker",
+    "family": "Time pickers",
+    "name": "TemporalPicker",
+    "title": "Time Picker",
+    "description": "Enter or choose a time using a clock, keyboard, or list.",
+    "examples": ["time-picker", "time-field", "time-picker-options"]
+  },
+  {
+    "id": "date-and-time-picker",
+    "family": "Date and time fields",
+    "name": "TemporalPicker",
+    "title": "Date & Time Picker",
+    "description": "Choose a date and a time in the same editor.",
+    "examples": ["shared-date-time-editor-options"]
+  },
+  {
+    "id": "date-time-field",
+    "family": "Date and time fields",
+    "name": "DateTimeField",
+    "title": "Date and Time Field",
+    "description": "Enter a date and time with formatted fields and picker options.",
+    "examples": [
+      "date-and-time-fields",
+      "date-and-time-calendar",
+      "date-field-with-calendar-and-time-popup"
+    ]
+  },
+  {
+    "id": "avatar",
+    "family": "Resource selection",
+    "name": "Avatar",
+    "title": "Avatar",
+    "description": "Identify a person with a portrait or initials.",
+    "examples": ["avatar"]
+  },
+  {
+    "id": "resource-picker",
+    "family": "Resource selection",
+    "name": "SharedResourcePicker",
+    "title": "Resource Picker",
+    "description": "Find and select resources such as teammates.",
+    "examples": ["resource-selection"]
+  },
+  {
+    "id": "color-palette",
+    "family": "Color",
+    "name": "ColorPalette",
+    "title": "Color Palette",
+    "description": "Choose a color from a set of swatches.",
+    "examples": ["color-palette"]
+  },
+  {
+    "id": "color-picker",
+    "family": "Color",
+    "name": "ColorPicker",
+    "title": "Color Picker",
+    "description": "Choose or edit a color using swatches, sliders, and channel inputs.",
+    "examples": [
+      "color-picker",
+      "popover-with-swatch-picker",
+      "popover-sliders-only",
+      "popover-with-channel-editing",
+      "input-validation",
+      "controlled-value-and-open-state",
+      "input-with-popover",
+      "input-compact",
+      "input-with-swatch-preview",
+      "disabled-and-read-only-pickers",
+      "input-channel",
+      "inline-with-swatches",
+      "format-select",
+      "color-picker-in-a-form",
+      "area-channels",
+      "vertical-sliders"
+    ]
+  },
+  {
+    "id": "field-group",
+    "family": "Field configurators",
+    "name": "FieldGroup",
+    "title": "Field Group",
+    "description": "Organize selected fields and configure their available actions.",
+    "examples": ["selected-field-group", "selectable-measures"]
+  },
+  {
+    "id": "appearance-configurator",
+    "family": "Field configurators",
+    "name": "AppearanceConfigurator",
+    "title": "Appearance Configurator",
+    "description": "Edit a grid’s density, row and column styling, and column interactions.",
+    "examples": ["appearance-configurator"]
+  },
+  {
+    "id": "typography-controls",
+    "family": "Formatting controls",
+    "name": "TypographyControls",
+    "title": "Typography Controls",
+    "description": "Adjust text styling with a compact group of formatting controls.",
+    "examples": ["typography-controls"]
+  },
+  {
+    "id": "comparison-preview",
+    "family": "Formatting controls",
+    "name": "ComparisonPreview",
+    "title": "Comparison Preview",
+    "description": "Show the effect of formatting by placing values side by side.",
+    "examples": ["comparison-preview"]
+  },
+  {
+    "id": "icon-choice-group",
+    "family": "Formatting controls",
+    "name": "IconChoiceGroup",
+    "title": "Icon Choice Group",
+    "description": "Choose a setting from a row of icon-labeled options.",
+    "examples": ["icon-choice-group"]
+  },
+  {
+    "id": "inspector-section",
+    "family": "Formatting controls",
+    "name": "InspectorSection",
+    "title": "Inspector Section",
+    "description": "Group related formatting properties in a collapsible section.",
+    "examples": ["inspector-section"]
+  },
+  {
+    "id": "area-chart",
+    "family": "Charts and range selection",
+    "name": "AreaChart",
+    "title": "Area Chart",
+    "description": "Show how values or stacked series change over a continuous axis.",
+    "examples": [
+      "area-chart-without-tooltips",
+      "stacked-traffic-area",
+      "revenue-trend",
+      "gradient-area",
+      "traffic-and-conversions"
+    ]
+  },
+  {
+    "id": "bar-chart",
+    "family": "Charts and range selection",
+    "name": "BarChart",
+    "title": "Bar Chart",
+    "description": "Compare values across categories using grouped or stacked bars.",
+    "examples": [
+      "bar-chart",
+      "bar-chart-with-labels",
+      "stacked-visitors",
+      "orders-and-target",
+      "monthly-orders-overview",
+      "dotted-traffic-bars",
+      "striped-acquisition-comparison"
+    ]
+  },
+  {
+    "id": "brush-range",
+    "family": "Charts and range selection",
+    "name": "BrushRange",
+    "title": "Brush Range",
+    "description": "Select an interval by brushing across a plotted distribution.",
+    "examples": ["distribution-and-range-brush"]
+  },
+  {
+    "id": "distribution-chart",
+    "family": "Charts and range selection",
+    "name": "DistributionChart",
+    "title": "Distribution Chart",
+    "description": "Compare how a total is distributed across categories or ranges.",
+    "examples": ["patterned-priority-breakdown", "visitors-by-source"]
+  },
+  {
+    "id": "line-chart",
+    "family": "Charts and range selection",
+    "name": "LineChart",
+    "title": "Line Chart",
+    "description": "Show trends using regular or stepped lines.",
+    "examples": [
+      "line-chart",
+      "device-trend-comparison",
+      "subscription-trend",
+      "step-line"
+    ]
+  },
+  {
+    "id": "dialog",
+    "family": "Dialogs and floating surfaces",
+    "name": "Dialog",
+    "title": "Dialog",
+    "description": "Open a focused surface for editing or confirming a decision.",
+    "examples": [
+      "dialog-confirmation-and-popover-triggers",
+      "editable-dialog-and-standard-footer"
+    ]
+  },
+  {
+    "id": "action-bar",
+    "family": "Menus and toolbars",
+    "name": "ActionBar",
+    "title": "Action Bar",
+    "description": "Present commands that act on selected records or a group of items.",
+    "examples": ["bulk-file-actions", "inline-actions-in-rtl"]
+  },
+  {
+    "id": "icon-toolbar",
+    "family": "Menus and toolbars",
+    "name": "IconToolbar",
+    "title": "Icon Toolbar",
+    "description": "Provide compact icon commands for tools such as zoom and pan.",
+    "examples": ["zoom-and-pan-controls"]
+  },
+  {
+    "id": "menu",
+    "family": "Menus and toolbars",
+    "name": "Menu",
+    "title": "Menu",
+    "description": "Group commands in menu items and nested submenus.",
+    "examples": ["menu-and-submenu"]
+  },
+  {
+    "id": "toolbar",
+    "family": "Menus and toolbars",
+    "name": "Toolbar",
+    "title": "Toolbar",
+    "description": "Group related controls into a horizontal command bar.",
+    "examples": ["document-toolbar", "drawing-toolbar"]
+  },
+  {
+    "id": "alert",
+    "family": "Status and feedback",
+    "name": "Alert",
+    "title": "Alert",
+    "description": "Explain a condition or message inline with a severity and optional actions.",
+    "examples": ["alerts"]
+  },
+  {
+    "id": "badge",
+    "family": "Status and feedback",
+    "name": "Badge",
+    "title": "Badge",
+    "description": "Label a status or count alongside the item it describes.",
+    "examples": ["badges"]
+  },
+  {
+    "id": "empty-state",
+    "family": "Status and feedback",
+    "name": "EmptyState",
+    "title": "Empty State",
+    "description": "Explain why a view is empty and provide an action when applicable.",
+    "examples": ["empty-state"]
+  },
+  {
+    "id": "loading-overlay",
+    "family": "Status and feedback",
+    "name": "LoadingOverlay",
+    "title": "Loading Overlay",
+    "description": "Show ongoing work over the content it affects.",
+    "examples": ["loading-overlay"]
+  },
+  {
+    "id": "spinner",
+    "family": "Status and feedback",
+    "name": "Spinner",
+    "title": "Spinner",
+    "description": "Indicate an operation whose progress cannot be measured.",
+    "examples": ["spinner"]
+  },
+  {
+    "id": "status-feedback-panel",
+    "family": "Status and feedback",
+    "name": "StatusFeedbackPanel",
+    "title": "Status Feedback Panel",
+    "description": "Summarize activity and operation status in a panel.",
+    "examples": ["activity-panel"]
+  },
+  {
+    "id": "toaster",
+    "family": "Status and feedback",
+    "name": "Toaster",
+    "title": "Toaster",
+    "description": "Show brief notifications and offer a follow-up action when needed.",
+    "examples": ["toast-notifications", "notification-with-an-action"]
+  },
+  {
+    "id": "circular-progress",
+    "family": "Progress and rating",
+    "name": "CircularProgress",
+    "title": "Circular Progress",
+    "description": "Show measurable progress on a circular track.",
+    "examples": ["circular-progress"]
+  },
+  {
+    "id": "progress-bar",
+    "family": "Progress and rating",
+    "name": "ProgressBar",
+    "title": "Progress Bar",
+    "description": "Show measurable progress along a horizontal track.",
+    "examples": ["progress-bar"]
+  },
+  {
+    "id": "rating",
+    "family": "Progress and rating",
+    "name": "Rating",
+    "title": "Rating",
+    "description": "Display or collect a rating using discrete choices.",
+    "examples": ["interactive-rating", "read-only-rating"]
+  },
+  {
+    "id": "benchmark-card",
+    "family": "Layout",
+    "name": "BenchmarkCard",
+    "title": "Benchmark Card",
+    "description": "Compare a metric with a benchmark in a compact card.",
+    "examples": ["benchmark-card"]
+  },
+  {
+    "id": "metric-panel",
+    "family": "Layout",
+    "name": "MetricPanel",
+    "title": "Metric Panel",
+    "description": "Group related metrics and supporting details in a panel.",
+    "examples": ["metric-panel"]
+  },
+  {
+    "id": "metric-progress-row",
+    "family": "Layout",
+    "name": "MetricProgressRow",
+    "title": "Metric Progress Row",
+    "description": "Show a metric alongside its progress toward a target.",
+    "examples": ["metric-progress-row"]
+  },
+  {
+    "id": "record-navigation",
+    "family": "Layout",
+    "name": "RecordNavigation",
+    "title": "Record Navigation",
+    "description": "Move through an ordered set of records.",
+    "examples": ["record-navigation"]
+  },
+  {
+    "id": "resize-handle",
+    "family": "Layout",
+    "name": "ResizeHandle",
+    "title": "Resize Handle",
+    "description": "Resize adjacent panes using a shared divider.",
+    "examples": ["split-panes"]
+  },
+  {
+    "id": "collapsible-section",
+    "family": "Accordion",
+    "name": "CollapsibleSection",
+    "title": "Collapsible Section",
+    "description": "Reveal or hide related content behind an expandable heading.",
+    "examples": ["accordion-sections"]
+  },
+  {
+    "id": "trace",
+    "family": "Accordion",
+    "name": "Trace",
+    "title": "Trace",
+    "description": "Show expandable details for a trace or recorded operation.",
+    "examples": ["trace"]
+  },
+  {
+    "id": "backup-history",
+    "family": "History",
+    "name": "BackupHistory",
+    "title": "Backup History",
+    "description": "Browse saved snapshots and choose a restore point.",
+    "examples": ["backup-snapshots"]
+  },
+  {
+    "id": "history-review",
+    "family": "History",
+    "name": "HistoryReview",
+    "title": "History Review",
+    "description": "Review version history and inspect changes between saved states.",
+    "examples": [
+      "grid-version-history",
+      "compact-event-history",
+      "cell-comment-edits",
+      "custom-history-slot",
+      "history-without-comparison-controls",
+      "history-without-versions"
+    ]
+  },
+  {
+    "id": "file-tree",
+    "family": "Tree",
+    "name": "FileTree",
+    "title": "File Tree",
+    "description": "Build an expandable file hierarchy from paths and show changed files.",
+    "examples": ["changed-files", "files-from-paths"]
+  },
+  {
+    "id": "ai-chat",
+    "family": "AI assistant",
+    "name": "AiChat",
+    "title": "AI Chat",
+    "description": "Compose a conversation with prompts, messages, tasks, and reasoning.",
+    "examples": ["chat-ui"]
+  },
+  {
+    "id": "ai-assistant-panel",
+    "family": "AI assistant",
+    "name": "AiAssistant",
+    "title": "AI Assistant",
+    "description": "Combine prompts, suggested actions, and result feedback into an assistant surface.",
+    "examples": ["action-states", "prompt-states"]
+  },
+  {
+    "id": "ai-result-metrics",
+    "family": "AI assistant",
+    "name": "AiResultMetrics",
+    "title": "AI Result Metrics",
+    "description": "Present numeric values from an assistant result.",
+    "examples": ["ai-result-metrics"]
+  },
+  {
+    "id": "ai-result-table",
+    "family": "AI assistant",
+    "name": "AiResultTable",
+    "title": "AI Result Table",
+    "description": "Present assistant results as structured rows and columns.",
+    "examples": ["ai-result-table"]
+  },
+  {
+    "id": "ai-result-text",
+    "family": "AI assistant",
+    "name": "AiResultText",
+    "title": "AI Result Text",
+    "description": "Present assistant results as readable text.",
+    "examples": ["ai-result-text"]
+  },
+  {
+    "id": "dashboard",
+    "family": "Dashboard",
+    "name": "Dashboard",
+    "title": "Widget grid",
+    "description": "Build an editable grid with your own widgets and optional toolbar controls.",
+    "examples": ["widget-grid"]
+  },
+  {
+    "id": "customize-widget-cards",
+    "family": "Dashboard",
+    "name": "Dashboard",
+    "title": "Customize widget cards",
+    "description": "Compare shared panels, custom headers and independent controls inside draggable cards.",
+    "examples": ["customize-widget-cards"]
+  },
+  {
+    "id": "resize-and-fill-gaps",
+    "family": "Dashboard",
+    "name": "Dashboard",
+    "title": "Resize and fill gaps",
+    "description": "Resize cards and choose how the grid fills empty rows and columns.",
+    "examples": ["resize-and-fill-gaps"]
+  }
+]

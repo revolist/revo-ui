@@ -183,16 +183,13 @@ function WidgetGridReference() {
 }
 
 function WidgetPlaygroundReferences() {
-  const page = componentHref('dashboard');
   return (
     <>
       <h4>Try the layout and card examples</h4>
       <p>
-        <a href={page + '#example-resize-and-fill-gaps'}>
-          Resize and fill gaps
-        </a>{' '}
+        <a href={componentHref('resize-and-fill-gaps')}>Resize and fill gaps</a>{' '}
         shows how five empty cards expand into vacant tracks.{' '}
-        <a href={page + '#example-customize-widget-cards'}>
+        <a href={componentHref('customize-widget-cards')}>
           Customize widget cards
         </a>{' '}
         shows a shared panel, an independent header and filter, and a custom

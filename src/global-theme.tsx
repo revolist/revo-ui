@@ -65,6 +65,7 @@ export function saveGalleryTheme(value: GalleryTheme) {
 }
 export function GlobalThemePanel({
   value,
+  defaultStyle,
   onChange,
   motion,
   onMotionChange,
@@ -72,6 +73,7 @@ export function GlobalThemePanel({
   onRtlChange,
 }: {
   value: GalleryTheme;
+  defaultStyle: GalleryStyle;
   onChange: (value: GalleryTheme) => void;
   motion: boolean;
   onMotionChange: (value: boolean) => void;
@@ -129,7 +131,7 @@ export function GlobalThemePanel({
               <button
                 type="button"
                 key={style.id}
-                aria-pressed={(value.style ?? 'standard') === style.id}
+                aria-pressed={(value.style ?? defaultStyle) === style.id}
                 onClick={() =>
                   onChange({ ...value, style: style.id, radius: style.radius })
                 }

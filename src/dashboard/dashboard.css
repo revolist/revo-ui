@@ -230,26 +230,16 @@
     padding: 12px;
   }
 }
-/* Give the embedded report the width normally reserved for the contents rail. */
-.component-document-layout:has(#example-widget-grid) {
-  display: flex;
-  flex-direction: column;
-}
-.component-document-layout:has(#example-widget-grid) > .page-contents {
-  position: static;
-  order: -1;
-  max-height: none;
-}
 .component-document-layout:has(#example-widget-grid) > .page-contents nav {
-  display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 0 16px;
+  padding-inline: 0;
 }
 #example-widget-grid .catalog-specimen {
-  padding: 16px 0 0;
+  padding: 0;
 }
 #example-widget-grid .sales-board {
-  border-radius: 0;
+  border-radius: inherit;
 }
 .sales-board {
   position: relative;

@@ -237,7 +237,7 @@ test('catalog navigation filters links without hiding the current component', as
   await search.fill('calendar');
   expect(await navigation.getByRole('button').count()).toBeLessThan(total);
   await expect(
-    page.getByRole('heading', { name: 'Buttons', exact: true }),
+    page.getByRole('heading', { name: 'Button', exact: true }),
   ).toBeVisible();
   await navigation
     .getByRole('link', { name: 'Calendar and dates', exact: true })

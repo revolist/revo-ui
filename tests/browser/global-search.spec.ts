@@ -41,7 +41,22 @@ test('global search ranks controls, supports typos and opens results with the ke
   ).toBeVisible();
   await search.fill('Toaster');
   await search.press('Enter');
-  await expect(page).toHaveURL(/\/api\/toaster\/$/);
+  await expect(page).toHaveURL(/\/components\/toaster\/$/);
+});
+
+test('global search links examples to their component pages', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Search the site' }).click();
+  const search = page.getByRole('combobox', {
+    name: 'Search controls, examples, and guides',
+  });
+  await search.fill('button variants');
+  await search.press('Enter');
+  await expect(page).toHaveURL(
+    /\/components\/button\/#example-button-variants$/,
+  );
 });
 
 test('global search opens from documentation with the keyboard and restores focus', async ({

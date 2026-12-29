@@ -1,5 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from './gallery-test';
 import { chooseOption } from './choose-option';
+
+const componentPages = JSON.parse(
+  readFileSync(
+    new URL('../../src/component-pages.json', import.meta.url),
+    'utf8',
+  ),
+) as Array<{ id: string; examples: string[] }>;
 
 test('curated home widgets work and lead to component documentation', async ({
   page,
@@ -71,14 +79,16 @@ test('curated home widgets work and lead to component documentation', async ({
     .getByRole('link', { name: 'Explore', exact: true })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/components\/buttons\/$/);
+  await expect(page).toHaveURL(/\/components\/button\/$/);
   await expect(page.locator('.catalog-section')).toHaveCount(1);
   await page
     .locator('.catalog-example-heading')
     .getByRole('link', { name: 'Button variants', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/components\/buttons\/$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Buttons');
+  await expect(page).toHaveURL(
+    /\/components\/button\/(?:#example-button-variants)?$/,
+  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Button');
   expect(await page.locator('.catalog-example').count()).toBeGreaterThan(1);
   await page.getByRole('button', { name: 'Solid', exact: true }).click();
   await expect(page.getByRole('status', { name: 'Button action' })).toHaveText(
@@ -110,27 +120,20 @@ test('deep links, searchable navigation, history and missing routes', async ({
   page,
 }) => {
   await page.goto('/#component/select');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Multi/selects, autocomplete',
-  );
-  expect(await page.locator('.catalog-example').count()).toBeGreaterThan(1);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Select');
+  await expect(page.locator('#example-select')).toBeVisible();
+  await expect(page).toHaveURL(/\/components\/select\/#example-select$/);
   const search = page.getByRole('searchbox', { name: 'Find a component' });
   await search.fill('switch');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Multi/selects, autocomplete',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Select');
   await page
     .getByRole('navigation', { name: 'Component sections' })
     .getByRole('link', { name: 'Switch', exact: true })
     .click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Selection controls',
-  );
-  await expect(page).toHaveURL(/#example-switches$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Switch');
+  await expect(page).toHaveURL(/\/components\/switch\/$/);
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Multi/selects, autocomplete',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Select');
   await page.goto('/#component/not-a-component');
   await expect(
     page.getByRole('heading', { name: 'Component not found' }),
@@ -147,9 +150,7 @@ test('mobile overview and component code stay within the viewport', async ({
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
   await page.goto('/#component/select');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Multi/selects, autocomplete',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Select');
   const browse = page.getByRole('button', {
     name: 'Browse components',
     exact: true,
@@ -159,10 +160,21 @@ test('mobile overview and component code stay within the viewport', async ({
   await expect(page.locator('.catalog-sidebar')).toBeVisible();
   await page.getByRole('button', { name: 'Close navigation' }).click();
   await expect(page.locator('.catalog-sidebar')).toBeHidden();
-  await page.getByRole('button', { name: 'View code' }).first().click();
+  const example = page.locator('.catalog-example').first();
+  const usage = example.getByRole('region', { name: /usage$/ });
+  const toggle = example.getByRole('button', {
+    name: 'View code',
+    exact: true,
+  });
+  await expect(usage).toBeHidden();
+  await toggle.press('Enter');
+  await expect(usage).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+  await example.getByRole('button', { name: 'Collapse code' }).press('Enter');
+  await expect(usage).toBeHidden();
+  await expect(toggle).toBeFocused();
   await expect(page.locator('select')).toHaveCount(0);
 });
 
@@ -524,6 +536,8 @@ for (const width of [1280, 390]) {
       const categories = {
         Essentials: [
           'Getting started',
+          'Framework content and slots',
+          'AI Skills',
           'JavaScript / CDN',
           'Bundle size',
           'Themes and presets',
@@ -843,7 +857,7 @@ test('resource selection has a dedicated picker page', async ({ page }) => {
 test('sidebar groups component families and restores browsing state after filtering', async ({
   page,
 }) => {
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   const nav = page.getByRole('navigation', { name: 'Component sections' });
   const buttons = nav.getByRole('button', {
     name: 'Buttons',
@@ -895,7 +909,7 @@ test('sidebar groups component families and restores browsing state after filter
 test('sidebar finds individual controls and links to their examples', async ({
   page,
 }) => {
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   const navigation = page.getByRole('navigation', {
     name: 'Component sections',
   });
@@ -911,9 +925,7 @@ test('sidebar finds individual controls and links to their examples', async ({
     'true',
   );
   await miniCalendar.click();
-  await expect(page).toHaveURL(
-    /\/components\/calendar-and-dates\/#example-mini-calendar$/,
-  );
+  await expect(page).toHaveURL(/\/components\/mini-calendar\/$/);
   await expect(page.locator('#example-mini-calendar')).toBeVisible();
   await page
     .getByRole('searchbox', { name: 'Find a component' })
@@ -934,14 +946,13 @@ test('sidebar finds individual controls and links to their examples', async ({
   ).toHaveCount(0);
 });
 
-test('sidebar component links open live gallery examples', async ({ page }) => {
-  await page.goto('/components/buttons/');
+test('Button Group opens a dedicated page and restores Button on back', async ({
+  page,
+}) => {
+  await page.goto('/components/button/');
   const nav = page.getByRole('navigation', { name: 'Component sections' });
   const link = nav.getByRole('link', { name: 'Button Group', exact: true });
-  await expect(link).toHaveAttribute(
-    'href',
-    '/components/buttons/#example-button-group',
-  );
+  await expect(link).toHaveAttribute('href', '/components/button-group/');
   await expect(
     nav.getByRole('link', { name: 'Icon Button', exact: true }),
   ).toBeVisible();
@@ -952,22 +963,41 @@ test('sidebar component links open live gallery examples', async ({ page }) => {
     nav.getByRole('link', { name: 'Svg Icon', exact: true }),
   ).toHaveCount(0);
   await link.click();
-  await expect(page).toHaveURL(/\/components\/buttons\/#example-button-group$/);
+  await expect(page).toHaveURL(/\/components\/button-group\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Button Group',
+  );
   await expect(page.locator('#example-button-group')).toBeVisible();
+  await expect(page.locator('#example-button-variants')).toHaveCount(0);
   await expect(link).toHaveAttribute('aria-current', 'location');
   await expect(nav.locator('[aria-current="location"]')).toHaveCount(1);
   await expect(
     nav.getByRole('link', { name: 'ButtonGroup', exact: true }),
   ).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/components\/button\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Button');
+  await expect(page.locator('#example-button-variants')).toBeVisible();
+  await expect(page.locator('#example-button-group')).toHaveCount(0);
   await page
     .getByRole('searchbox', { name: 'Find a component' })
     .fill('toaster');
   await expect(
     nav.getByRole('link', { name: 'Toaster', exact: true }),
-  ).toHaveAttribute(
-    'href',
-    '/components/status-and-feedback/#example-toast-notifications',
+  ).toHaveAttribute('href', '/components/toaster/');
+});
+
+test('legacy Button family anchors resolve to the dedicated component', async ({
+  page,
+}) => {
+  await page.goto('/components/buttons/#example-button-group');
+  await expect(page).toHaveURL(
+    /\/components\/button-group\/#example-button-group$/,
   );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Button Group',
+  );
+  await expect(page.locator('#example-button-group')).toBeVisible();
 });
 
 test('sidebar restores the active component position on reload', async ({
@@ -1006,7 +1036,7 @@ test('sidebar restores the active component position on reload', async ({
 test('sidebar navigation updates content without reloading and supports history', async ({
   page,
 }) => {
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   await page.evaluate(() => {
     (window as Window & { galleryMarker?: number }).galleryMarker = 123;
   });
@@ -1027,7 +1057,7 @@ test('sidebar navigation updates content without reloading and supports history'
     ),
   ).toBe(123);
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Buttons');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Button');
   expect(
     await page.evaluate(
       () => (window as Window & { galleryMarker?: number }).galleryMarker,
@@ -1051,18 +1081,15 @@ test('sidebar merges controls with the same destination and searches their alias
   await page
     .getByRole('searchbox', { name: 'Find a component' })
     .fill('MenuSeparator');
-  const result = nav.getByRole('link', { name: 'Menu Separator', exact: true });
+  const result = nav.getByRole('link', { name: 'Menu', exact: true });
   await expect(result).toBeVisible();
-  await expect(result).toHaveAttribute(
-    'href',
-    /^\/components\/menus-and-toolbars\//,
-  );
+  await expect(result).toHaveAttribute('href', /^\/components\/menu\/$/);
 });
 
 test('sidebar places button types in one flat list with distinct outline icons', async ({
   page,
 }) => {
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   const nav = page.getByRole('navigation', { name: 'Component sections' });
   const group = nav.getByRole('button', { name: 'Buttons', exact: true });
   const list = nav.locator('#catalog-nav-buttons');
@@ -1091,7 +1118,7 @@ test('sidebar places button types in one flat list with distinct outline icons',
   await expect(links).toHaveText(['Icon Button']);
   await expect(group.locator('.catalog-group-count')).toHaveText('1');
   await links.first().click();
-  await expect(page).toHaveURL(/#example-icon-button$/);
+  await expect(page).toHaveURL(/\/components\/icon-button\/$/);
   await expect(links.first()).toHaveAttribute('aria-current', 'location');
 });
 
@@ -1218,12 +1245,12 @@ test('sidebar only links to relevant examples and uses matching headings', async
 }) => {
   await page.goto('/components/menus-and-toolbars/');
   const nav = page.getByRole('navigation', { name: 'Component sections' });
-  for (const [name, id] of [
-    ['Action Bar', 'bulk-file-actions'],
-    ['Icon Toolbar', 'zoom-and-pan-controls'],
+  for (const [name, id, route] of [
+    ['Action Bar', 'bulk-file-actions', 'action-bar'],
+    ['Icon Toolbar', 'zoom-and-pan-controls', 'icon-toolbar'],
   ]) {
     const link = nav.getByRole('link', { name, exact: true });
-    await expect(link).toHaveAttribute('href', new RegExp(`#example-${id}$`));
+    await expect(link).toHaveAttribute('href', `/components/${route}/`);
     await link.click();
     await expect(page.locator(`#example-${id} h3`)).toHaveText(name);
   }
@@ -1231,7 +1258,6 @@ test('sidebar only links to relevant examples and uses matching headings', async
     'Svg Button',
     'Svg Icon',
     'Editor List',
-    'Tabs',
     'Duration Draft',
     'Duration Field',
   ]) {
@@ -1249,16 +1275,13 @@ test('field configurators and typography navigation match their examples', async
     exact: true,
   });
   await expect(fieldGroup).toBeVisible();
-  await expect(
-    nav.locator('a[href^="/components/field-configurators/#"]').first(),
-  ).toHaveText('Field Group');
+  await expect(nav.locator('a[href="/components/field-group/"]')).toHaveText(
+    'Field Group',
+  );
   await expect(
     page.locator('.catalog-section .catalog-example').first().locator('h3'),
   ).toHaveText('Field Group');
-  await expect(fieldGroup).toHaveAttribute(
-    'href',
-    /#example-selected-field-group$/,
-  );
+  await expect(fieldGroup).toHaveAttribute('href', '/components/field-group/');
   for (const name of ['Menus & toolbars', 'Inputs']) {
     await nav.getByRole('button', { name, exact: true }).click();
   }
@@ -1266,7 +1289,7 @@ test('field configurators and typography navigation match their examples', async
     await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   }
   await expect(
-    nav.getByRole('link', { name: 'Typography controls', exact: true }),
+    nav.getByRole('link', { name: 'Typography Controls', exact: true }),
   ).toHaveCount(1);
   await expect(
     nav.getByRole('link', { name: 'Formatting controls', exact: true }),
@@ -1313,7 +1336,7 @@ test('calendar starts with its calendar and weekly time grid has one navigation 
   }
 });
 
-test('sidebar omits composition parts and redundant date field links', async ({
+test('sidebar gives independent controls a page and omits composition parts', async ({
   page,
 }) => {
   await page.goto('/components/tabs-and-lists/');
@@ -1336,21 +1359,21 @@ test('sidebar omits composition parts and redundant date field links', async ({
     nav.locator('a[href$="#example-selectable-measures"]'),
   ).toHaveCount(0);
   await expect(
-    nav.getByRole('link', { name: 'Date Time Field', exact: true }),
-  ).toHaveCount(0);
+    nav.getByRole('link', { name: 'Dialog', exact: true }),
+  ).toHaveAttribute('href', '/components/dialog/');
+  await expect(
+    nav.getByRole('link', { name: 'Date and Time Field', exact: true }),
+  ).toHaveAttribute('href', '/components/date-time-field/');
   await expect(
     nav.getByRole('link', { name: 'Field Group', exact: true }),
   ).toBeVisible();
   const dates = nav.locator('#catalog-nav-dates-time');
   await expect(
     dates.getByRole('link', { name: 'Time Picker', exact: true }),
-  ).toHaveAttribute('href', '/components/time-pickers/#example-time-picker');
+  ).toHaveAttribute('href', '/components/time-picker/');
   await expect(
     dates.getByRole('link', { name: 'Date & Time Picker', exact: true }),
-  ).toHaveAttribute(
-    'href',
-    '/components/date-and-time-fields/#example-shared-date-time-editor-options',
-  );
+  ).toHaveAttribute('href', '/components/date-and-time-picker/');
   await page
     .getByRole('searchbox', { name: 'Find a component' })
     .fill('date & time picker');
@@ -1363,7 +1386,7 @@ test('sidebar example destinations exist and are not duplicated within a section
   page,
   request,
 }) => {
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   const nav = page.getByRole('navigation', { name: 'Component sections' });
   await expect(
     nav.getByRole('link', { name: 'Button Group', exact: true }),
@@ -1418,7 +1441,11 @@ test('sidebar example destinations exist and are not duplicated within a section
     ).toBe(false);
     destinations.add(link.href);
     const url = new URL(link.href, 'http://localhost');
-    expect(url.hash, `${link.label} does not point to an example`).toBeTruthy();
+    const id = url.pathname.split('/').filter(Boolean).at(-1);
+    expect(
+      url.hash || componentPages.some((entry) => entry.id === id),
+      `${link.label} does not point to an example or dedicated page`,
+    ).toBeTruthy();
     const entries = byPage.get(url.pathname) ?? [];
     entries.push(link);
     byPage.set(url.pathname, entries);
@@ -1439,10 +1466,15 @@ test('sidebar example destinations exist and are not duplicated within a section
     );
     for (const entry of entries) {
       const anchor = new URL(entry.href, 'http://localhost').hash.slice(1);
+      const id = path.split('/').filter(Boolean).at(-1);
+      const controls = componentPages.find((component) => component.id === id);
+      const expectedIds = anchor
+        ? [anchor]
+        : (controls?.examples.map((example) => `example-${example}`) ?? []);
       expect(
         ids,
         `${entry.label} points to a missing example: ${entry.href}`,
-      ).toContain(anchor);
+      ).toEqual(expect.arrayContaining(expectedIds));
     }
   }
 });

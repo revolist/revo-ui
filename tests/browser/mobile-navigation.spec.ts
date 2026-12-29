@@ -10,7 +10,7 @@ for (const width of [320, 390, 760]) {
         (appearance) => localStorage.setItem('revo-ui-theme', appearance),
         theme.toLowerCase(),
       );
-      await page.goto('/components/buttons/');
+      await page.goto('/components/button/');
       await expect(page.locator('html')).toHaveAttribute(
         'data-theme',
         theme.toLowerCase(),
@@ -23,6 +23,12 @@ for (const width of [320, 390, 760]) {
       await expect(sidebar.locator('#catalog-nav-buttons > li > a')).toHaveText(
         ['Button', 'Button Group', 'Icon Button', 'Toggle Button'],
       );
+      await expect(
+        sidebar.getByRole('link', { name: 'Button', exact: true }),
+      ).toHaveAttribute('aria-current', 'location');
+      await expect(
+        sidebar.getByRole('link', { name: 'Button Group', exact: true }),
+      ).toHaveAttribute('href', '/components/button-group/');
       const links = sidebar.locator('.catalog-nav-link');
       const buttonLike = await links.evaluateAll((elements) =>
         elements
@@ -113,7 +119,7 @@ for (const width of [320, 390, 760]) {
             `mobile-navigation-scrolled-${theme.toLowerCase()}.png`,
           ),
         });
-      await search.fill('tabs');
+      await search.fill('tabs and lists');
       await expect(links).toHaveCount(1);
       await sidebar
         .getByRole('link', { name: 'Tabs and lists', exact: true })
@@ -130,7 +136,7 @@ test('closing mobile navigation and resizing to desktop restores the article', a
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   await page
     .getByRole('button', { name: 'Browse components', exact: true })
     .click();

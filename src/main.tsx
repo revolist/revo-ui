@@ -75,6 +75,8 @@ import { SvgIcon as __themeOriginal_SvgIcon } from '@revolist/ui/icons/icon';
 import datePickerIcon from '@fortawesome/fontawesome-free/svgs/regular/calendar.svg?raw';
 import alertCheckIcon from '@fortawesome/fontawesome-free/svgs/solid/circle-check.svg?raw';
 import alertWarningIcon from '@fortawesome/fontawesome-free/svgs/solid/circle-exclamation.svg?raw';
+import uploadIcon from '@fortawesome/fontawesome-free/svgs/solid/upload.svg?raw';
+import continueIcon from '@fortawesome/fontawesome-free/svgs/solid/arrow-right.svg?raw';
 import plusIcon from '@fortawesome/fontawesome-free/svgs/solid/plus.svg?raw';
 import { SliderLayoutExamples, TimelineTrackExample } from './sliders';
 import { MiniCalendarExamples } from './mini-calendar-examples';
@@ -112,6 +114,7 @@ import {
   Switch as __themeOriginal_Switch,
   RadioGroup as __themeOriginal_RadioGroup,
   ChoiceChips as __themeOriginal_ChoiceChips,
+  SegmentedSwitch as __themeOriginal_SegmentedSwitch,
   Tabs as __themeOriginal_Tabs,
   TabPanel as __themeOriginal_TabPanel,
   TextInput as __themeOriginal_TextInput,
@@ -198,6 +201,10 @@ const RadioGroup = withThemePreview(__themeOriginal_RadioGroup, 'RadioGroup');
 const ChoiceChips = withThemePreview(
   __themeOriginal_ChoiceChips,
   'ChoiceChips',
+);
+const SegmentedSwitch = withThemePreview(
+  __themeOriginal_SegmentedSwitch,
+  'SegmentedSwitch',
 );
 const Tabs = withThemePreview(__themeOriginal_Tabs, 'Tabs');
 const TabPanel = withThemePreview(__themeOriginal_TabPanel, 'TabPanel');
@@ -340,6 +347,7 @@ function App() {
   const [radioView, setRadioView] = useState('table');
   const [chipView, setChipView] = useState('table');
   const [tabView, setTabView] = useState('table');
+  const [calendarView, setCalendarView] = useState('Week');
   const [selectView, setSelectView] = useState('table');
   const [selectedPerson, setSelectedPerson] = useState('alex');
   const [comboView, setComboView] = useState('table');
@@ -381,6 +389,8 @@ function App() {
   const [confirmation, setConfirmation] = useState('No confirmation yet');
   const [busyButtons, setBusyButtons] = useState(true);
   const [buttonAction, setButtonAction] = useState('No action yet');
+  const [buttonSizeAction, setButtonSizeAction] = useState('');
+  const [buttonIconAction, setButtonIconAction] = useState('');
   const [groupAction, setGroupAction] = useState('No action yet');
   const [addedCount, setAddedCount] = useState(0);
   if (pageKind() === 'accessibility')
@@ -1095,6 +1105,59 @@ function App() {
           </div>
           <output aria-label="Button action">{buttonAction}</output>
         </Example>
+        <Example title="Button sizes">
+          <div class="catalog-row">
+            <Button
+              size="compact"
+              onClick={() => setButtonSizeAction('Compact size clicked')}
+            >
+              Compact
+            </Button>
+            <Button onClick={() => setButtonSizeAction('Default size clicked')}>
+              Default
+            </Button>
+            <Button
+              size="large"
+              onClick={() => setButtonSizeAction('Large size clicked')}
+            >
+              Large
+            </Button>
+          </div>
+          <output
+            class="playground-announcement"
+            aria-label="Button size action"
+          >
+            {buttonSizeAction}
+          </output>
+        </Example>
+        <Example title="Buttons with icons">
+          <div class="catalog-row">
+            <Button
+              variant="solid"
+              onClick={() => setButtonIconAction('New project clicked')}
+            >
+              <SvgIcon svg={plusIcon} size={13} />
+              New project
+            </Button>
+            <Button onClick={() => setButtonIconAction('Upload clicked')}>
+              <SvgIcon svg={uploadIcon} size={13} />
+              Upload
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => setButtonIconAction('Continue clicked')}
+            >
+              Continue
+              <SvgIcon svg={continueIcon} size={13} />
+            </Button>
+          </div>
+          <output
+            class="playground-announcement"
+            aria-label="Button icon action"
+          >
+            {buttonIconAction}
+          </output>
+        </Example>
         <Example title="Rounded buttons">
           <div class="catalog-row">
             <Button rounded variant="solid">
@@ -1250,6 +1313,18 @@ function App() {
               {option.label} content
             </TabPanel>
           ))}
+        </Example>
+        <Example title="Segmented switch">
+          <SegmentedSwitch
+            ariaLabel="Calendar view"
+            role="radiogroup"
+            value={calendarView}
+            options={['Day', 'Week', 'Month'].map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={setCalendarView}
+          />
         </Example>
         <SelectionListExamples />
         <VirtualSelectionListExample />

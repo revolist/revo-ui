@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { directApiSources, directReference } from './direct-api.mjs';
 import { createTypeGraph } from './api-types.mjs';
 import { supplementalDescription } from './api-descriptions.mjs';
 import { readFileSync } from 'node:fs';
@@ -48,9 +49,11 @@ export function componentApi(
   const catalog = resolve(library, 'package/component-catalog.ts');
   const select = resolve(library, 'package/select.tsx');
   const dashboardPath = resolve(library, 'package/dashboard/index.ts');
-  const roots = dashboard
-    ? [catalog, select, dashboardPath]
-    : [catalog, select];
+  const direct = directApiSources(library, gallery);
+  const roots = [catalog, select, ...direct.map((item) => item.path)];
+  if (dashboard) {
+    roots.push(dashboardPath);
+  }
   const program = ts.createProgram(roots, {
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
@@ -66,6 +69,8 @@ export function componentApi(
     if (source.fileName.startsWith(resolve(library, 'package')))
       watchSource(source.fileName);
   watchSource(resolve(gallery, 'docs/component-groups.json'));
+  watchSource(resolve(gallery, 'src/component-pages.json'));
+  watchSource(resolve(library, 'package.json'));
   const groups = JSON.parse(
     readFileSync(resolve(gallery, 'docs/component-groups.json'), 'utf8'),
   );
@@ -218,6 +223,9 @@ export function componentApi(
       types: graph.collect([...members, ...methods.values()]),
     };
   });
+  for (const source of direct) {
+    components.push(directReference(source, program, checker, graph));
+  }
   if (dashboard) {
     const module = checker.getSymbolAtLocation(
       program.getSourceFile(dashboardPath),

@@ -1,3 +1,4 @@
+import type { ControlPage } from './component-catalog-pages';
 import { h, createContext } from 'preact';
 import themeSchema from '@revolist/ui/presets/theme.schema.json';
 import { themeReferences } from './theme-reference';
@@ -385,9 +386,11 @@ export function ComponentReference({
   const [open, setOpen] = useState(expanded);
   const [nativeOpen, setNativeOpen] = useState(false);
   const widgetFields = component.widgetFields;
-  const propsTitle = widgetFields ? 'Options' : 'Props';
-  const eventsTitle = widgetFields ? 'Callbacks' : 'Events and callbacks';
-  const methodsTitle = widgetFields ? 'Functions' : 'Methods';
+  const { directImport } = component;
+  const usesOptions = !!widgetFields || directImport?.native;
+  const propsTitle = usesOptions ? 'Options' : 'Props';
+  const eventsTitle = usesOptions ? 'Callbacks' : 'Events and callbacks';
+  const methodsTitle = usesOptions ? 'Functions' : 'Methods';
   const props = component.props.filter((member) => !member.inherited);
   const events = component.events.filter((member) => !member.inherited);
   const inheritedProps = component.props.filter((member) => member.inherited);
@@ -419,7 +422,14 @@ export function ComponentReference({
       >
         {open && (
           <div class="component-api-content">
-            {!widgetFields && <PresetReference name={component.name} />}
+            {directImport && (
+              <pre id="api-import">
+                <code>{`import { ${directImport.symbol} } from '${directImport.entry}';`}</code>
+              </pre>
+            )}
+            {!widgetFields && !directImport && (
+              <PresetReference name={component.name} />
+            )}
             <MemberHeading title={propsTitle} count={props.length} />
             {props.length ? (
               <MemberTable
@@ -497,25 +507,40 @@ export function ComponentReference({
   );
 }
 
-export function ApiReference({ family }: { family: string }) {
-  const [components, setComponents] = useState<ComponentApi[]>();
+export function ApiReference({
+  family,
+  component,
+}: {
+  family: string;
+  component?: ControlPage;
+}) {
+  const [familyComponents, setFamilyComponents] = useState<ComponentApi[]>();
   useEffect(() => {
+    if (component) {
+      return;
+    }
     import('virtual:component-api').then(({ default: api }) =>
-      setComponents(api.filter((item) => item.families.includes(family))),
+      setFamilyComponents(api.filter((item) => item.families.includes(family))),
     );
-  }, [family]);
+  }, [family, component]);
+  const names = component
+    ? (component.playgrounds?.map((item) => item.name) ?? [component.name])
+    : familyComponents?.map((item) => item.name);
   return (
     <section
       class="component-api"
-      aria-busy={!components}
+      aria-busy={!names}
       id={`${family.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-api`}
     >
       <h3>API reference</h3>
       <p>Explore the complete contracts and inspect complex types.</p>
-      <nav class="api-family-links" aria-label={`${family} API pages`}>
-        {components?.map((item) => (
-          <a href={apiHref(item.name)}>
-            {item.name}
+      <nav
+        class="api-family-links"
+        aria-label={`${component?.playgrounds ? component.title : (component?.name ?? family)} API pages`}
+      >
+        {names?.map((name) => (
+          <a key={name} href={apiHref(name)}>
+            {name}
             <span>View API →</span>
           </a>
         ))}

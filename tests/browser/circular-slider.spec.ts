@@ -2,7 +2,8 @@ import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
-const rotationExample = '/components/sliders/#example-controlled-rotation';
+const rotationExample =
+  '/components/circular-slider/#example-controlled-rotation';
 
 test('drags along the ring and commits once on release without jumping across the seam', async ({
   page,
@@ -47,24 +48,22 @@ test('drags along the ring and commits once on release without jumping across th
   await expect(slider).toHaveAttribute('aria-valuenow', '55');
 });
 
-test('shows the dial on the Sliders page and animates the thumb and arc together', async ({
+test('shows the dial on the Circular Slider page and animates the thumb and arc together', async ({
   page,
 }) => {
   await page.route('https://registry.npmjs.org/**', (route) => route.abort());
-  await page.goto('/components/circular-slider/');
+  await page.goto('/components/sliders/#example-controlled-rotation');
   await expect(page).toHaveURL(rotationExample);
   const navigation = page.getByRole('navigation', {
     name: 'Component sections',
   });
   await expect(
-    navigation.getByRole('link', { name: 'Sliders', exact: true }),
+    navigation.getByRole('link', { name: 'Circular Slider', exact: true }),
   ).toHaveAttribute('aria-current', 'location');
   await expect(
     navigation.getByRole('link', { name: 'Circular Slider', exact: true }),
   ).toHaveCount(1);
-  await expect(
-    page.getByRole('slider', { name: 'Opacity', exact: true }),
-  ).toBeVisible();
+  await expect(page.locator('#example-circular-form-control')).toBeVisible();
 
   const slider = page.getByRole('slider', { name: 'Rotation', exact: true });
   const thumb = slider.locator('[data-part="thumb"]');

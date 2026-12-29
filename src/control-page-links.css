@@ -1,0 +1,28 @@
+.component-related {
+  margin-block-start: 28px;
+}
+
+.component-related-guidance {
+  margin-block: 8px 0;
+  max-inline-size: 68ch;
+  color: var(--rv-ui-text-muted);
+}
+
+.catalog .component-related-guidance a {
+  color: var(--rv-ui-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.component-related > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.catalog-workspace--component
+  #buttons
+  .examples:not(:has(> .catalog-example ~ .catalog-example)) {
+  grid-template-columns: minmax(0, 1fr);
+}

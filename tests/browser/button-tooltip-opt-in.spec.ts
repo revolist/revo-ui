@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('icon button labels stay accessible without an automatic tooltip', async ({
   page,
 }) => {
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   await page.clock.install();
   const button = page.getByRole('button', { name: 'Add task', exact: true });
   await button.hover();

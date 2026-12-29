@@ -1,4 +1,6 @@
 import ts from 'typescript';
+import { componentApi } from './component-api.mjs';
+import { directApiMarkdown, directApiSources } from './direct-api.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -395,6 +397,26 @@ for (const { name, node } of entries) {
     } else writeFileSync(file, updated);
   } else writeFileSync(file, text);
   count++;
+}
+if (
+  !process.argv.includes('--slots-only') &&
+  !process.argv.includes('--check-slots')
+) {
+  const names = process.env.UI_API_COMPONENTS?.split(',');
+  const direct = directApiSources(library, gallery).filter(
+    ({ page }) => !names || names.includes(page.name),
+  );
+  if (direct.length) {
+    const api = componentApi(library, gallery);
+    for (const { page } of direct) {
+      const component = api.find(({ name }) => name === page.name);
+      writeFileSync(
+        resolve(output, `${component.name}.md`),
+        directApiMarkdown(component, page.id),
+      );
+      count++;
+    }
+  }
 }
 console.log(
   `Generated ${count} component API references from TypeScript declarations.`,

@@ -34,7 +34,7 @@
       "title": "Buttons",
       "group": "Buttons",
       "sidebarLabel": "Button",
-      "description": "Actions, variants, icon buttons and grouped commands.",
+      "description": "Trigger an action or take someone to a new page.",
       "keywords": "button icon toggle group primary solid neutral add plus outline ghost danger delete disabled compact"
     },
     {

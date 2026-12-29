@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Revo UI">
+  <rect x="13" y="4" width="13" height="19" rx="6.5" fill="#00BFA0"/>
+  <path d="M40 17L51 13" stroke="#FF922E" stroke-width="12" stroke-linecap="round"/>
+  <path d="M10 34C10 46 20 55 32 55C44 55 54 46 54 34" stroke="#639BFF" stroke-width="13" stroke-linecap="round"/>
+</svg>

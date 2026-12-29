@@ -570,3 +570,10 @@ Revo UI is [MIT licensed](../LICENSE). Anyone can use, modify, and distribute it
 - [CursorBody](api/CursorBody.md) ([examples](https://ui.rv-grid.com/components/cursor/))
 - [CursorName](api/CursorName.md) ([examples](https://ui.rv-grid.com/components/cursor/))
 - [CursorMessage](api/CursorMessage.md) ([examples](https://ui.rv-grid.com/components/cursor/))
+
+## Direct entries
+
+- [Appearance Configurator](api/AppearanceConfigurator.md)
+- [Benchmark Card](api/BenchmarkCard.md)
+- [Metric Progress Row](api/MetricProgressRow.md)
+- [Record Navigation](api/RecordNavigation.md)

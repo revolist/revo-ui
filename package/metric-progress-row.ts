@@ -3,13 +3,21 @@ import { createPreactElement } from './preact-mount';
 import { renderProgressBar } from './progress/bar';
 
 export interface MetricProgressRowOptions {
+  /** Visible metric label. */
   label: string;
+  /** Accessible name for the progress bar. */
   meterLabel: string;
+  /** Meter value. Null and non-finite values display as zero. */
   value: number | null;
+  /** Upper bound of the progress scale. Invalid or non-positive values use 1. */
   maximum: number;
+  /** Display-ready metric value. The host chooses how to format missing values. */
   formattedValue: string;
+  /** Optional supporting text. */
   detail?: string;
+  /** Additional CSS classes for the detail text. */
   detailClassName?: string;
+  /** Additional CSS classes for the row. */
   className?: string;
 }
 

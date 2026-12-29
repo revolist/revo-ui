@@ -104,22 +104,21 @@ export type ExampleSource = {
 };
 
 export function ExampleCode({
-  title,
+  example,
+  expanded,
   usage,
   fullSource,
 }: {
-  title: string;
+  example: (typeof examples)[number];
+  expanded: boolean;
   usage?: string;
   fullSource?: ExampleSource;
 }) {
-  const example = examples.find((item) => item.title === title);
-  const [expanded, setExpanded] = useState(false);
   const [full, setFull] = useState(false);
-  if (!example) return null;
   const source = fullSource ?? example;
   const code = full ? source.source : (usage ?? example.code);
   return (
-    <div class={`example-code${expanded ? ' is-expanded' : ''}`}>
+    <div class="example-code" id={`code-${example.id}`} hidden={!expanded}>
       <div class="example-code-toolbar">
         <span>{full ? source.file : 'Usage · TSX'}</span>
         <div>
@@ -135,24 +134,9 @@ export function ExampleCode({
           {expanded && <CopyCodeButton key={String(full)} code={code} />}
         </div>
       </div>
-      <div
-        id={`code-${slug(title)}`}
-        class="example-code-body"
-        aria-hidden={!expanded}
-      >
-        <pre tabIndex={expanded ? 0 : -1} aria-label={`${title} usage`}>
-          <Highlight code={code} />
-        </pre>
-      </div>
-      <div class="example-code-toggle">
-        <Button
-          aria-expanded={expanded}
-          aria-controls={`code-${slug(title)}`}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? 'Collapse code' : 'View code'}
-        </Button>
-      </div>
+      <pre role="region" tabIndex={0} aria-label={`${example.title} usage`}>
+        <Highlight code={code} />
+      </pre>
     </div>
   );
 }

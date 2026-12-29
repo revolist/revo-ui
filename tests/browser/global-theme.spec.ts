@@ -209,7 +209,9 @@ test('square preview reaches gallery surfaces and native scrollbars follow the t
       '0px',
     );
     await expect(
-      page.locator('.catalog-nav-group a[aria-current]').first(),
+      page
+        .getByRole('navigation', { name: 'Component sections' })
+        .locator('a[aria-current="location"]'),
     ).toHaveCSS('border-top-left-radius', '0px');
   }
   await page.goto('/components/pdf-viewer/');

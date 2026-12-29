@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 for (const width of [390, 1280]) {
-  test(`dropdown and calendar branding at ${width}px`, async ({ page }) => {
+  test(`Revo Wink branding at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/');
-    if (width <= 1200)
+    if (width <= 1200) {
       await page.getByRole('button', { name: 'More gallery options' }).click();
+    }
     const logo = page.locator('.catalog-logo');
     for (const theme of ['light', 'dark']) {
       await expect(logo).toHaveAttribute('src', '/logo-mark.svg');
@@ -22,36 +23,41 @@ for (const width of [390, 1280]) {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      if (width <= 1200)
+      if (width <= 1200) {
         await page
           .getByRole('button', { name: 'More gallery options' })
           .click();
+      }
       await page.screenshot({
         path: `test-results/branding-${theme}-${width}.png`,
       });
-      if (width <= 1200)
+      if (width <= 1200) {
         await page
           .getByRole('button', { name: 'More gallery options' })
           .click();
+      }
       await page.getByRole('button', { name: 'Theme', exact: true }).click();
     }
     await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
       'href',
       '/favicon.svg',
     );
-    for (const name of [
-      'logo.svg',
-      'logo-dark.svg',
-      'logo-mark.svg',
-      'favicon.svg',
-    ]) {
+    const brandAssets = {
+      'logo.svg': 'wordmark.svg',
+      'logo-dark.svg': 'wordmark-dark.svg',
+      'logo-mark.svg': 'revo-ui.svg',
+      'favicon.svg': 'revo-ui.svg',
+    };
+    for (const [name, asset] of Object.entries(brandAssets)) {
       const response = await page.request.get(`/${name}`);
       expect(response.ok()).toBe(true);
       const svg = await response.text();
       expect(svg).toContain('<svg');
       expect(svg).not.toMatch(/<image|data:image/);
-      if (name.startsWith('logo.') || name === 'logo-dark.svg')
-        expect(svg).toContain('<text');
+      expect(svg).toContain('aria-label="Revo UI"');
+      expect(svg).toContain('<path');
+      const original = await page.request.get(`/brand/${asset}`);
+      expect(svg).toEqual(await original.text());
     }
   });
 }

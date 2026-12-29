@@ -49,6 +49,12 @@ test('ordinary gallery fixtures exclude PDF mounting while retaining navigation'
   });
   await navigation.getByRole('button', { name: 'AI', exact: true }).click();
   await expect(
-    navigation.getByRole('link', { name: 'AI assistant', exact: true }),
-  ).toBeVisible();
+    navigation.getByRole('link', {
+      name: 'AI assistant overview',
+      exact: true,
+    }),
+  ).toHaveAttribute('href', '/components/ai-assistant/');
+  await expect(
+    navigation.getByRole('link', { name: 'AI Assistant', exact: true }),
+  ).toHaveAttribute('href', '/components/ai-assistant-panel/');
 });

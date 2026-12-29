@@ -65,10 +65,15 @@ test('navigates dashboard examples from their own sidebar section', async ({
     const link = nav.getByRole('link', { name, exact: true });
     await link.click();
     await expect(link).toHaveAttribute('aria-current', 'location');
-    const fragment =
-      name === 'Widget grid'
-        ? ''
-        : '#example-' + name.toLowerCase().replaceAll(' ', '-');
-    await expect(page).toHaveURL('/components/dashboard/' + fragment);
+    const example = name.toLowerCase().replaceAll(' ', '-');
+    const route = name === 'Widget grid' ? 'dashboard' : example;
+    await expect(page).toHaveURL('/components/' + route + '/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page.locator('.catalog-example')).toHaveCount(1);
+    await expect(page.locator('#example-' + example)).toBeVisible();
   }
+  await page.goBack();
+  await expect(page).toHaveURL('/components/customize-widget-cards/');
+  await page.reload();
+  await expect(page.locator('#example-customize-widget-cards')).toBeVisible();
 });

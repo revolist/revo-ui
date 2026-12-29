@@ -7,15 +7,25 @@ import { SvgIcon } from './icons/icon';
 
 /** Presentation and callbacks supplied by the record detail host. */
 export interface RecordNavigationOptions {
+  /** Zero-based current position. The previous button is disabled at the first record. */
   index: number;
+  /** Number of available records. The next button is disabled at the last record. */
   count: number;
+  /** Visible position text and accessible group name. */
   label: string;
+  /** Accessible name for the previous button. */
   previousLabel: string;
+  /** Accessible name for the next button. */
   nextLabel: string;
+  /** Visible previous button text. Falls back to a chevron. */
   previousText?: string;
+  /** Visible next button text. Falls back to a chevron. */
   nextText?: string;
+  /** Additional CSS classes for the navigation group. */
   className?: string;
+  /** Requests the preceding record. The host updates the current index. */
   onPrevious: () => void;
+  /** Requests the following record. The host updates the current index. */
   onNext: () => void;
 }
 

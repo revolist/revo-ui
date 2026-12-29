@@ -53,13 +53,14 @@ test('dedicated API navigation, types and gallery links', async ({ page }) => {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.goto('/components/buttons/');
-  await page
+  await page.goto('/components/button/');
+  const reference = page
     .getByRole('link', { name: 'API reference', exact: true })
-    .first()
-    .click();
+    .first();
+  await expect(reference).toHaveAttribute('href', '/api/button/');
+  await reference.click();
   await expect(
-    page.getByRole('heading', { name: 'API reference', exact: true }),
+    page.getByRole('heading', { name: 'Button API', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Browse API', exact: true }).click();
   await expect(
@@ -72,7 +73,7 @@ test('dedicated API navigation, types and gallery links', async ({ page }) => {
 test('page contents navigate gallery examples and API contract sections', async ({
   page,
 }) => {
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   const galleryContents = page.getByRole('navigation', {
     name: 'Component page contents',
   });
@@ -116,7 +117,7 @@ test('page contents navigate gallery examples and API contract sections', async 
 });
 
 test('component contents follow example display order', async ({ page }) => {
-  await page.goto('/components/buttons/');
+  await page.goto('/components/button/');
   const headings = await page
     .locator('.component-document-main .catalog-example')
     .evaluateAll((elements) =>
@@ -125,7 +126,17 @@ test('component contents follow example display order', async ({ page }) => {
         title: element.querySelector('h3')!.textContent!.trim(),
       })),
     );
-  expect(headings[0].title).toBe('Button variants');
+  expect(headings.map(({ id }) => id)).toEqual([
+    'example-button-variants',
+    'example-button-sizes',
+    'example-buttons-with-icons',
+    'example-rounded-buttons',
+    'example-busy-buttons',
+  ]);
+  const related = page.getByRole('navigation', { name: 'Related components' });
+  await expect(
+    related.getByRole('link', { name: 'Button Group' }),
+  ).toHaveAttribute('href', '/components/button-group/');
   const links = await page
     .getByRole('navigation', { name: 'Component page contents' })
     .getByRole('link')
@@ -299,39 +310,43 @@ test('Weekly time grid is a standalone gallery component', async ({ page }) => {
 test('duration has its own page and remote lookup belongs with selects', async ({
   page,
 }) => {
-  for (const [route, title, component, example] of [
+  for (const [route, title, component, example, anchor, backlink] of [
     [
       'duration-and-effort',
       'Duration and effort',
       'DurationField',
       'Duration and effort',
+      '#example-duration-and-effort',
+      ['duration and effort', 'duration-and-effort'],
     ],
     [
       'multi-selects-autocomplete',
       'Multi/selects, autocomplete',
       'LookupField',
-      'Remote lookup field',
+      'Lookup Field',
+      '#example-remote-lookup-field',
+      ['Lookup Field', 'lookup-field'],
     ],
-  ]) {
+  ] as const) {
     await page.goto(`/components/${route}/`);
     await expect(
       page.getByRole('heading', { name: title, exact: true, level: 1 }),
     ).toBeVisible();
-    await expect(
-      page
-        .getByRole('navigation', { name: 'Component page contents' })
-        .getByRole('link', { name: example, exact: true }),
-    ).toBeVisible();
+    const contentsLink = page
+      .getByRole('navigation', { name: 'Component page contents' })
+      .getByRole('link', { name: example, exact: true });
+    await expect(contentsLink).toBeVisible();
+    await expect(contentsLink).toHaveAttribute('href', anchor);
     await page.goto(`/api/${component.toLowerCase()}/`);
     await expect(
       page.getByRole('heading', { name: `${component} API`, exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole('link', {
-        name: `View ${title.toLowerCase()} examples →`,
+        name: `View ${backlink[0]} examples →`,
         exact: true,
       }),
-    ).toHaveAttribute('href', `/components/${route}/`);
+    ).toHaveAttribute('href', `/components/${backlink[1]}/`);
   }
   await page.goto('/components/calendar-and-dates/');
   const contents = page.getByRole('navigation', {
@@ -341,7 +356,7 @@ test('duration has its own page and remote lookup belongs with selects', async (
     contents.getByRole('link', { name: 'Duration and effort', exact: true }),
   ).toHaveCount(0);
   await expect(
-    contents.getByRole('link', { name: 'Remote lookup field', exact: true }),
+    contents.getByRole('link', { name: 'Lookup Field', exact: true }),
   ).toHaveCount(0);
 });
 
@@ -354,11 +369,20 @@ test('AssigneeField has a standalone gallery page', async ({ page }) => {
       exact: true,
     }),
   ).toBeVisible();
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Component page contents' })
-      .getByRole('link', { name: 'Assignee allocation field', exact: true }),
-  ).toBeVisible();
+  const anchor = '#example-assignee-allocation-field';
+  const example = page.locator(anchor);
+  const contentsLink = page
+    .getByRole('navigation', { name: 'Component page contents' })
+    .locator(`a[href="${anchor}"]`);
+  await expect(contentsLink).toBeVisible();
+  const heading = example.getByRole('heading', { level: 3 });
+  await expect(heading).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await contentsLink.innerText()) === (await heading.innerText()),
+    )
+    .toBe(true);
   await page
     .getByRole('button', { name: 'Assign people', exact: true })
     .click();
@@ -404,4 +428,59 @@ test('Legend has its own control page and API link', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Legend', exact: true }),
   ).toHaveCount(0);
+});
+
+test('direct API references show public imports and link to their component examples', async ({
+  page,
+}) => {
+  const cases = [
+    [
+      'AppearanceConfigurator',
+      'appearance-configurator',
+      'AppearanceConfigurator',
+      'appearance-configurator',
+      'props',
+    ],
+    [
+      'BenchmarkCard',
+      'benchmark-card',
+      'createBenchmarkCardContent',
+      'benchmark-card',
+      'options',
+    ],
+    [
+      'MetricProgressRow',
+      'metric-progress-row',
+      'createMetricProgressRow',
+      'native',
+      'options',
+    ],
+    [
+      'RecordNavigation',
+      'record-navigation',
+      'createRecordNavigation',
+      'native',
+      'options',
+    ],
+  ];
+  for (const [name, id, exported, entry, kind] of cases) {
+    await page.goto(`/api/${name.toLowerCase()}/`);
+    await expect(
+      page.getByRole('heading', { name: `${name} API`, exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('#api-import')).toHaveText(
+      `import { ${exported} } from '@revolist/ui/${entry}';`,
+    );
+    await expect(
+      page.getByRole('table', { name: `${name} ${kind}` }),
+    ).toBeVisible();
+    await expect(
+      page.locator(`.api-family-links a[href$="/components/${id}/"]`),
+    ).toBeVisible();
+    if (kind === 'options') {
+      await expect(
+        page.getByRole('table', { name: `${name} functions` }),
+      ).toContainText(exported);
+    }
+  }
 });

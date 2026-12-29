@@ -58,12 +58,12 @@ for (const width of [1280, 390]) {
   });
 }
 
-test('moved API references link to the owning gallery families', async ({
+test('moved API references link to the owning component pages', async ({
   page,
 }) => {
   for (const [name, family, route] of [
-    ['LookupField', 'multi/selects, autocomplete', selects],
-    ['Avatar', 'resource selection', '/components/resource-selection/'],
+    ['LookupField', 'Lookup Field', '/components/lookup-field/'],
+    ['Avatar', 'Avatar', '/components/avatar/'],
     ['AssigneePicker', 'assignee field', '/components/assignee-field/'],
   ]) {
     await page.goto(`/api/${name.toLowerCase()}/`);
@@ -83,11 +83,11 @@ test('legacy select and remote page links redirect to the new destinations', asy
     ['/components/selects-chips-and-resources/', selects],
     [
       '/components/remote-lookup-field/',
-      `${selects}#example-remote-lookup-field`,
+      '/components/lookup-field/#example-remote-lookup-field',
     ],
     [
       '/components/selects-chips-and-resources/#example-avatar',
-      '/components/resource-selection/#example-avatar',
+      '/components/avatar/#example-avatar',
     ],
     ['/#selects-chips-and-resources', selects],
   ]) {

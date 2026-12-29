@@ -2,28 +2,46 @@ import { h } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Dialog, SearchInput } from '@revolist/ui/preact';
 import pages from './pages.json';
+import { controlPages, hasFamilyOverview } from './component-catalog-pages';
 import documentation from './documentation.json';
 import { examples, slug } from './example-source';
-import { apiHref, componentHref, frameworkHref, siteHref } from './routing';
+import {
+  apiHref,
+  componentHref,
+  exampleHref,
+  familyHref,
+  frameworkHref,
+  siteHref,
+} from './routing';
 import { searchEntries, type SearchEntry } from './global-search-index';
 import type { ComponentApi } from './api-types';
 
 const staticEntries: SearchEntry[] = [
-  ...pages.components.map((family) => ({
-    id: `family:${family.title}`,
-    label: family.title,
-    description: family.description,
-    keywords: family.keywords,
-    href: componentHref(slug(family.title)),
-    kind: 'Components',
+  ...controlPages.map((page) => ({
+    id: `control:${page.id}`,
+    label: page.title,
+    description: page.description,
+    keywords: page.name,
+    href: componentHref(page.id),
+    kind: 'Component',
   })),
+  ...pages.components
+    .filter((family) => hasFamilyOverview(family.title, slug(family.title)))
+    .map((family) => ({
+      id: `family:${family.title}`,
+      label: family.title,
+      description: family.description,
+      keywords: family.keywords,
+      href: familyHref(family.title),
+      kind: 'Components',
+    })),
   ...examples
     .filter((example) => example.family)
     .map((example) => ({
       id: `example:${example.family}:${example.id}`,
       label: example.title,
       description: example.family!,
-      href: `${componentHref(slug(example.family!))}#example-${example.id}`,
+      href: exampleHref(example.family!, example.id),
       kind: 'Example',
     })),
   ...Object.entries(documentation).map(([id, doc]) => ({
@@ -115,6 +133,7 @@ export function GlobalSearch() {
   }, [open]);
   const entries = useMemo(
     () => [
+      ...staticEntries,
       ...api.map((item) => ({
         id: `api:${item.name}`,
         label: item.name,
@@ -122,7 +141,6 @@ export function GlobalSearch() {
         href: apiHref(item.name),
         kind: 'API',
       })),
-      ...staticEntries,
     ],
     [api],
   );

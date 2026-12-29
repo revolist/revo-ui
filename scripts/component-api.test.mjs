@@ -5,9 +5,11 @@ import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import ts from 'typescript';
 import { componentApi, apiModule } from './component-api.mjs';
+import { directApiMarkdown, directApiSources } from './direct-api.mjs';
 
 const gallery = resolve(import.meta.dirname, '..');
 const api = componentApi(gallery, gallery);
+const presetComponents = api.filter((item) => !item.directImport);
 const component = (name) => api.find((item) => item.name === name);
 
 test('every component API page documents framework slots and scoped types', () => {
@@ -67,7 +69,11 @@ test('documents every catalog component and maps it to a live family', () => {
   const names = [...catalog.matchAll(/^  (\w+):/gm)].map((match) => match[1]);
   assert.deepEqual(
     api.map((item) => item.name).sort(),
-    [...names, 'Select'].sort(),
+    [
+      ...names,
+      'Select',
+      ...directApiSources(gallery, gallery).map(({ page }) => page.name),
+    ].sort(),
   );
   assert.equal(new Set(api.map((item) => item.name)).size, api.length);
   for (const item of api) {
@@ -79,6 +85,58 @@ test('documents every catalog component and maps it to a live family', () => {
   assert.ok(
     component('Select').families.includes('Multi/selects, autocomplete'),
   );
+});
+
+test('direct API references expose the existing entry points and callable contracts', () => {
+  const cases = [
+    [
+      'AppearanceConfigurator',
+      'appearance-configurator',
+      'AppearanceConfigurator',
+      'state',
+      'onChange',
+    ],
+    [
+      'BenchmarkCard',
+      'benchmark-card',
+      'createBenchmarkCardContent',
+      'progress',
+    ],
+    ['MetricProgressRow', 'native', 'createMetricProgressRow', 'maximum'],
+    [
+      'RecordNavigation',
+      'native',
+      'createRecordNavigation',
+      'index',
+      'onPrevious',
+    ],
+  ];
+  for (const [name, entry, symbol, prop, event] of cases) {
+    const item = component(name);
+    const native = name !== symbol;
+    assert.deepEqual(item.directImport, {
+      entry: `@revolist/ui/${entry}`,
+      symbol,
+      native,
+    });
+    assert.ok(item.props.some((member) => member.name === prop));
+    if (event) {
+      assert.ok(item.events.some((member) => member.name === event));
+    }
+    if (native) {
+      const [method] = item.methods;
+      assert.equal(method.name, symbol);
+      assert.match(method.type, /doc: Document.*=> HTMLElement$/);
+    }
+    const source = directApiSources(gallery, gallery).find(
+      ({ page }) => page.name === name,
+    );
+    const markdown = readFileSync(
+      resolve(gallery, `docs/api/${name}.md`),
+      'utf8',
+    );
+    assert.equal(markdown, directApiMarkdown(item, source.page.id));
+  }
 });
 
 test('separates declared props and callbacks from inherited HTML contracts', () => {
@@ -303,12 +361,12 @@ test('date/time APIs use their field family as canonical and also expose time pi
     );
   }
 });
-test('every documented component has a portable preset contract and schema entry', () => {
+test('each catalog component has a portable preset contract and schema entry', () => {
   const schema = JSON.parse(
     readFileSync(resolve(gallery, 'package/presets/theme.schema.json'), 'utf8'),
   );
   const names = Object.keys(schema.properties.components.properties).sort();
-  assert.deepEqual(names, api.map((item) => item.name).sort());
+  assert.deepEqual(names, presetComponents.map((item) => item.name).sort());
   const file = ts.createSourceFile(
     'presets.ts',
     readFileSync(resolve(gallery, 'package/presets/index.ts'), 'utf8'),
@@ -325,7 +383,7 @@ test('every documented component has a portable preset contract and schema entry
     components.type.members.map((node) => node.name.getText(file)).sort(),
     names,
   );
-  for (const item of api) {
+  for (const item of presetComponents) {
     assert.ok(
       item.props.some((prop) => prop.name === 'preset'),
       `${item.name}.preset`,
@@ -353,7 +411,7 @@ test('selection wrappers advertise only preset options they can honor', () => {
   assert.equal('search' in config('MultiSelect'), true);
 });
 
-test('each documented component has a gallery comparison sample', () => {
+test('each preset component has a gallery comparison sample', () => {
   const source = readFileSync(
     resolve(gallery, 'src/theme-samples.tsx'),
     'utf8',
@@ -364,17 +422,20 @@ test('each documented component has a gallery comparison sample', () => {
   const cases = [...source.matchAll(/case '([^']+)':/g)].map(
     (match) => match[1],
   );
-  assert.deepEqual(names.sort(), api.map((item) => item.name).sort());
+  assert.deepEqual(
+    names.sort(),
+    presetComponents.map((item) => item.name).sort(),
+  );
   assert.deepEqual(cases.sort(), names);
 });
 
-test('every documented component has example CSS hook metadata', () => {
+test('each preset component has example CSS hook metadata', () => {
   const hooks = JSON.parse(
     readFileSync(resolve(gallery, 'src/theme-example-hooks.json'), 'utf8'),
   );
   assert.deepEqual(
     Object.keys(hooks).sort(),
-    api.map((item) => item.name).sort(),
+    presetComponents.map((item) => item.name).sort(),
   );
   for (const [name, value] of Object.entries(hooks)) {
     assert.ok(Array.isArray(value.parts), name);

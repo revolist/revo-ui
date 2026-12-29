@@ -5,7 +5,8 @@ import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, SearchInput } from '@revolist/ui/preact';
 import { ComponentReference, type ComponentApi } from './component-api';
-import { apiHref, componentHref, currentRoute } from './routing';
+import { apiHref, componentHref, currentRoute, familyHref } from './routing';
+import { controlPages, pageIncludesControl } from './component-catalog-pages';
 
 export function ApiPage() {
   const version = usePublishedVersion();
@@ -59,11 +60,17 @@ export function ApiPage() {
           ? 'index, follow, max-image-preview:large'
           : 'noindex, follow',
       );
-    const description = selected?.widgetFields
-      ? 'Explore Dashboard layout options, widget fields, callbacks and functions with examples for native and framework use.'
-      : selected
-        ? `Explore ${selected.name} props, events, callbacks and methods, with expandable TypeScript interfaces and configuration fields.`
-        : 'Browse every Revo UI component API, inspect TypeScript interfaces and discover props, callbacks and public methods.';
+    const direct = selected?.directImport;
+    const directSummary = direct
+      ? `Explore ${direct.symbol} ${direct.native ? 'options' : 'props'}, TypeScript types and the public import from ${direct.entry}.`
+      : undefined;
+    const description =
+      directSummary ??
+      (selected?.widgetFields
+        ? 'Explore Dashboard layout options, widget fields, callbacks and functions with examples for native and framework use.'
+        : selected
+          ? `Explore ${selected.name} props, events, callbacks and methods, with expandable TypeScript interfaces and configuration fields.`
+          : 'Browse every Revo UI component API, inspect TypeScript interfaces and discover props, callbacks and public methods.');
     const canonical = `https://ui.rv-grid.com${apiHref(selected?.name)}`;
     for (const selector of [
       'meta[name="description"]',
@@ -78,6 +85,9 @@ export function ApiPage() {
       .querySelector('meta[property="og:url"]')
       ?.setAttribute('content', canonical);
   }, [api, title, selected]);
+  const controls = controlPages.filter(
+    (page) => selected && pageIncludesControl(page, selected.name),
+  );
   const visible =
     api?.filter((item) =>
       `${item.name} ${item.families.join(' ')}`
@@ -134,23 +144,26 @@ export function ApiPage() {
           </span>
           <h1>{title}</h1>
           <p>
-            {selected?.widgetFields
-              ? 'Configure a controlled widget layout for your own charts and tables. Mount one direct child for each widget ID and keep report data and saved positions in your application.'
-              : selected
-                ? 'Props, callbacks and methods. Select an underlined type to explore its fields, allowed values and callback arguments.'
-                : 'The complete component contract, in one place. Choose a component to explore its props, callbacks, methods and configuration types.'}
+            {selected?.description ??
+              (selected?.widgetFields
+                ? 'Configure a controlled widget layout for your own charts and tables. Mount one direct child for each widget ID and keep report data and saved positions in your application.'
+                : selected
+                  ? 'Props, callbacks and methods. Select an underlined type to explore its fields, allowed values and callback arguments.'
+                  : 'The complete component contract, in one place. Choose a component to explore its props, callbacks, methods and configuration types.')}
           </p>
           {selected && (
             <div class="api-family-links">
-              {selected.families.map((family) => (
-                <a
-                  href={componentHref(
-                    family.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-                  )}
-                >
-                  View {family.toLowerCase()} examples →
-                </a>
-              ))}
+              {controls.length
+                ? controls.map((control) => (
+                    <a key={control.id} href={componentHref(control.id)}>
+                      View {control.title} examples →
+                    </a>
+                  ))
+                : selected.families.map((family) => (
+                    <a key={family} href={familyHref(family)}>
+                      View {family.toLowerCase()} examples →
+                    </a>
+                  ))}
             </div>
           )}
         </header>
@@ -178,8 +191,10 @@ export function ApiPage() {
                 <span>{item.families[0]}</span>
                 <small>
                   {item.props.filter((prop) => !prop.inherited).length}{' '}
-                  {item.widgetFields ? 'options' : 'props'} ·{' '}
-                  {item.events.filter((prop) => !prop.inherited).length}{' '}
+                  {item.widgetFields || item.directImport?.native
+                    ? 'options'
+                    : 'props'}{' '}
+                  · {item.events.filter((prop) => !prop.inherited).length}{' '}
                   callbacks
                 </small>
               </a>

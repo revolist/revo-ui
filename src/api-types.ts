@@ -26,5 +26,7 @@ export type ComponentApi = {
   events: ApiMember[];
   methods: ApiMember[];
   widgetFields?: ApiMember[];
+  description?: string;
+  directImport?: { entry: string; symbol: string; native: boolean };
   types: ApiType[];
 };
