@@ -12,6 +12,7 @@ import {
   type DashboardAction,
 } from './layout';
 import { paint, widgetNodes } from './presentation';
+import { prepareBreakpoints, type DashboardBreakpoint } from './breakpoints';
 
 export interface DashboardLayoutOptions<
   T extends DashboardWidget = DashboardWidget,
@@ -32,8 +33,15 @@ export interface DashboardLayoutOptions<
   gap?: number;
   /** Stack below this container width in pixels (640 by default). Moves change reading order and resizing changes height. Set to 0 to disable. */
   stackBelow?: number;
-  /** Receives the committed layout, affected widget ID and action. Removed IDs are absent from the next layout. Rebind after rendering it. */
-  onChange: (widgets: T[], id: string, action: DashboardAction) => void;
+  /** Container-width overrides. The narrowest matching breakpoint takes precedence. */
+  breakpoints?: readonly DashboardBreakpoint<T>[];
+  /** Save the active layout using the breakpoint ID. It is undefined on the default layout. */
+  onChange: (
+    widgets: T[],
+    id: string,
+    action: DashboardAction,
+    breakpoint?: string,
+  ) => void;
 }
 
 function readHandle<T extends DashboardWidget>(
@@ -96,25 +104,31 @@ function watchWidth(host: HTMLElement, refresh: () => void) {
     view.cancelAnimationFrame(resizeFrame);
   };
 }
-function configure<T extends DashboardWidget>(
-  host: HTMLElement,
-  options: DashboardLayoutOptions<T>,
-): Board<T> {
-  const {
-    widgets,
-    columns = 12,
-    rowHeight = 72,
-    gap = 12,
-    stackBelow = 640,
-    onChange,
-  } = options;
+function layoutMetrics({
+  columns = 12,
+  rowHeight = 72,
+  gap = 12,
+  stackBelow = 640,
+}: Pick<
+  DashboardLayoutOptions,
+  'columns' | 'rowHeight' | 'gap' | 'stackBelow'
+>) {
   if (
-    !isDashboardLayout(widgets, columns) ||
     ![rowHeight, gap, stackBelow].every(Number.isFinite) ||
     !(rowHeight > 0 && gap >= 0 && stackBelow >= 0)
   ) {
     throw new RangeError('Invalid dashboard layout');
   }
+  return { columns, rowHeight, gap, stackBelow };
+}
+
+function configure<T extends DashboardWidget>(
+  host: HTMLElement,
+  options: DashboardLayoutOptions<T>,
+  mode?: DashboardBreakpoint<T>['mode'],
+): Board<T> {
+  const { widgets, onChange } = options;
+  const { columns, rowHeight, gap, stackBelow } = layoutMetrics(options);
   host.classList.add('rv-dashboard');
   host.style.setProperty('--rv-dashboard-columns', String(columns));
   host.style.setProperty('--rv-dashboard-gap', gap + 'px');
@@ -132,7 +146,7 @@ function configure<T extends DashboardWidget>(
     float: options.float ?? false,
     palette: options.palette,
     removeTarget: options.removeTarget,
-    stacked: () => host.clientWidth < stackBelow,
+    stacked: () => (mode ? mode === 'stack' : host.clientWidth < stackBelow),
     onChange,
   };
 }
@@ -182,13 +196,8 @@ function clearGrid(host: HTMLElement) {
   }
 }
 
-/** Bind an existing widget tree. Rebind after rendering a new controlled layout. */
-export function attachDashboardLayout<T extends DashboardWidget>(
-  host: HTMLElement,
-  options: DashboardLayoutOptions<T>,
-) {
-  const board = configure(host, options);
-  const { widgets, stacked, onChange } = board;
+function bindBoard<T extends DashboardWidget>(board: Board<T>) {
+  const { host, widgets, stacked, onChange } = board;
   const propose = proposal(board);
   let cancel: (() => void) | undefined;
   const refresh = () => {
@@ -197,7 +206,6 @@ export function attachDashboardLayout<T extends DashboardWidget>(
   };
 
   refresh();
-  const disconnect = watchWidth(host, refresh);
   function keyboard(event: KeyboardEvent) {
     const handle = readHandle(host, event, widgets);
     if (!handle || cancel || !Object.hasOwn(keys, event.key)) {
@@ -236,12 +244,66 @@ export function attachDashboardLayout<T extends DashboardWidget>(
   board.palette?.element.addEventListener('pointerdown', pointer);
   host.addEventListener('keydown', keyboard);
   host.addEventListener('pointerdown', pointer);
-  return () => {
+  function dispose() {
     cancel?.();
-    disconnect();
     host.removeEventListener('keydown', keyboard);
     host.removeEventListener('pointerdown', pointer);
     board.palette?.element.removeEventListener('pointerdown', pointer);
     clearGrid(host);
+  }
+  return { refresh, dispose };
+}
+
+function breakpointOptions<T extends DashboardWidget>(
+  options: DashboardLayoutOptions<T>,
+  point: DashboardBreakpoint<T>,
+): DashboardLayoutOptions<T> {
+  return {
+    ...options,
+    widgets: point.widgets ?? options.widgets,
+    columns: point.columns ?? options.columns,
+    rowHeight: point.rowHeight ?? options.rowHeight,
+    gap: point.gap ?? options.gap,
+    onChange: (widgets, id, action) =>
+      options.onChange(widgets, id, action, point.id),
+  };
+}
+
+/** Bind an existing widget tree. Rebind after rendering a new controlled layout. */
+export function attachDashboardLayout<T extends DashboardWidget>(
+  host: HTMLElement,
+  options: DashboardLayoutOptions<T>,
+) {
+  const { columns } = layoutMetrics(options);
+  if (!isDashboardLayout(options.widgets, columns)) {
+    throw new RangeError('Invalid dashboard layout');
+  }
+  const points = prepareBreakpoints(
+    options.breakpoints ?? [],
+    options.widgets,
+    columns,
+  );
+  const match = () => points.find((point) => host.clientWidth < point.maxWidth);
+  let current = match();
+  const resolve = () =>
+    configure(
+      host,
+      current ? breakpointOptions(options, current) : options,
+      current?.mode,
+    );
+  let binding = bindBoard(resolve());
+  const disconnect = watchWidth(host, () => {
+    const point = match();
+    if (point === current) {
+      binding.refresh();
+      return;
+    }
+    binding.dispose();
+    current = point;
+    binding = bindBoard(resolve());
+  });
+  return () => {
+    disconnect();
+    binding.dispose();
   };
 }

@@ -40,12 +40,13 @@ function load() {
   return defaultLayout();
 }
 
-export function useHistory() {
+export function useHistory(beforeSave: (next: DashboardWidget[]) => void) {
   const [widgets, setWidgets] = useState(load);
   const [past, setPast] = useState<DashboardWidget[][]>([]);
   const [future, setFuture] = useState<DashboardWidget[][]>([]);
   const [message, setMessage] = useState('');
   function save(next: DashboardWidget[], text: string) {
+    beforeSave(next);
     setWidgets(next);
     try {
       localStorage.setItem(storage, JSON.stringify(next));
@@ -79,7 +80,9 @@ export function useHistory() {
     widgets,
     change,
     message,
-    undo: past.length ? undo : undefined,
-    redo: future.length ? redo : undefined,
+    undo,
+    redo,
+    undoCount: past.length,
+    redoCount: future.length,
   };
 }

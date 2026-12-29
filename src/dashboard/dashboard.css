@@ -42,7 +42,8 @@
 .is-workspace .sales-frame {
   padding: clamp(16px, 2vw, 32px) clamp(16px, 2.35vw, 36px);
 }
-:is(.sales-board, .sales-dialog) button {
+:is(.sales-board, .sales-dialog)
+  button:where(:not(.rv-icon-action, .rv-style-action, .rv-switch)) {
   color: inherit;
   font: inherit;
   background: none;
@@ -54,14 +55,7 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-:is(
-    .sales-action,
-    .sales-picker button,
-    .sales-delta,
-    [data-rv-move],
-    [data-rv-resize]
-  )
-  svg {
+:is(.sales-action, .sales-picker button, [data-rv-move], [data-rv-resize]) svg {
   flex: none;
   width: 17px;
   height: 17px;
@@ -84,6 +78,7 @@
   margin-bottom: 16px;
 }
 .sales-actions {
+  --rv-icon-button-size: 36px;
   flex-wrap: wrap;
   gap: 8px;
   margin-inline-start: auto;
@@ -102,33 +97,19 @@
 .sales-board .sales-action.with-label {
   padding: 0 14px;
 }
-.sales-board .sales-action.is-primary {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
 .sales-board .sales-action:hover:not(:disabled),
-.sales-picker button:hover,
-.sales-hint button:hover {
+.sales-picker button:hover {
   background: var(--back);
   color: var(--ink);
   border-color: var(--ink);
-}
-.sales-board .sales-action.is-primary:hover:not(:disabled) {
-  background: var(--shade-2);
-  color: var(--paper);
 }
 .sales-board .sales-action:disabled {
   opacity: 0.42;
   cursor: default;
 }
-.sales-hint {
-  font-size: 13px;
-  color: var(--sub);
-}
-.sales-hint button {
-  font-weight: 500;
-  color: var(--ink);
+.sales-board .rv-tooltip-anchor,
+.sales-dialog .rv-tooltip-anchor {
+  display: contents;
 }
 .sales-live {
   position: absolute;
@@ -245,9 +226,8 @@
   }
 }
 @container (max-width:540px) {
-  .sales-board .sales-actions .sales-action {
-    min-height: 40px;
-    min-width: 40px;
+  .sales-actions {
+    --rv-icon-button-size: 40px;
   }
   .sales-board .sales-action.with-label {
     padding-inline: 10px;

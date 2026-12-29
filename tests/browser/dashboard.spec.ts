@@ -3,6 +3,10 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 const dashboard = '/components/dashboard/?view=workspace';
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
+const historyButton = (page: Page, name: 'Undo' | 'Redo') =>
+  page
+    .getByRole('group', { name: 'Layout history' })
+    .getByRole('button', { name: new RegExp('^' + name + '\\b') });
 const widget = (page: Page, name: string) =>
   page.getByRole('article', { name, exact: true });
 async function drag(
@@ -38,7 +42,7 @@ test('edits immediately, cancels a preview and restores the layout on reload', a
   const target = (await widget(page, 'Gross margin').boundingBox())!;
   const handle = button(page, 'Move Total revenue');
   await drag(page, handle, target.x - before.x, 0, true);
-  await expect(button(page, 'Undo')).toBeDisabled();
+  await expect(historyButton(page, 'Undo')).toBeDisabled();
   expect((await revenue.boundingBox())!.x).toBe(before.x);
   await drag(page, handle, target.x - before.x, 0);
   await expect(page.getByRole('article').first()).toHaveAccessibleName(
@@ -66,7 +70,18 @@ test('adds, resizes with the keyboard, removes, undoes, redoes and resets', asyn
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Add widget').click();
+  const add = button(page, 'Add widget');
+  await expect(add).toHaveText('');
+  await expect(add).not.toHaveAttribute('title');
+  await add.hover();
+  const hint = page.getByRole('tooltip');
+  await expect(hint).toHaveText('Add widget');
+  await page.mouse.move(0, 0);
+  await expect(hint).toHaveCount(0);
+  await add.focus();
+  await expect(hint).toHaveText('Add widget');
+  await add.press('Enter');
+  await expect(hint).toHaveCount(0);
   await page
     .getByRole('dialog')
     .getByRole('button', { name: /Monthly orders/ })
@@ -81,9 +96,12 @@ test('adds, resizes with the keyboard, removes, undoes, redoes and resets', asyn
   expect((await orders.boundingBox())!.height).toBeGreaterThan(initial.height);
   await button(page, 'Remove Monthly orders').click();
   await expect(orders).toHaveCount(0);
-  await button(page, 'Undo').click();
+  await expect(historyButton(page, 'Undo')).toHaveAccessibleName('Undo 3');
+  await historyButton(page, 'Undo').click();
   await expect(orders).toBeVisible();
-  await button(page, 'Redo').click();
+  await expect(historyButton(page, 'Undo')).toHaveAccessibleName('Undo 2');
+  await expect(historyButton(page, 'Redo')).toHaveAccessibleName('Redo 1');
+  await historyButton(page, 'Redo').click();
   await expect(orders).toHaveCount(0);
   await button(page, 'Remove Orders').click();
   await button(page, 'Reset layout').click();
@@ -163,6 +181,12 @@ test('moves a phone widget with touch', async ({ browser, browserName }) => {
   await expect(page.getByRole('article').first()).toHaveAccessibleName(
     'Gross margin',
   );
+  await button(page, 'Add widget').tap();
+  const picker = page.getByRole('dialog', { name: 'Add widget' });
+  await expect(picker).toBeVisible();
+  await picker.getByRole('button', { name: /Gross profit/ }).tap();
+  await expect(widget(page, 'Gross profit')).toBeVisible();
+  await expect(picker).toHaveCount(0);
   await page.close();
 });
 
@@ -184,7 +208,7 @@ test('searches and inserts one widget at the preview, rejects locked drops and c
   await source.dragTo(widget(page, 'Gross margin'));
   await expect(profit).toHaveCount(1);
   expect((await profit.boundingBox())!.x).toBeCloseTo(position.x, 0);
-  await button(page, 'Undo').click();
+  await historyButton(page, 'Undo').click();
   await expect(profit).toHaveCount(0);
   await button(page, 'Close library').click();
   await page.reload();
@@ -200,7 +224,12 @@ test('resizes from the left, removes by dropping and restores with undo', async 
   await drag(page, regions.locator('[data-rv-resize="w"]'), -105, 0);
   const after = (await regions.boundingBox())!;
   expect(after.width).toBeGreaterThan(before.width);
-  expect(after.x + after.width).toBeCloseTo(before.x + before.width, 0);
+  await expect
+    .poll(async () => {
+      const box = (await regions.boundingBox())!;
+      return box.x + box.width;
+    })
+    .toBeCloseTo(before.x + before.width, 0);
   const move = (await button(page, 'Move Gross margin').boundingBox())!;
   await page.mouse.move(move.x + 12, move.y + 12);
   await page.mouse.down();
@@ -211,7 +240,7 @@ test('resizes from the left, removes by dropping and restores with undo', async 
   await page.mouse.move(bounds.x + 40, bounds.y + 10);
   await page.mouse.up();
   await expect(widget(page, 'Gross margin')).toHaveCount(0);
-  await button(page, 'Undo').click();
+  await historyButton(page, 'Undo').click();
   await expect(widget(page, 'Gross margin')).toBeVisible();
 });
 test('round-trips an exported dashboard and rejects invalid imports without replacing it', async ({
@@ -248,7 +277,10 @@ test('keeps intentional gaps and lets the user compact them on demand', async ({
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Auto-pack').click();
+  const autoPack = page.getByRole('switch', { name: 'Auto-pack' });
+  await expect(autoPack).toBeChecked();
+  await autoPack.click();
+  await expect(autoPack).not.toBeChecked();
   const chart = widget(page, 'Revenue vs. budget');
   const top = (await chart.boundingBox())!.y;
   for (const kind of ['Total revenue', 'Gross margin', 'Orders']) {
@@ -256,9 +288,13 @@ test('keeps intentional gaps and lets the user compact them on demand', async ({
   }
   expect((await chart.boundingBox())!.y).toBeCloseTo(top, 0);
   await button(page, 'Compact').click();
-  expect((await chart.boundingBox())!.y).toBeLessThan(top);
-  await button(page, 'Undo').click();
-  expect((await chart.boundingBox())!.y).toBeCloseTo(top, 0);
+  await expect
+    .poll(async () => (await chart.boundingBox())!.y)
+    .toBeLessThan(top);
+  await historyButton(page, 'Undo').click();
+  await expect
+    .poll(async () => (await chart.boundingBox())!.y)
+    .toBeCloseTo(top, 0);
 });
 
 test('cancels a library placement with Escape and keeps the library usable', async ({
@@ -322,7 +358,7 @@ test('keeps fixed spans through dragging, packing and reload while position rema
   await button(page, 'Fix sizes').click();
   await expect(page.locator('[data-rv-resize]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Move / })).toHaveCount(7);
-  await button(page, 'Undo').click();
+  await historyButton(page, 'Undo').click();
   await expect(button(page, 'Resize Total revenue')).toBeVisible();
 });
 
@@ -335,8 +371,10 @@ test('inherits the gallery scheme and keeps the layout across reload', async ({
     'data-rv-color-scheme',
     'dark',
   );
-  await page.getByRole('link', { name: 'Open full dashboard' }).click();
-  await expect(page).toHaveURL(/view=workspace/);
+  await expect(
+    page.getByRole('link', { name: 'Open full dashboard' }),
+  ).toHaveCount(0);
+  await page.goto(dashboard);
   await expect(page.locator('html')).toHaveAttribute(
     'data-rv-color-scheme',
     'dark',
@@ -350,4 +388,33 @@ test('inherits the gallery scheme and keeps the layout across reload', async ({
   );
   await expect(widget(page, 'Gross profit')).toBeVisible();
   await expect(button(page, 'Move Gross profit')).toBeVisible();
+});
+
+
+test('shrinks a removed widget and honors reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(dashboard);
+  await page
+    .locator('.sales-board')
+    .evaluate((node) => node.style.setProperty('--rv-ui-motion-exit', '500ms'));
+  const revenue = widget(page, 'Total revenue');
+  await button(page, 'Remove Total revenue').click();
+  await expect(revenue).toHaveCount(0);
+  const exit = page.locator('[data-sales-exit]');
+  await expect(exit).toHaveAttribute('inert');
+  const finalScale = await exit.evaluate((node) => {
+    const effect = node.getAnimations()[0]?.effect as
+      | KeyframeEffect
+      | undefined;
+    return effect?.getKeyframes().at(-1)?.scale;
+  });
+  expect(Number(finalScale)).toBeLessThan(1);
+  await expect(exit).toHaveCount(0);
+  await historyButton(page, 'Undo').click();
+  await expect(revenue).toBeVisible();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await button(page, 'Remove Total revenue').click();
+  await expect(revenue).toHaveCount(0);
+  await expect(exit).toHaveCount(0);
 });

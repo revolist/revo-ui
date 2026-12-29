@@ -1,6 +1,7 @@
 import { h, type RefObject } from 'preact';
 import { useState, useRef, useLayoutEffect } from 'preact/hooks';
 import { useHistory } from './dashboard/board';
+import { useWidgetMotion } from './dashboard/motion';
 
 import { Dialog } from '@revolist/ui/preact';
 import {
@@ -45,7 +46,11 @@ type Panel = RefObject<HTMLDivElement>;
 function useLayoutBinding(
   { widgets, change }: ReturnType<typeof useHistory>,
   { grid, palette, trash }: { grid: Panel; palette: Panel; trash: Panel },
-  { library, floating }: { library: boolean; floating: boolean },
+  {
+    library,
+    floating,
+    play,
+  }: { library: boolean; floating: boolean; play: () => void },
 ) {
   const focus = useRef<string>();
   useLayoutEffect(() => {
@@ -64,7 +69,7 @@ function useLayoutBinding(
       removeTarget: trash.current ?? undefined,
       rowHeight: 62,
       gap: 16,
-      stackBelow: 720,
+      breakpoints: [{ id: 'phone', maxWidth: 720, mode: 'stack', gap: 12 }],
       onChange(next, id, action) {
         if (action === 'remove') {
           const removed = widgets.find((w) => w.id === id)!;
@@ -88,6 +93,7 @@ function useLayoutBinding(
       restoreFocus(host, focus.current);
       focus.current = undefined;
     }
+    play();
     return release;
   }, [widgets, floating, library]);
   return focus;
@@ -95,8 +101,8 @@ function useLayoutBinding(
 export function useBoard(
   history: ReturnType<typeof useHistory>,
   library: boolean,
+  { grid, play }: ReturnType<typeof useWidgetMotion>,
 ) {
-  const grid = useRef<HTMLDivElement>(null);
   const palette = useRef<HTMLDivElement>(null);
   const trash = useRef<HTMLDivElement>(null);
   const [floating, setFloating] = useState(false);
@@ -104,7 +110,7 @@ export function useBoard(
   const focus = useLayoutBinding(
     history,
     { grid, palette, trash },
-    { library, floating },
+    { library, floating, play },
   );
   function add(kind: Kind) {
     const entry = instance(kind);
@@ -202,16 +208,19 @@ function useWideEditor() {
 
 function useWorkspace() {
   const [dialog, setDialog] = useState<Kind | 'add'>();
-  const history = useHistory();
+  const motion = useWidgetMotion();
+  const history = useHistory(motion.capture);
   const { frame, wide } = useWideEditor();
   const library = wide && dialog === 'add';
-  const board = useBoard(history, library);
+  const board = useBoard(history, library, motion);
   const close = () => setDialog(undefined);
   const toolbar = {
     library,
     togglePicker: () => setDialog(library ? undefined : 'add'),
     undo: history.undo,
     redo: history.redo,
+    undoCount: history.undoCount,
+    redoCount: history.redoCount,
   };
   return {
     frame,
@@ -242,7 +251,7 @@ export function SalesDashboard({
       <div class="sales-frame" ref={frame}>
         <div class="sales-toolbar" role="group" aria-label="Dashboard controls">
           <EditorBar board={board} />
-          <Toolbar standalone={standalone} {...toolbar} />
+          <Toolbar {...toolbar} />
         </div>
         <span class="sales-live" role="status">
           {message}

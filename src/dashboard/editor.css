@@ -78,8 +78,7 @@
   min-width: 26px;
   min-height: 28px;
 }
-.sales-hint > div,
-.sales-hint button,
+.sales-layout-actions,
 .sales-trash,
 .sales-library header,
 .sales-library label,
@@ -87,44 +86,17 @@
   display: flex;
   align-items: center;
 }
-.sales-hint > div {
-  gap: 16px;
+.sales-layout-actions {
+  gap: 4px;
   flex-wrap: wrap;
 }
-.sales-hint button {
-  gap: 6px;
-  color: var(--sub);
-  min-height: 34px;
-  border-radius: 6px;
-}
-.sales-hint button svg,
+.sales-layout-actions svg,
 .sales-trash svg,
 .sales-library label svg,
 .sales-options button > svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-}
-.sales-hint button i {
-  width: 26px;
-  height: 16px;
-  border-radius: 10px;
-  background: var(--sub);
-  padding: 3px;
-}
-.sales-hint button i:before {
-  content: '';
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 100%;
-  background: var(--paper);
-}
-.sales-hint button[aria-pressed='true'] i {
-  background: var(--ink);
-}
-.sales-hint button[aria-pressed='true'] i:before {
-  margin-inline-start: auto;
 }
 .sales-trash {
   visibility: hidden;
@@ -319,12 +291,6 @@
   background: currentColor;
   border-radius: 2px;
 }
-@container (max-width:780px) {
-  .sales-hint > div {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-}
 .sales-grid[data-rv-stacked]
   .sales-edge:not([data-rv-resize='n'], [data-rv-resize='s']) {
   display: none;
@@ -393,41 +359,13 @@
     min-width: 32px;
     min-height: 32px;
   }
-  .sales-hint {
-    width: 100%;
-  }
-  .sales-hint > div {
-    justify-content: space-between;
-    width: 100%;
-    gap: 4px;
-  }
-  .sales-hint button {
-    flex-direction: column;
-    justify-content: center;
-    font-size: 12px;
-    min-width: 44px;
-    min-height: 44px;
-    gap: 5px;
-  }
-  .sales-reset-suffix {
-    display: none;
-  }
 }
 
-.sales-widget-tools button[aria-pressed='true'],
-.sales-hint button[aria-pressed='true'] {
-  color: var(--ink);
-  opacity: 1;
-}
 .sales-board .sales-widget-tools button[aria-pressed='true'] {
   background: var(--ink);
   color: var(--paper);
   opacity: 1;
   border-radius: 5px;
-}
-.sales-hint button[aria-pressed='true']:has(svg) {
-  background: var(--line);
-  box-shadow: 0 0 0 4px var(--line);
 }
 .sales-board
   .sales-widget-tools

@@ -42,8 +42,8 @@
   white-space: nowrap;
 }
 .sales-delta svg {
-  width: 13px;
-  height: 13px;
+  width: 11px;
+  height: 11px;
   stroke-width: 2.5;
 }
 :is(.sales-board, .sales-dialog) .sales-delta.is-loss {

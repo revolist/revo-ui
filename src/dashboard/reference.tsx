@@ -53,6 +53,27 @@ onChange(next, id, action) {
   dispose = bind();
 },`;
 
+const responsive = `// One set of rendered widgets. Each size can place the same IDs differently.
+const desktop = [
+  { id: 'sales', x: 0, y: 0, width: 8, height: 4 },
+  { id: 'orders', x: 8, y: 0, width: 4, height: 4 },
+];
+const tablet = [
+  { id: 'sales', x: 0, y: 0, width: 3, height: 5 },
+  { id: 'orders', x: 3, y: 0, width: 3, height: 5 },
+];
+const dispose = attachDashboardLayout(host, {
+  widgets: desktop,
+  breakpoints: [
+    { id: 'phone', maxWidth: 560, mode: 'stack', gap: 12 },
+    { id: 'tablet', maxWidth: 960, mode: 'grid', columns: 6, widgets: tablet },
+  ],
+  onChange(next, widgetId, action, breakpoint) {
+    // Update the matching layout, render the children and bind again.
+    saveLayout(breakpoint ?? 'desktop', next, widgetId, action);
+  },
+});`;
+
 export function DashboardExamples() {
   return (
     <section aria-labelledby="api-examples" class="component-api-content">
@@ -85,6 +106,19 @@ export function DashboardExamples() {
         a drag. Use <code>data-rv-resize</code> with n, s, e, w, ne, nw, se or
         sw. East is the inline end, which reverses in RTL.
       </p>
+      <h4>Responsive layouts</h4>
+      <p>
+        Set <code>breakpoints</code> to give smaller containers their own
+        columns, row height, gaps or widget arrangement. The narrowest matching
+        breakpoint wins. Keep widget IDs consistent across sizes. The fourth
+        <code> onChange</code> argument identifies the active breakpoint so the
+        host can save each arrangement independently.
+      </p>
+      <ApiCodeExample
+        title="Responsive dashboard layouts"
+        label="Phone, tablet and desktop · TypeScript"
+        code={responsive}
+      />
       <DashboardIntegrations />
     </section>
   );

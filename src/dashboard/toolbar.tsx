@@ -1,6 +1,6 @@
 import { h } from 'preact';
+import { HistoryControls, SvgButton, Tooltip } from '@revolist/ui/preact';
 import { ButtonControl as Button } from '@revolist/ui/native-control';
-import { componentHref } from '../routing';
 import { Icon, type IconName } from './icons';
 import { definitions, kinds, type Kind } from './data';
 export function Action({
@@ -8,33 +8,28 @@ export function Action({
   label,
   run,
   text = false,
-  primary = false,
   pressed,
 }: {
   name: IconName;
   label: string;
   run?: () => void;
   text?: boolean;
-  primary?: boolean;
   pressed?: boolean;
 }) {
   return (
-    <Button
-      unstyled
-      class={
-        'sales-action' +
-        (text ? ' with-label' : '') +
-        (primary ? ' is-primary' : '')
-      }
-      title={label}
-      aria-pressed={pressed}
-      aria-label={label}
-      disabled={!run}
-      onClick={run}
-    >
-      <Icon name={name} />
-      {text && label}
-    </Button>
+    <Tooltip text={label} delay={350} disabled={!run}>
+      <Button
+        unstyled
+        class={'sales-action' + (text ? ' with-label' : '')}
+        aria-pressed={pressed}
+        aria-label={label}
+        disabled={!run}
+        onClick={run}
+      >
+        <Icon name={name} />
+        {text && label}
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -64,41 +59,47 @@ export function Picker({ add }: { add: (kind: Kind) => void }) {
 }
 
 interface ToolbarProps {
-  standalone: boolean;
-  undo?: () => void;
-  redo?: () => void;
+  undo: () => void;
+  redo: () => void;
+  undoCount: number;
+  redoCount: number;
   library: boolean;
   togglePicker: () => void;
 }
 export function Toolbar({
-  standalone,
   undo,
   redo,
+  undoCount,
+  redoCount,
   library,
   togglePicker,
 }: ToolbarProps) {
   return (
     <div class="sales-actions">
-      <Action name="undo" label="Undo" run={undo} />
-      <Action name="redo" label="Redo" run={redo} />
-      {!standalone && (
-        <a
-          class="sales-action"
-          href={componentHref('dashboard') + '?view=workspace'}
-          title="Open full dashboard"
-          aria-label="Open full dashboard"
-        >
-          <Icon name="focus" />
-        </a>
-      )}
-      <Action
-        name="add"
-        label="Add widget"
-        primary
-        text
-        pressed={library}
-        run={togglePicker}
-      />
+      <Tooltip
+        filter="button"
+        delay={350}
+        renderContent={({ target }) => target.getAttribute('aria-label') ?? ''}
+      >
+        <HistoryControls
+          label="Layout history"
+          onUndo={undo}
+          onRedo={redo}
+          canUndo={undoCount > 0}
+          canRedo={redoCount > 0}
+          undoCount={undoCount || undefined}
+          redoCount={redoCount || undefined}
+        />
+      </Tooltip>
+      <Tooltip text="Add widget" delay={350}>
+        <SvgButton
+          label="Add widget"
+          variant="solid"
+          iconContent={<Icon name="add" />}
+          aria-pressed={library}
+          onClick={togglePicker}
+        />
+      </Tooltip>
     </div>
   );
 }

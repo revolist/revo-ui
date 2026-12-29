@@ -11,8 +11,6 @@ const paths = {
   add: 'M12 5v14M5 12h14',
   edit: 'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z',
   done: 'M4 13l5 5L20 6',
-  undo: 'M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2',
-  redo: 'M15 5l6 6-6 6m6-6H10a6 6 0 0 0-6 6v2',
   remove: 'M5 5l14 14M19 5L5 19',
   resize: 'M7 20L20 7M14 20l6-6',
   focus: 'M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6',

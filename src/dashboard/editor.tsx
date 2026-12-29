@@ -1,5 +1,6 @@
-import { h, type RefObject } from 'preact';
+import { h, type ComponentChildren, type RefObject } from 'preact';
 import { useState, useLayoutEffect } from 'preact/hooks';
+import { Button as StyledButton, Switch, Tooltip } from '@revolist/ui/preact';
 import { ButtonControl as Button, Input } from '@revolist/ui/native-control';
 import {
   defaultLayout,
@@ -16,6 +17,21 @@ import { arrangeDashboard, type DashboardWidget } from '@revolist/ui/native';
 import { Report } from './reports';
 import { LayoutFiles } from './layouts';
 
+function HandleTooltip({ children }: { children: ComponentChildren }) {
+  return (
+    <Tooltip
+      text="Drag or use arrow keys"
+      delay={350}
+      trigger={['hover']}
+      onBeforeOpenChange={(open, { event }) =>
+        !open || !(event instanceof MouseEvent && event.buttons)
+      }
+    >
+      {children}
+    </Tooltip>
+  );
+}
+
 function ResizeHandles({ name }: { name: string }) {
   return (
     <>
@@ -28,14 +44,16 @@ function ResizeHandles({ name }: { name: string }) {
           class="sales-edge"
         />
       ))}
-      <Button
-        unstyled
-        data-rv-resize="se"
-        aria-label={'Resize ' + name}
-        title="Drag or use arrow keys"
-      >
-        <Icon name="resize" />
-      </Button>
+      <HandleTooltip>
+        <Button
+          unstyled
+          data-rv-resize="se"
+          aria-label={'Resize ' + name}
+          aria-description="Use arrow keys to resize"
+        >
+          <Icon name="resize" />
+        </Button>
+      </HandleTooltip>
     </>
   );
 }
@@ -52,47 +70,41 @@ export function EditorBar({ board }: { board: ReturnType<typeof useBoard> }) {
   }
   const compact = () => change(arrangeDashboard(widgets), 'Widgets arranged');
   return (
-    <div class="sales-hint">
-      <div>
-        <Button
-          unstyled
-          aria-pressed={!floating}
-          onClick={() => {
-            if (floating) {
-              compact();
-            }
-            setFloating(!floating);
-          }}
-        >
-          <i />
-          Auto-pack
-        </Button>
-        <Button
-          unstyled
+    <div class="sales-layout-actions" role="group" aria-label="Layout settings">
+      <Switch
+        label="Auto-pack"
+        labelPosition="after"
+        checked={!floating}
+        onChange={(checked) => {
+          if (checked) {
+            compact();
+          }
+          setFloating(!checked);
+        }}
+      />
+      <Tooltip text="Keep current widget sizes while moving" delay={350}>
+        <StyledButton
+          variant="ghost"
+          size="compact"
           aria-pressed={fixed}
           onClick={fixSizes}
           disabled={!widgets.length}
-          title="Keep current widget sizes while moving"
         >
           <Icon name={fixed ? 'fixed' : 'size'} />
           Fix sizes
-        </Button>
-        <Button
-          unstyled
-          onClick={compact}
-          title="Arrange widgets into open spaces"
-        >
+        </StyledButton>
+      </Tooltip>
+      <Tooltip text="Arrange widgets into open spaces" delay={350}>
+        <StyledButton variant="ghost" size="compact" onClick={compact}>
           <Icon name="compact" />
           Compact
-        </Button>
-        <LayoutFiles board={board} />
-        <Button unstyled onClick={reset} aria-label="Reset layout">
-          <Icon name="reset" />
-          <span>
-            Reset<span class="sales-reset-suffix"> layout</span>
-          </span>
-        </Button>
-      </div>
+        </StyledButton>
+      </Tooltip>
+      <LayoutFiles board={board} />
+      <StyledButton variant="ghost" size="compact" onClick={reset}>
+        <Icon name="reset" />
+        Reset layout
+      </StyledButton>
     </div>
   );
 }
@@ -251,15 +263,17 @@ function WidgetHeader({
   return (
     <header class="gallery-panel-heading">
       {!widget.locked ? (
-        <Button
-          unstyled
-          data-rv-move=""
-          aria-label={'Move ' + name}
-          title="Drag or use arrow keys"
-        >
-          <Icon name="drag" />
-          {name}
-        </Button>
+        <HandleTooltip>
+          <Button
+            unstyled
+            data-rv-move=""
+            aria-label={'Move ' + name}
+            aria-description="Use arrow keys to move"
+          >
+            <Icon name="drag" />
+            {name}
+          </Button>
+        </HandleTooltip>
       ) : (
         <span>{name}</span>
       )}

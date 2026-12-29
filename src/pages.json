@@ -184,7 +184,7 @@
     {
       "title": "Dashboard",
       "group": "Layout & panels",
-      "description": "Add, move and resize report widgets. Open the full dashboard to arrange charts and tables side by side.",
+      "description": "Add, move and resize report widgets. Arrange charts and tables side by side.",
       "keywords": "dashboard widget drag grid report layout resize attachDashboardLayout"
     },
     {

@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { useState } from 'preact/hooks';
-import { AreaChart, Badge, DonutChart } from '@revolist/ui/preact';
+import { AreaChart, Badge, DonutChart, Tooltip } from '@revolist/ui/preact';
 import { ButtonControl as Button } from '@revolist/ui/native-control';
 import {
   type Kind,
@@ -238,9 +238,15 @@ function Regions({ report }: { report: Sales }) {
                 <strong>{money(actual)}</strong>
                 <span>{Math.round((actual / target) * 100)}%</span>
               </div>
-              <div class="sales-track" title={'Target ' + money(target)}>
-                <i style={{ width: (actual / target) * 80 + '%' }} />
-              </div>
+              <Tooltip text={'Target ' + money(target)} delay={350}>
+                <div
+                  class="sales-track"
+                  tabIndex={0}
+                  aria-label={name + ' target'}
+                >
+                  <i style={{ width: (actual / target) * 80 + '%' }} />
+                </div>
+              </Tooltip>
             </div>
           );
         },

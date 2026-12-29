@@ -15,3 +15,4 @@ export {
   editDashboardWidget,
   type DashboardEdit,
 } from './arrange';
+export type { DashboardBreakpoint } from './breakpoints';

@@ -1,7 +1,7 @@
 import { h } from 'preact';
 import { useState, useRef } from 'preact/hooks';
 import { ButtonControl as Button, Input } from '@revolist/ui/native-control';
-import { Dialog } from '@revolist/ui/preact';
+import { Button as StyledButton, Dialog } from '@revolist/ui/preact';
 import type { DashboardWidget } from '@revolist/ui/native';
 import { parseLayout } from './board';
 import type { useBoard } from '../dashboard-example';
@@ -115,10 +115,14 @@ export function LayoutFiles({ board }: { board: ReturnType<typeof useBoard> }) {
     useLayoutFiles(board);
   return (
     <>
-      <Button unstyled onClick={() => setOpen(true)}>
+      <StyledButton
+        variant="ghost"
+        size="compact"
+        onClick={() => setOpen(true)}
+      >
         <Icon name="edit" />
         Layouts
-      </Button>
+      </StyledButton>
       <Dialog
         open={open}
         onClose={close}
