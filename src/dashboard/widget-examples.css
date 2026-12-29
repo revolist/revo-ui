@@ -1,0 +1,235 @@
+.widget-example {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.widget-gap-example {
+  padding: clamp(10px, 2vw, 18px);
+  border-radius: var(--rv-ui-radius, 8px);
+  border: 1px solid var(--rv-ui-border);
+  background: var(--rv-ui-surface-sunken, var(--rv-ui-surface));
+}
+
+.widget-example .widget-example-toolbar {
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.widget-example-fill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.widget-example-fill > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+.widget-example-fill .rv-dropdown-container {
+  min-inline-size: 126px;
+}
+
+.widget-gap-example:has(.rv-dashboard[data-rv-stacked])
+  .widget-example-toolbar {
+  display: none;
+}
+
+.widget-example-empty {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 4px;
+}
+
+.widget-example-card-info {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-inline-size: 0;
+}
+
+.widget-example-card-info [data-rv-move] {
+  min-block-size: 20px;
+  min-inline-size: 0;
+  padding-block: 0;
+}
+
+.widget-example-size {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: 4px;
+  color: var(--rv-ui-text-muted);
+  font-size: 11px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-example-size .widget-example-dimension {
+  min-block-size: 18px;
+  min-inline-size: 0;
+  padding: 0 4px;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.widget-example-dimension-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget-example-dimension:not([aria-disabled='true'])
+  .widget-example-dimension-label {
+  text-decoration: underline dotted var(--rv-ui-border);
+  text-underline-offset: 2px;
+}
+
+.widget-example-size .widget-example-dimension[aria-disabled='true'] {
+  background: transparent;
+  cursor: default;
+}
+
+@media (pointer: coarse) {
+  .widget-example-size .widget-example-dimension {
+    min-block-size: 24px;
+  }
+}
+
+.widget-example .widget-example-edge {
+  position: absolute;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.widget-example-edge-west {
+  inset-block: 30%;
+  inset-inline-start: 1px;
+  inline-size: 12px;
+  block-size: auto;
+}
+
+.widget-example-edge-north {
+  inset-block-start: 1px;
+  inset-inline: 30%;
+  inline-size: auto;
+  block-size: 12px;
+}
+
+.widget-example-edge::after {
+  content: '';
+  border-radius: 6px;
+  background: var(--rv-ui-text-muted);
+  opacity: 0;
+}
+
+.widget-example-edge-west::after {
+  width: 2px;
+  height: 22px;
+}
+
+.widget-example-edge-north::after {
+  width: 22px;
+  height: 2px;
+}
+
+.widget-example-edge:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+
+.widget-gap-example:has(.rv-dashboard[data-rv-stacked])
+  .widget-example-edge-west {
+  display: none;
+}
+
+.widget-example-resize {
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+
+.widget-example-panel,
+.widget-example-custom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: clamp(10px, 2vw, 16px);
+  block-size: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.widget-example-custom {
+  border: 1px solid var(--rv-ui-border);
+  border-radius: var(--rv-ui-radius, 8px);
+  background: var(--rv-ui-surface-sunken, var(--rv-ui-surface));
+}
+
+.widget-example-header,
+.widget-example-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 8px;
+  width: 100%;
+}
+
+.widget-example-header,
+.widget-example-custom small {
+  font-size: 13px;
+}
+
+.widget-example-custom small {
+  color: var(--rv-ui-text-muted);
+}
+
+.widget-example-chart {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+
+.widget-example-chart .widget-example-donut {
+  inline-size: 88px;
+  flex: none;
+}
+
+.widget-example-donut .rv-distribution-chart__donut-label {
+  font-size: 14px;
+}
+
+.widget-example-value {
+  margin-inline: 8px;
+  font-size: clamp(20px, 3vw, 30px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.widget-example-notes {
+  margin: 0;
+  color: var(--rv-ui-text-muted);
+  font-size: 14px;
+}
+
+ul.widget-example-notes {
+  padding-inline-start: 1.25rem;
+}
+
+.widget-example-notes li + li {
+  margin-block-start: 6px;
+}

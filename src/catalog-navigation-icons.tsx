@@ -34,6 +34,7 @@ const familyPaths: Record<string, string> = {
   'Progress and rating':
     'M4 17h16v3H4Zm0 0v3m5-3v3m3-17 1.4 2.8 3.1.5-2.3 2.2.6 3.1L12 10l-2.8 1.6.6-3.1-2.3-2.2 3.1-.5L12 3Z',
   Accordion: 'M4 4h16v5H4Zm0 8h16v8H4Zm12 3 1.5 1.5L19 15',
+  Dashboard: 'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z',
   Layout: 'M3 4h18v16H3Zm0 5h18m-12 0v11',
   'Charts and range selection': 'M4 4v16h16M8 15v2m4-6v6m4-10v10m4-7v7',
   Legend: 'M4 5h3v3H4Zm0 6h3v3H4Zm0 6h3v3H4Zm7-10h9m-9 6h9m-9 6h9',

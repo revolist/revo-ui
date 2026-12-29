@@ -1,6 +1,7 @@
 import { acceptsEscape } from '../option-list/navigation';
 
 export interface DragSessionOptions {
+  readonly onFinish?: (committed: boolean) => void;
   readonly onMove: (event: PointerEvent) => void;
 }
 
@@ -8,7 +9,7 @@ export interface DragSessionOptions {
 export function startDragSession(
   handle: HTMLElement,
   start: PointerEvent,
-  { onMove }: DragSessionOptions,
+  { onMove, onFinish }: DragSessionOptions,
 ): () => void {
   const document = handle.ownerDocument;
   const view = document.defaultView;
@@ -23,6 +24,7 @@ export function startDragSession(
   function end(event: PointerEvent) {
     if (event.pointerId === pointerId) {
       release();
+      onFinish?.(event.type === 'pointerup');
     }
   }
 
@@ -32,7 +34,12 @@ export function startDragSession(
     }
     event.preventDefault();
     event.stopPropagation();
+    cancel();
+  }
+
+  function cancel() {
     release();
+    onFinish?.(false);
   }
 
   function release() {
@@ -41,7 +48,7 @@ export function startDragSession(
     document.removeEventListener('pointercancel', end);
     handle.removeEventListener('lostpointercapture', end);
     handle.removeEventListener('keydown', cancelFromKeyboard);
-    view?.removeEventListener('blur', release);
+    view?.removeEventListener('blur', cancel);
   }
 
   document.addEventListener('pointermove', move);
@@ -49,6 +56,6 @@ export function startDragSession(
   document.addEventListener('pointercancel', end);
   handle.addEventListener('lostpointercapture', end);
   handle.addEventListener('keydown', cancelFromKeyboard);
-  view?.addEventListener('blur', release);
+  view?.addEventListener('blur', cancel);
   return release;
 }

@@ -165,3 +165,11 @@ export {
   SearchActionBar,
   type SearchActionBarProps,
 } from './search-action-bar';
+export {
+  WidgetGrid,
+  type WidgetGridBindings,
+  type WidgetGridChange,
+  type WidgetGridItem,
+  type WidgetGridOptions,
+  type WidgetGridProps,
+} from './dashboard/view';

@@ -16,7 +16,12 @@ import {
   PublishedVersionProvider,
 } from './published-version';
 import { ApiReference, type ComponentApi } from './component-api';
-import { ExampleCode, examples, slug } from './example-source';
+import {
+  ExampleCode,
+  examples,
+  slug,
+  type ExampleSource,
+} from './example-source';
 import { SvgIcon } from '@revolist/ui/icons/icon';
 import codeIcon from '@fortawesome/fontawesome-free/svgs/solid/code.svg?raw';
 import arrowDownIcon from '@fortawesome/fontawesome-free/svgs/solid/arrow-right.svg?raw';
@@ -53,6 +58,9 @@ const families = pages.components;
 const familyLabel = (title: string) =>
   title === 'Formatting controls' ? 'Typography controls' : title;
 const nativeGalleryControls = [
+  ...examples
+    .filter((example) => example.family === 'Dashboard')
+    .map(({ title }) => ({ name: title, families: ['Dashboard'] })),
   { name: 'CalendarNavigator', families: ['Calendar and dates'] },
   { name: 'AppearanceConfigurator', families: ['Field configurators'] },
   { name: 'FieldGroup', families: ['Field configurators'] },
@@ -71,6 +79,7 @@ const groups = [
   'Overlays',
   'Feedback',
   'Layout & panels',
+  'Dashboard',
   'Data & charts',
   'Content & files',
   'Collaboration',
@@ -330,10 +339,14 @@ export function Example({
   title,
   children,
   wide = false,
+  usage,
+  fullSource,
 }: {
   title: string;
   children: ComponentChildren;
   wide?: boolean;
+  usage?: string;
+  fullSource?: ExampleSource;
 }) {
   const labels = useContext(exampleLabels);
   const example = examples.find((item) => item.title === title);
@@ -366,7 +379,7 @@ export function Example({
         </h3>
       </div>
       <div class="catalog-specimen">{children}</div>
-      <ExampleCode title={title} />
+      <ExampleCode title={title} usage={usage} fullSource={fullSource} />
     </div>
   );
 }

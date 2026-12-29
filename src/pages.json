@@ -182,6 +182,13 @@
       "keywords": "accordion collapsible section disclosure expand collapse configurator trace run steps"
     },
     {
+      "title": "Dashboard",
+      "group": "Dashboard",
+      "sidebarLabel": "Widget grid",
+      "description": "Build an editable grid with your own widgets and optional toolbar controls.",
+      "keywords": "dashboard widget drag grid report layout resize attachDashboardLayout"
+    },
+    {
       "title": "Layout",
       "group": "Layout & panels",
       "description": "Panes and an interactive resize divider.",

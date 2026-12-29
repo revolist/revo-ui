@@ -4,11 +4,54 @@ import { supplementalDescription } from './api-descriptions.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+function dashboardReference(exports, checker, graph) {
+  function get(name) {
+    const symbol = exports.find((item) => item.name === name);
+    if (!symbol) {
+      throw new Error(`Missing Dashboard export: ${name}`);
+    }
+    return checker.getAliasedSymbol(symbol);
+  }
+  const fields = (name) =>
+    checker
+      .getPropertiesOfType(checker.getDeclaredTypeOfSymbol(get(name)))
+      .map(graph.member);
+  const options = fields('DashboardLayoutOptions');
+  const widgetFields = fields('DashboardWidget');
+  const methods = [
+    'attachDashboardLayout',
+    'createWidgetGrid',
+    'addDashboardWidget',
+    'arrangeDashboard',
+    'compactDashboard',
+    'editDashboardWidget',
+    'isDashboardLayout',
+  ].map((name) => graph.member(get(name)));
+  return {
+    name: 'Dashboard',
+    families: ['Dashboard'],
+    props: options.filter((option) => option.name !== 'onChange'),
+    events: options.filter((option) => option.name === 'onChange'),
+    methods,
+    widgetFields,
+    types: graph.collect([...options, ...widgetFields, ...methods]),
+  };
+}
+
 /** Build documentation from the same component contracts consumed by framework adapters. */
-export function componentApi(library, gallery, watchSource = () => {}) {
+export function componentApi(
+  library,
+  gallery,
+  watchSource = () => {},
+  { dashboard = false } = {},
+) {
   const catalog = resolve(library, 'package/component-catalog.ts');
   const select = resolve(library, 'package/select.tsx');
-  const program = ts.createProgram([catalog, select], {
+  const dashboardPath = resolve(library, 'package/dashboard/index.ts');
+  const roots = dashboard
+    ? [catalog, select, dashboardPath]
+    : [catalog, select];
+  const program = ts.createProgram(roots, {
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -89,7 +132,7 @@ export function componentApi(library, gallery, watchSource = () => {}) {
       )
       .find((symbol) => symbol.name === 'Select')?.valueDeclaration,
   });
-  return entries.map(({ name, node }) => {
+  const components = entries.map(({ name, node }) => {
     const signature = checker.getTypeAtLocation(node).getCallSignatures()[0];
     if (!signature) throw new Error(`Missing component signature: ${name}`);
     const props = signature.parameters[0]
@@ -175,6 +218,15 @@ export function componentApi(library, gallery, watchSource = () => {}) {
       types: graph.collect([...members, ...methods.values()]),
     };
   });
+  if (dashboard) {
+    const module = checker.getSymbolAtLocation(
+      program.getSourceFile(dashboardPath),
+    );
+    components.push(
+      dashboardReference(checker.getExportsOfModule(module), checker, graph),
+    );
+  }
+  return components;
 }
 
 /** Share inherited DOM declarations rather than repeating them for every control. */
@@ -198,6 +250,9 @@ export function apiModule(api) {
     props: component.props.map(intern),
     events: component.events.map(intern),
     methods: component.methods.map(intern),
+    ...(component.widgetFields && {
+      widgetFields: component.widgetFields.map(intern),
+    }),
   }));
-  return `const types = ${JSON.stringify(Object.fromEntries(types))}; const members = ${JSON.stringify(members)}; export default ${JSON.stringify(components)}.map(component => ({...component, types: component.types.map(id => types[id]), props: component.props.map(id => members[id]), events: component.events.map(id => members[id]), methods: component.methods.map(id => members[id])}));`;
+  return `const types = ${JSON.stringify(Object.fromEntries(types))}; const members = ${JSON.stringify(members)}; export default ${JSON.stringify(components)}.map(component => ({...component, types: component.types.map(id => types[id]), props: component.props.map(id => members[id]), events: component.events.map(id => members[id]), methods: component.methods.map(id => members[id]), ...(component.widgetFields && { widgetFields: component.widgetFields.map(id => members[id]) })}));`;
 }

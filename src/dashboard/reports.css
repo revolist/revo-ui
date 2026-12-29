@@ -1,0 +1,394 @@
+.sales-board article:has(.sales-metric) header {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sub);
+}
+.sales-metric {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+}
+.sales-metric strong {
+  font-size: clamp(24px, 11cqi, 32px);
+  font-weight: 580;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+.sales-metric > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.sales-metric > .rv-distribution-chart {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 1px;
+  width: 34%;
+  max-width: 190px;
+}
+.sales-metric .rv-distribution-chart__region {
+  width: 100%;
+}
+.sales-board .sales-delta,
+.sales-dialog .sales-delta {
+  --rv-ui-text-muted: color-mix(in srgb, var(--gain) 72%, var(--ink));
+  gap: 2px;
+  padding-inline: 5px;
+  white-space: nowrap;
+}
+.sales-delta svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.5;
+}
+:is(.sales-board, .sales-dialog) .sales-delta.is-loss {
+  --rv-ui-text-muted: color-mix(in srgb, var(--loss) 72%, var(--ink));
+}
+@container (max-width:213px) {
+  .sales-metric > .rv-distribution-chart {
+    width: 30%;
+    bottom: -6px;
+    max-width: calc(100% - 118px);
+  }
+  .sales-board article header {
+    font-size: 13px;
+  }
+}
+.sales-expanded .sales-metric {
+  justify-content: start;
+  gap: 16px;
+}
+.sales-expanded .sales-metric > .rv-distribution-chart {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  bottom: auto;
+}
+.sales-expanded .sales-metric .rv-distribution-chart__region {
+  height: min(25vh, 220px) !important;
+}
+.sales-plot {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.sales-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sub);
+  height: 32px;
+}
+.sales-key i,
+.sales-share i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--rv-ui-accent);
+}
+.sales-key i + i {
+  background: repeating-linear-gradient(
+    130deg,
+    var(--shade-4) 0 2px,
+    var(--muted) 2px 3px
+  );
+  margin-inline-start: 10px;
+}
+.sales-key strong {
+  margin-inline-start: auto;
+  font-weight: 510;
+  color: var(--ink);
+}
+.sales-chart-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.sales-bars {
+  flex: 1;
+  display: flex;
+  position: relative;
+  margin: 16px 0 29px 48px;
+  direction: ltr;
+}
+.sales-tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px dashed var(--line);
+}
+.sales-tick span {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--sub);
+}
+:is(.sales-board, .sales-dialog) button.sales-bar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 2px;
+  position: relative;
+  color: var(--sub);
+  font-size: 12px;
+}
+.sales-bar:hover,
+.sales-bar:focus-visible {
+  background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
+}
+.sales-bar i {
+  width: 31%;
+  max-width: 34px;
+  background: var(--rv-ui-accent);
+  border-radius: 4px 4px 0 0;
+}
+.sales-bar i + i {
+  background: repeating-linear-gradient(
+    130deg,
+    var(--shade-4) 0 2px,
+    var(--muted) 2px 3px
+  );
+}
+.sales-bar span {
+  position: absolute;
+  top: calc(100% + 10px);
+}
+.sales-channels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(154px, 1fr);
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+.sales-channels .rv-distribution-chart__donut-plot circle {
+  stroke-width: 14;
+}
+.sales-share {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  margin: 15px 0;
+}
+.sales-share b {
+  font-weight: 540;
+}
+.sales-scroll {
+  flex: 1;
+  overflow: auto;
+  margin-top: 8px;
+  scrollbar-width: thin;
+}
+.sales-scroll table {
+  border-collapse: collapse;
+  width: 100%;
+  height: 100%;
+  font-size: 14px;
+  white-space: nowrap;
+  text-align: end;
+}
+.sales-scroll :is(td, th) {
+  padding: 4px 8px;
+  text-align: end;
+}
+.sales-scroll th {
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 500;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+}
+.sales-scroll th button {
+  font: inherit;
+}
+.sales-scroll td {
+  border-top: 1px solid var(--line);
+}
+.sales-scroll tr:hover td {
+  background: var(--back);
+}
+.sales-scroll :is(td, th):first-child {
+  text-align: start;
+  font-weight: 510;
+  padding-inline-start: 0;
+}
+.sales-scroll :is(td, th):last-child {
+  padding-inline-end: 0;
+}
+.sales-scroll .sales-delta {
+  font-size: 13px;
+}
+.sales-regions {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+  padding-top: 10px;
+}
+.sales-regions > div > div:first-child {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  align-items: center;
+}
+.sales-regions strong {
+  margin-inline-start: auto;
+  font-weight: 510;
+}
+.sales-regions span {
+  min-width: 38px;
+  text-align: end;
+  color: var(--sub);
+}
+.sales-track {
+  margin-top: 8px;
+  height: 8px;
+  background: var(--muted);
+  border-radius: 4px;
+  position: relative;
+}
+.sales-track i {
+  display: block;
+  background: var(--rv-ui-accent);
+  height: 100%;
+  border-radius: 4px;
+}
+.sales-track:after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 80%;
+  background: var(--ink);
+  width: 2px;
+  box-shadow: 0 0 0 1.5px var(--paper);
+  top: -3px;
+  bottom: -3px;
+  border-radius: 1px;
+}
+@container (max-width:365px) {
+  .sales-regions > div > div:first-child {
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+@container (max-width:330px) {
+  .sales-channels {
+    grid-template-columns: 1fr;
+    gap: 0;
+    align-content: center;
+  }
+  .sales-channels .rv-distribution-chart__region {
+    max-width: 144px;
+  }
+  .sales-channels > div:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+  }
+  .sales-share {
+    font-size: 12px;
+    margin: 4px 0;
+    gap: 4px;
+  }
+}
+@container (max-width:440px) {
+  .sales-bars {
+    margin-left: 39px;
+  }
+  .sales-bars:has(:nth-child(14)) {
+    min-width: calc(12 * 24px);
+  }
+  .sales-bars:has(:nth-child(14)) .sales-bar:nth-child(odd) span {
+    display: none;
+  }
+  .sales-key {
+    height: 48px;
+    position: relative;
+    padding-bottom: 16px;
+  }
+  .sales-key strong {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+  }
+}
+@container (max-width:415px) {
+  .sales-scroll table,
+  .sales-scroll th {
+    font-size: 12px;
+  }
+  .sales-scroll :is(th, td) {
+    padding: 4px 3px;
+  }
+  .sales-scroll :is(th, td):first-child {
+    white-space: normal;
+  }
+  .sales-scroll .sales-delta {
+    font-size: 12px;
+  }
+}
+@container (max-width:275px) {
+  .sales-channels > div:last-child {
+    display: block;
+  }
+  .sales-share {
+    margin: 2px 0;
+  }
+  .sales-channels .rv-distribution-chart__region {
+    max-width: 116px;
+  }
+  .sales-regions > div > div:first-child {
+    font-size: 12px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+}
+.sales-scroll th button {
+  min-height: 32px;
+  min-width: 36px;
+}
+.sales-board .sales-metric > .rv-distribution-chart {
+  bottom: 8px;
+}
+@container (max-width:168px) {
+  .sales-metric strong {
+    font-size: 20px;
+  }
+  .sales-metric > .rv-distribution-chart {
+    display: none;
+  }
+}
+@container (max-width:310px) {
+  .sales-scroll :is(th, td) {
+    padding: 2px 1px;
+  }
+  .sales-scroll :is(th, td):first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    background: var(--paper);
+    z-index: 1;
+    max-width: 88px;
+    line-height: 1.15;
+  }
+  .sales-scroll th button {
+    min-height: 26px;
+  }
+  .sales-scroll th:first-child {
+    z-index: 2;
+  }
+}

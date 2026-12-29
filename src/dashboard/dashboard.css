@@ -1,0 +1,265 @@
+.sales-board,
+.sales-dialog {
+  --ink: var(--rv-ui-text);
+  --sub: var(--rv-ui-text-muted);
+  --paper: var(--rv-ui-surface);
+  --line: var(--rv-ui-border);
+  --back: color-mix(in srgb, var(--rv-ui-surface) 60%, var(--rv-ui-canvas));
+  --muted: var(--rv-ui-surface-hover);
+  --gain: var(--rv-ui-success);
+  --loss: var(--rv-ui-danger);
+  --shade-2: color-mix(in srgb, var(--ink) 70%, var(--paper));
+  --shade-3: color-mix(in srgb, var(--ink) 45%, var(--paper));
+  --shade-4: color-mix(in srgb, var(--ink) 22%, var(--paper));
+  font:
+    14px/1.45 'Geist',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+[data-rv-color-scheme='dark'] :is(.sales-board, .sales-dialog) {
+  color-scheme: dark;
+}
+.sales-board {
+  width: 100%;
+  container: sales-board / inline-size;
+  background: var(--back);
+  border-radius: 14px;
+}
+.sales-board.is-workspace {
+  min-height: 100dvh;
+  border-radius: 0;
+}
+.sales-frame {
+  max-width: 1536px;
+  margin: auto;
+  padding: 16px;
+}
+.is-workspace .sales-frame {
+  padding: clamp(16px, 2vw, 32px) clamp(16px, 2.35vw, 36px);
+}
+:is(.sales-board, .sales-dialog)
+  button:where(:not(.rv-icon-action, .rv-style-action, .rv-switch)) {
+  color: inherit;
+  font: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+:is(.sales-board, .sales-dialog) button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+:is(.sales-action, .sales-picker button, [data-rv-move], [data-rv-resize]) svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+.sales-toolbar,
+.sales-actions,
+.sales-action,
+.sales-board article header,
+.sales-board [data-rv-move],
+.sales-picker button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sales-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 16px;
+}
+.sales-actions {
+  --rv-icon-button-size: 36px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.sales-board .sales-action {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 36px;
+  min-width: 36px;
+  font-size: 14px;
+  font-weight: 500;
+  justify-content: center;
+  color: inherit;
+}
+.sales-board .sales-action.with-label {
+  padding: 0 14px;
+}
+.sales-board .sales-action:hover:not(:disabled),
+.sales-picker button:hover {
+  background: var(--back);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.sales-board .sales-action:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.sales-board .rv-tooltip-anchor,
+.sales-dialog .rv-tooltip-anchor {
+  display: contents;
+}
+.sales-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.sales-board article {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 14px 20px 16px;
+  container-type: inline-size;
+}
+.sales-board article header {
+  padding-block-end: 6px;
+  margin-block-end: 6px;
+  justify-content: space-between;
+  min-height: 24px;
+  font-size: 16px;
+  font-weight: 570;
+  letter-spacing: -0.015em;
+}
+.sales-board article .sales-action {
+  min-height: 28px;
+  min-width: 28px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  opacity: 0.7;
+  margin: -2px -6px -2px 0;
+}
+.sales-board article .sales-action svg {
+  width: 16px;
+  height: 16px;
+}
+.sales-board [data-rv-move] {
+  font: inherit;
+  text-align: start;
+  flex: 1;
+  align-self: stretch;
+  line-height: 1.1;
+}
+.sales-board [data-rv-move] svg {
+  opacity: 0.55;
+}
+.sales-board [data-rv-resize] {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: end;
+  padding: 0 6px 6px 0;
+  border-radius: 8px;
+  opacity: 0.8;
+}
+.sales-board [data-rv-resize]:dir(rtl) {
+  transform: scaleX(-1);
+}
+.sales-dialog.rv-ui-dialog {
+  width: min(720px, 94vw);
+  background: var(--paper);
+}
+.sales-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 10px;
+  padding: 4px;
+}
+.sales-picker button {
+  padding: 14px;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 600;
+}
+.sales-picker button svg:first-child {
+  color: var(--ink);
+  width: 22px;
+  height: 22px;
+  margin-inline-end: 6px;
+}
+.sales-picker button svg:last-child {
+  margin-inline-start: auto;
+}
+.sales-picker small {
+  display: block;
+  color: var(--sub);
+  font-weight: 400;
+  margin-top: 3px;
+}
+.sales-expanded {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: min(52vh, 400px);
+  padding: 10px;
+}
+@container (max-width:940px) {
+  .sales-board article {
+    padding-inline: 14px;
+  }
+  .sales-toolbar {
+    margin-bottom: 16px;
+  }
+}
+@container (max-width:540px) {
+  .sales-actions {
+    --rv-icon-button-size: 40px;
+  }
+  .sales-board .sales-action.with-label {
+    padding-inline: 10px;
+  }
+  .sales-frame {
+    padding: 12px;
+  }
+}
+/* Give the embedded report the width normally reserved for the contents rail. */
+.component-document-layout:has(#example-widget-grid) {
+  display: flex;
+  flex-direction: column;
+}
+.component-document-layout:has(#example-widget-grid) > .page-contents {
+  position: static;
+  order: -1;
+  max-height: none;
+}
+.component-document-layout:has(#example-widget-grid) > .page-contents nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+#example-widget-grid .catalog-specimen {
+  padding: 16px 0 0;
+}
+#example-widget-grid .sales-board {
+  border-radius: 0;
+}
+.sales-board {
+  position: relative;
+}
+@container (max-width:340px) {
+  .sales-board .sales-action.with-label {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .sales-board article {
+    padding-inline: 10px;
+  }
+}

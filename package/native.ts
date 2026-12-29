@@ -100,3 +100,4 @@ export { mountTabs } from './tabs-native';
 export { mountAreaChart } from './area-chart-native';
 
 export * from './switch/native';
+export * from './dashboard';

@@ -522,3 +522,5 @@ export const MetricTile: typeof ui.MetricTile =
   /* @__PURE__ */ registerComponentStyles(ui.MetricTile, layoutStyles);
 export const MetricPanel: typeof ui.MetricPanel =
   /* @__PURE__ */ registerComponentStyles(ui.MetricPanel, layoutStyles);
+export const WidgetGrid: typeof ui.WidgetGrid =
+  /* @__PURE__ */ registerComponentStyles(ui.WidgetGrid, layoutStyles);

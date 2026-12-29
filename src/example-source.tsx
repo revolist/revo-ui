@@ -98,17 +98,30 @@ export function Highlight({ code }: { code: string }) {
   );
 }
 
-export function ExampleCode({ title }: { title: string }) {
+export type ExampleSource = {
+  file: string;
+  source: string;
+};
+
+export function ExampleCode({
+  title,
+  usage,
+  fullSource,
+}: {
+  title: string;
+  usage?: string;
+  fullSource?: ExampleSource;
+}) {
   const example = examples.find((item) => item.title === title);
   const [expanded, setExpanded] = useState(false);
   const [full, setFull] = useState(false);
-  const [copied, setCopied] = useState(false);
   if (!example) return null;
-  const code = full ? example.source : example.code;
+  const source = fullSource ?? example;
+  const code = full ? source.source : (usage ?? example.code);
   return (
     <div class={`example-code${expanded ? ' is-expanded' : ''}`}>
       <div class="example-code-toolbar">
-        <span>{full ? example.file : 'Usage · TSX'}</span>
+        <span>{full ? source.file : 'Usage · TSX'}</span>
         <div>
           {expanded && (
             <Button
@@ -119,22 +132,7 @@ export function ExampleCode({ title }: { title: string }) {
               {full ? 'Usage only' : 'Full source'}
             </Button>
           )}
-          {expanded && (
-            <Button
-              size="compact"
-              variant="ghost"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(code);
-                  setCopied(true);
-                } catch {
-                  setCopied(false);
-                }
-              }}
-            >
-              {copied ? 'Copied' : 'Copy code'}
-            </Button>
-          )}
+          {expanded && <CopyCodeButton key={String(full)} code={code} />}
         </div>
       </div>
       <div
@@ -156,5 +154,25 @@ export function ExampleCode({ title }: { title: string }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+export function CopyCodeButton({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      size="compact"
+      variant="ghost"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          setCopied(true);
+        } catch {
+          setCopied(false);
+        }
+      }}
+    >
+      {copied ? 'Copied' : 'Copy code'}
+    </Button>
   );
 }

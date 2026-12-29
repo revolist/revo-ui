@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import {
   checkBudgets,
+  entries,
   measureEntry,
   measureConsumer,
   limits,
@@ -167,4 +168,13 @@ test('standalone Spinner and FilterBadge imports retain their required CSS rules
     for (const selector of selectors)
       assert(code.includes(selector), `${name} requires ${selector}`);
   }
+});
+
+test('native imports excluding the widget grid retain their original budget', async () => {
+  const grid = new Set(entries['native-grid'][1]);
+  const names = Object.keys(await import('../dist/native.js')).filter(
+    (name) => !grid.has(name),
+  );
+  const result = await measureEntry('native.js', names);
+  checkBudgets({ catalog: result }, { catalog: 96 * 1024 });
 });

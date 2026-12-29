@@ -14,8 +14,9 @@
 [![Tree-shakeable ESM](https://img.shields.io/badge/tree%20shaking-supported-16a34a?style=flat)](docs/bundle-size.md)
 [![Component + styles: 15.4 KiB gzip](https://img.shields.io/badge/Component%20%2B%20styles-15.4%20KiB%20gzip-16a34a?style=flat)](docs/bundle-size.md)
 
-Revo UI (`@revolist/ui`) provides date and time pickers, dropdowns, charts, editable
-timelines, AI chat, a PDF viewer and form controls for data-rich applications.
+Revo UI (`@revolist/ui`) provides a [widget grid](#build-a-reporting-dashboard), charts,
+editable timelines, date and time pickers, dropdowns, AI chat, a PDF viewer and
+form controls for data-rich applications.
 Use React, Vue, Angular, Svelte, Preact or vanilla TypeScript. Customize the
 components with theme tokens, presets and CSS parts.
 
@@ -46,6 +47,27 @@ mount.render(uiComponents.Button, {
 });
 // Call mount.destroy() when removing the view.
 ```
+
+## Build a reporting dashboard
+
+With `WidgetGrid`, teams can arrange the same reports around different workflows.
+Finance can give a budget variance chart more space while operations keeps an
+orders table next to regional targets. Users can move and resize widgets by
+dragging or using the arrow keys, lock key reports in place and fill gaps automatically.
+
+[![Moving Orders beside Total revenue and narrowing the budget chart as the channel chart automatically expands](docs/assets/widget-grid.gif)](https://ui.rv-grid.com/components/dashboard/)
+
+[Try the grid](https://ui.rv-grid.com/components/dashboard/) · [View a static preview](docs/assets/widget-grid-preview.png) · [Explore the layout API](https://ui.rv-grid.com/api/dashboard/)
+
+Each widget is your own component. Start with an ordered list and let the grid
+place the cards, or specify positions and sizes. Configure a separate layout for
+smaller screens or stack cards in reading order. Your application decides which
+reports each user can access and where to save their layout.
+
+Use [`WidgetGrid` in Preact](src/dashboard/widget-grid-usage.tsx) or use
+[`createWidgetGrid` with framework slots](examples/widget-grid/) in React, Vue,
+Angular or Svelte. Both APIs support optional positions and dimensions.
+Use `attachDashboardLayout` for existing, fully positioned DOM elements.
 
 ## Coding agents
 
@@ -126,6 +148,7 @@ Use [DateInput](docs/api/DateInput.md) for segmented date entry with arrow keys.
 - [Dialogs and tooltips](https://ui.rv-grid.com/components/dialogs-and-floating-surfaces/) — Dialogs, confirmations, popovers, and tooltips.
 - [Menus and toolbars](https://ui.rv-grid.com/components/menus-and-toolbars/) — Dropdown menus, nested commands, and toolbar actions.
 - [Status and feedback](https://ui.rv-grid.com/components/status-and-feedback/) — Badges, alerts, loading indicators, and empty states.
+- [Widget grid](#build-a-reporting-dashboard) — Responsive dashboards with draggable, resizable widgets and automatic placement.
 - [Layout](https://ui.rv-grid.com/components/layout/) — Panels, resizable split views, and expandable sections.
 - [Pagination](https://ui.rv-grid.com/components/pagination/) — Page navigation for tables and lists.
 - [Progress and rating](https://ui.rv-grid.com/components/progress-and-rating/) — Progress bars, circular indicators, and star ratings.

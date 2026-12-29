@@ -1,3 +1,4 @@
+import { DashboardExamples } from './dashboard/reference';
 import { ApiContents } from './api-contents';
 import { usePublishedVersion } from './published-version';
 import { h } from 'preact';
@@ -58,9 +59,11 @@ export function ApiPage() {
           ? 'index, follow, max-image-preview:large'
           : 'noindex, follow',
       );
-    const description = selected
-      ? `Explore ${selected.name} props, events, callbacks and methods, with expandable TypeScript interfaces and configuration fields.`
-      : 'Browse every Revo UI component API, inspect TypeScript interfaces and discover props, callbacks and public methods.';
+    const description = selected?.widgetFields
+      ? 'Explore Dashboard layout options, widget fields, callbacks and functions with examples for native and framework use.'
+      : selected
+        ? `Explore ${selected.name} props, events, callbacks and methods, with expandable TypeScript interfaces and configuration fields.`
+        : 'Browse every Revo UI component API, inspect TypeScript interfaces and discover props, callbacks and public methods.';
     const canonical = `https://ui.rv-grid.com${apiHref(selected?.name)}`;
     for (const selector of [
       'meta[name="description"]',
@@ -131,9 +134,11 @@ export function ApiPage() {
           </span>
           <h1>{title}</h1>
           <p>
-            {selected
-              ? 'Props, callbacks and methods. Select an underlined type to explore its fields, allowed values and callback arguments.'
-              : 'The complete component contract, in one place. Choose a component to explore its props, callbacks, methods and configuration types.'}
+            {selected?.widgetFields
+              ? 'Configure a controlled widget layout for your own charts and tables. Mount one direct child for each widget ID and keep report data and saved positions in your application.'
+              : selected
+                ? 'Props, callbacks and methods. Select an underlined type to explore its fields, allowed values and callback arguments.'
+                : 'The complete component contract, in one place. Choose a component to explore its props, callbacks, methods and configuration types.'}
           </p>
           {selected && (
             <div class="api-family-links">
@@ -163,6 +168,7 @@ export function ApiPage() {
               component={selected}
               expanded
             />
+            {selected.widgetFields && <DashboardExamples />}
           </div>
         ) : !id ? (
           <div class="api-directory">
@@ -171,7 +177,8 @@ export function ApiPage() {
                 <strong>{item.name}</strong>
                 <span>{item.families[0]}</span>
                 <small>
-                  {item.props.filter((prop) => !prop.inherited).length} props ·{' '}
+                  {item.props.filter((prop) => !prop.inherited).length}{' '}
+                  {item.widgetFields ? 'options' : 'props'} ·{' '}
                   {item.events.filter((prop) => !prop.inherited).length}{' '}
                   callbacks
                 </small>
