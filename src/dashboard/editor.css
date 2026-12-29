@@ -18,7 +18,7 @@
   outline: 1px solid var(--sub);
 }
 .sales-board article:hover:where(:not([data-locked='true'])) {
-  outline: 1px solid color-mix(in srgb, var(--sub) 55%, var(--line));
+  border-color: color-mix(in srgb, var(--sub) 55%, var(--line));
 }
 .sales-board article[data-rv-dragging] {
   box-shadow: 0 16px 38px #0002;
