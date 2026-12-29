@@ -85,6 +85,7 @@ import { Legend as __themeOriginal_Legend } from '@revolist/ui/legend';
 import { FormattingExamples } from './formatting';
 import { PaginationExamples } from './pagination';
 import { FieldConfiguratorExamples } from './field-configurator';
+import { DashboardExample, SalesDashboard } from './dashboard-example';
 import { ResizeExample } from './resize-example';
 import {
   ChartExamples,
@@ -1941,6 +1942,9 @@ function App() {
           />
         </Example>
       </Section>
+      <Section title="Dashboard" columns={1}>
+        <DashboardExample />
+      </Section>
       <Section title="Layout">
         <MetricPanelExample />
         <NativePresentationExamples />
@@ -1987,5 +1991,8 @@ if (!redirectLegacyRoute()) {
   const appRoot = document.getElementById('app')!;
   // Keep prerendered content intact while a legacy URL navigates to its owner.
   appRoot.replaceChildren();
-  render(<App />, appRoot);
+  const dashboard =
+    location.pathname.endsWith('/components/dashboard/') &&
+    new URLSearchParams(location.search).get('view') === 'workspace';
+  render(dashboard ? <SalesDashboard standalone /> : <App />, appRoot);
 }

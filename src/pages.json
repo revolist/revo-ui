@@ -182,6 +182,12 @@
       "keywords": "accordion collapsible section disclosure expand collapse configurator trace run steps"
     },
     {
+      "title": "Dashboard",
+      "group": "Layout & panels",
+      "description": "Add, move and resize report widgets. Open the full dashboard to arrange charts and tables side by side.",
+      "keywords": "dashboard widget drag grid report layout resize attachDashboardLayout"
+    },
+    {
       "title": "Layout",
       "group": "Layout & panels",
       "description": "Panes and an interactive resize divider.",

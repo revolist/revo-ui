@@ -29,3 +29,4 @@ export type {
   PopupDismissReason,
 } from './interaction';
 export { nextSelection } from './selection';
+export * from '../dashboard';
