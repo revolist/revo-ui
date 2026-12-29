@@ -1,3 +1,6 @@
+/** Dashboard or per-widget axes for filling vacant grid cells. */
+export type DashboardGapFill = 'off' | 'horizontal' | 'vertical' | 'both';
+
 /** Zero-based column and row. Width and height are spans in grid tracks. */
 export interface DashboardWidget {
   /** Unique key matching data-rv-widget. */
@@ -24,14 +27,36 @@ export interface DashboardWidget {
   noMove?: boolean;
   /** Keep grid spans fixed while allowing moves, collision resolution and packing. */
   noResize?: boolean;
+  /** Grow to fit the natural height of the widget’s data-rv-content element. */
+  sizeToContent?: boolean;
+  /** Override the dashboard gap-fill mode for this widget. */
+  gapFill?: DashboardGapFill;
 }
 
 export type DashboardGesture = 'move' | 'resize';
 export type DashboardAction = DashboardGesture | 'add' | 'remove';
 
+export function isGapFill(value: unknown): value is DashboardGapFill {
+  return (
+    value === 'off' ||
+    value === 'horizontal' ||
+    value === 'vertical' ||
+    value === 'both'
+  );
+}
+
 function validFlags(item: DashboardWidget) {
-  return [item.locked, item.noMove, item.noResize].every(
-    (flag) => flag === undefined || typeof flag === 'boolean',
+  const booleanFlags = [
+    item.locked,
+    item.noMove,
+    item.noResize,
+    item.sizeToContent,
+  ];
+  return (
+    booleanFlags.every(
+      (flag) => flag === undefined || typeof flag === 'boolean',
+    ) &&
+    (item.gapFill === undefined || isGapFill(item.gapFill))
   );
 }
 

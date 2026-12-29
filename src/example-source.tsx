@@ -98,12 +98,18 @@ export function Highlight({ code }: { code: string }) {
   );
 }
 
-export function ExampleCode({ title }: { title: string }) {
+export function ExampleCode({
+  title,
+  usage,
+}: {
+  title: string;
+  usage?: string;
+}) {
   const example = examples.find((item) => item.title === title);
   const [expanded, setExpanded] = useState(false);
   const [full, setFull] = useState(false);
   if (!example) return null;
-  const code = full ? example.source : example.code;
+  const code = full ? example.source : (usage ?? example.code);
   return (
     <div class={`example-code${expanded ? ' is-expanded' : ''}`}>
       <div class="example-code-toolbar">

@@ -172,12 +172,6 @@
 .sales-board [data-rv-resize]:dir(rtl) {
   transform: scaleX(-1);
 }
-.sales-empty {
-  padding: 40px 0;
-  display: grid;
-  gap: 20px;
-  justify-content: center;
-}
 .sales-dialog.rv-ui-dialog {
   width: min(720px, 94vw);
   background: var(--paper);
@@ -237,24 +231,24 @@
   }
 }
 /* Give the embedded report the width normally reserved for the contents rail. */
-.component-document-layout:has(#example-report-widgets) {
+.component-document-layout:has(#example-widget-grid) {
   display: flex;
   flex-direction: column;
 }
-.component-document-layout:has(#example-report-widgets) > .page-contents {
+.component-document-layout:has(#example-widget-grid) > .page-contents {
   position: static;
   order: -1;
   max-height: none;
 }
-.component-document-layout:has(#example-report-widgets) > .page-contents nav {
+.component-document-layout:has(#example-widget-grid) > .page-contents nav {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
 }
-#example-report-widgets .catalog-specimen {
+#example-widget-grid .catalog-specimen {
   padding: 16px 0 0;
 }
-#example-report-widgets .sales-board {
+#example-widget-grid .sales-board {
   border-radius: 0;
 }
 .sales-board {

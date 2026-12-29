@@ -1,0 +1,174 @@
+import { h, render, type ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import { act } from 'preact/test-utils';
+import { expect, it, vi } from 'vitest';
+import { WidgetGrid, type WidgetGridItem } from './view';
+
+const sampleWidgets = [
+  { title: 'Income', x: 0, y: 0, width: 4, height: 2 },
+  { title: 'Orders', x: 4, y: 0, width: 4, height: 2 },
+] satisfies (WidgetGridItem & { title: string })[];
+
+function Card({ children }: { children: ComponentChildren }) {
+  const [count, setCount] = useState(0);
+  return (
+    <>
+      {children}
+      <button type="button" onClick={() => setCount(count + 1)}>
+        Count {count}
+      </button>
+    </>
+  );
+}
+
+it('keeps caller-rendered widgets and their local state through ID-free layout edits', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const onChange = vi.fn();
+
+  function Example() {
+    const [layout, setLayout] = useState<typeof sampleWidgets>([]);
+    return (
+      <>
+        <button type="button" onClick={() => setLayout(sampleWidgets)}>
+          Add reports
+        </button>
+        <WidgetGrid
+          layout={layout}
+          onLayoutChange={(next) => {
+            onChange(next);
+            setLayout(next);
+          }}
+        >
+          {(widget, { root, move, resize }) => (
+            <article {...root} aria-label={widget.title}>
+              <Card>
+                <header>
+                  <button type="button" {...move}>
+                    {widget.title}
+                  </button>
+                </header>
+                {widget.title === 'Income' && (
+                  <button type="button" {...resize}>
+                    Resize
+                  </button>
+                )}
+              </Card>
+            </article>
+          )}
+        </WidgetGrid>
+      </>
+    );
+  }
+
+  try {
+    act(() => render(<Example />, host));
+    const grid = host.querySelector('.rv-dashboard')!;
+    expect(grid.children).toHaveLength(0);
+    act(() => host.querySelector('button')!.click());
+    const widget = grid.querySelector<HTMLElement>('[aria-label="Income"]')!;
+    const move = widget.querySelector('button')!;
+    const count = widget.querySelectorAll('button')[2];
+    act(() => count.click());
+    act(() =>
+      move.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      ),
+    );
+    expect(grid.lastElementChild).toBe(widget);
+    expect(widget.style.gridRow).toBe('3 / span 2');
+    expect(count.textContent).toBe('Count 1');
+    expect(
+      onChange.mock.lastCall?.[0].every(
+        (item: WidgetGridItem) => !('id' in item),
+      ),
+    ).toBe(true);
+    expect(
+      grid.querySelector('[aria-label="Orders"] [data-rv-resize]'),
+    ).toBeNull();
+    expect(sampleWidgets[0].x).toBe(0);
+  } finally {
+    act(() => render(null, host));
+    host.remove();
+  }
+});
+
+it('matches breakpoint layouts by an existing key and preserves caller metadata', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const desktop = {
+    key: 'profit',
+    id: 12,
+    title: 'Profit',
+    x: 0,
+    y: 0,
+    width: 6,
+    height: 2,
+  };
+  const getKey = (widget: typeof desktop) => widget.key;
+  const onChange = vi.fn();
+
+  function Example() {
+    const [title, setTitle] = useState(desktop.title);
+    return (
+      <>
+        <button type="button" onClick={() => setTitle('Net profit')}>
+          Rename
+        </button>
+        <WidgetGrid
+          layout={[{ ...desktop, title }]}
+          options={{
+            breakpoints: [
+              {
+                id: 'phone',
+                maxWidth: 640,
+                mode: 'grid',
+                columns: 4,
+                widgets: [{ ...desktop, title, width: 4, height: 3 }],
+              },
+            ],
+          }}
+          getKey={getKey}
+          onLayoutChange={onChange}
+        >
+          {(widget, { root, resize }) => (
+            <article {...root}>
+              <Card>
+                <button type="button" {...resize}>
+                  Resize {widget.title}
+                </button>
+              </Card>
+            </article>
+          )}
+        </WidgetGrid>
+      </>
+    );
+  }
+
+  try {
+    act(() => render(<Example />, host));
+    const widget = host.querySelector('article')!;
+    const [resize, count] = widget.querySelectorAll('button');
+    expect(widget.style.gridColumn).toBe('1 / span 4');
+    expect(widget.style.gridRow).toBe('1 / span 3');
+    act(() => count.click());
+    act(() => host.querySelector('button')!.click());
+    expect(host.querySelector('article')).toBe(widget);
+    expect(count.textContent).toBe('Count 1');
+    expect(resize.textContent).toBe('Resize Net profit');
+    act(() =>
+      resize.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      ),
+    );
+    const edited = { ...desktop, title: 'Net profit', width: 4, height: 4 };
+    expect(onChange).toHaveBeenLastCalledWith([edited], {
+      item: edited,
+      action: 'resize',
+      breakpoint: 'phone',
+    });
+  } finally {
+    act(() => render(null, host));
+    host.remove();
+  }
+});

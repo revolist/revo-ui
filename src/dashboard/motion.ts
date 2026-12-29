@@ -72,7 +72,10 @@ function enter(
 
 export function useWidgetMotion() {
   const grid = useRef<HTMLDivElement>(null);
-  const previous = useRef<Map<string, ReturnType<typeof origin>>>();
+  const previous = useRef<{
+    poses: Map<string, ReturnType<typeof origin>>;
+    placed?: string;
+  }>();
   const animations = useRef(new Set<Animation>());
   const moving = useRef(new WeakMap<HTMLElement, Animation>());
   useLayoutEffect(
@@ -85,7 +88,7 @@ export function useWidgetMotion() {
     const forget = () => animations.current.delete(animation);
     void animation.finished.then(forget, forget);
   }
-  function capture(next: readonly DashboardWidget[]) {
+  function capture(next: readonly DashboardWidget[], placed?: string) {
     const host = grid.current;
     if (!host?.animate || !isUiMotionEnabled(host) || !host.parentElement) {
       previous.current = undefined;
@@ -102,20 +105,24 @@ export function useWidgetMotion() {
         remember(exit(node, host.parentElement));
       }
     }
-    previous.current = poses;
+    previous.current = { poses, placed };
   }
 
   function play() {
     const host = grid.current;
-    const poses = previous.current;
+    const frame = previous.current;
     previous.current = undefined;
-    if (!host || !poses || !isUiMotionEnabled(host)) {
+    if (!host || !frame || !isUiMotionEnabled(host)) {
       return;
     }
     const bounds = host.getBoundingClientRect();
     for (const node of elements(host)) {
       moving.current.get(node)?.cancel();
-      const animation = enter(node, poses.get(node.dataset.rvWidget!), bounds);
+      const id = node.dataset.rvWidget!;
+      if (id === frame.placed) {
+        continue;
+      }
+      const animation = enter(node, frame.poses.get(id), bounds);
       if (!animation) {
         continue;
       }

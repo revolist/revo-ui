@@ -1,8 +1,18 @@
-import { h } from 'preact';
-import { HistoryControls, SvgButton, Tooltip } from '@revolist/ui/preact';
+import { h, type ComponentChildren } from 'preact';
+import {
+  Button as StyledButton,
+  HistoryControls,
+  SvgButton,
+  Switch,
+  Toolbar,
+  ToolbarGroup,
+  Tooltip,
+} from '@revolist/ui/preact';
 import { ButtonControl as Button } from '@revolist/ui/native-control';
 import { Icon, type IconName } from './icons';
-import { definitions, kinds, type Kind } from './data';
+import { arrangeDashboard } from '@revolist/ui/native';
+import { GapFillControl } from './gap-fill-control';
+import type { useBoard } from './workspace';
 export function Action({
   name,
   label,
@@ -33,31 +43,6 @@ export function Action({
   );
 }
 
-export function Picker({ add }: { add: (kind: Kind) => void }) {
-  return (
-    <div class="sales-picker">
-      {kinds.map((kind) => (
-        <Button unstyled key={kind} onClick={() => add(kind)}>
-          <Icon
-            name={
-              ['cost', 'profit', 'budget', 'volume'].includes(kind)
-                ? 'trend'
-                : (kind as IconName)
-            }
-          />
-          <span>
-            {definitions[kind][0]}
-            <small>
-              {definitions[kind][1]} × {definitions[kind][2]} cells
-            </small>
-          </span>
-          <Icon name="add" />
-        </Button>
-      ))}
-    </div>
-  );
-}
-
 interface ToolbarProps {
   undo: () => void;
   redo: () => void;
@@ -66,7 +51,7 @@ interface ToolbarProps {
   library: boolean;
   togglePicker: () => void;
 }
-export function Toolbar({
+function HistoryAndAdd({
   undo,
   redo,
   undoCount,
@@ -101,5 +86,83 @@ export function Toolbar({
         />
       </Tooltip>
     </div>
+  );
+}
+
+function LayoutControls({
+  board,
+  layouts,
+}: {
+  board: ReturnType<typeof useBoard>;
+  layouts?: ComponentChildren;
+}) {
+  const { floating, setFloating, widgets, change } = board;
+  const fixed = widgets.length > 0 && widgets.every((w) => w.noResize);
+  function fixSizes() {
+    change(
+      widgets.map((w) => ({ ...w, noResize: !fixed })),
+      fixed ? 'Resizing enabled' : 'All widget sizes fixed',
+    );
+  }
+  const compact = () => change(arrangeDashboard(widgets), 'Widgets arranged');
+  return (
+    <ToolbarGroup className="sales-layout-actions" label="Layout settings">
+      <Switch
+        label="Auto-pack"
+        labelPosition="after"
+        checked={!floating}
+        onChange={(checked) => {
+          if (checked) {
+            compact();
+          }
+          setFloating(!checked);
+        }}
+      />
+      <Tooltip text="Keep current widget sizes while moving" delay={350}>
+        <StyledButton
+          variant="ghost"
+          size="compact"
+          aria-pressed={fixed}
+          onClick={fixSizes}
+          disabled={!widgets.length}
+        >
+          <Icon name={fixed ? 'fixed' : 'size'} />
+          Fix sizes
+        </StyledButton>
+      </Tooltip>
+      <Tooltip text="Arrange widgets into open spaces" delay={350}>
+        <StyledButton variant="ghost" size="compact" onClick={compact}>
+          <Icon name="compact" />
+          Compact
+        </StyledButton>
+      </Tooltip>
+      <GapFillControl
+        scope="grid"
+        value={board.gapFill}
+        onChange={(mode) => board.setGapFill(mode ?? 'off')}
+      />
+      {layouts}
+      <StyledButton variant="ghost" size="compact" onClick={board.reset}>
+        <Icon name="reset" />
+        Reset layout
+      </StyledButton>
+    </ToolbarGroup>
+  );
+}
+
+export function WidgetGridToolbar({
+  board,
+  actions,
+  layouts,
+}: {
+  board: ReturnType<typeof useBoard>;
+  actions: ToolbarProps;
+  layouts?: ComponentChildren;
+}) {
+  return (
+    <Toolbar className="sales-toolbar" label="Widget grid controls">
+      <LayoutControls board={board} layouts={layouts} />
+      <HistoryAndAdd {...actions} />
+    </Toolbar>
   );
 }

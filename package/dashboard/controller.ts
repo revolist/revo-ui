@@ -8,10 +8,14 @@ import {
   changeLayout,
   changeStack,
   isDashboardLayout,
+  isGapFill,
+  type DashboardGapFill,
   type DashboardWidget,
   type DashboardAction,
 } from './layout';
 import { paint, widgetNodes } from './presentation';
+import { fillGaps, keepManualSpans } from './gap-fill';
+import { contentSizing, keepManualHeights } from './content-size';
 import { prepareBreakpoints, type DashboardBreakpoint } from './breakpoints';
 
 export interface DashboardLayoutOptions<
@@ -21,6 +25,8 @@ export interface DashboardLayoutOptions<
   widgets: readonly T[];
   /** Preserve empty rows when moving or resizing other widgets. */
   float?: boolean;
+  /** Stretch widgets into unused cells. Defaults to off and keeps track gaps. */
+  gapFill?: DashboardGapFill;
   /** Optional external drag sources. Keep click-to-add available for keyboard users. */
   palette?: DashboardPalette<T>;
   /** Dropping a move handle here proposes removal through onChange. */
@@ -78,7 +84,7 @@ function readHandle<T extends DashboardWidget>(
   };
 }
 
-const keys: Record<string, number[]> = {
+const keys: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],
@@ -127,7 +133,7 @@ function configure<T extends DashboardWidget>(
   options: DashboardLayoutOptions<T>,
   mode?: DashboardBreakpoint<T>['mode'],
 ): Board<T> {
-  const { widgets, onChange } = options;
+  const { widgets, onChange, gapFill = 'off' } = options;
   const { columns, rowHeight, gap, stackBelow } = layoutMetrics(options);
   host.classList.add('rv-dashboard');
   host.style.setProperty('--rv-dashboard-columns', String(columns));
@@ -142,6 +148,7 @@ function configure<T extends DashboardWidget>(
     widgets,
     columns,
     gap,
+    gapFill,
     rowHeight,
     float: options.float ?? false,
     palette: options.palette,
@@ -196,55 +203,116 @@ function clearGrid(host: HTMLElement) {
   }
 }
 
+function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
+  const { host, widgets: manual, stacked, onChange } = board;
+  const expanded = fillGaps(manual, board.gapFill ?? 'off', board.columns);
+  const sizing = contentSizing(board);
+  let base = manual;
+  board.onChange = (next, id, action) => {
+    const resizedId = action === 'resize' ? id : undefined;
+    const spans = keepManualSpans(manual, base, next, resizedId);
+    onChange(
+      sizing.active ? keepManualHeights(manual, spans, resizedId) : spans,
+      id,
+      action,
+    );
+  };
+  return {
+    paintLayout() {
+      const stack = stacked();
+      base = stack ? manual : expanded;
+      paint(host, base, stack);
+      board.widgets = sizing.active ? sizing.fit(base, stack) : base;
+      if (base !== board.widgets) {
+        paint(host, board.widgets, stack);
+      }
+    },
+    observe: sizing.observe,
+  };
+}
+
+function keyboardEdit<T extends DashboardWidget>(
+  board: Board<T>,
+  event: KeyboardEvent,
+) {
+  const { host, widgets } = board;
+  const handle = readHandle(host, event, widgets);
+  if (!handle || !Object.hasOwn(keys, event.key)) {
+    return;
+  }
+  event.preventDefault();
+  const next = proposal(board)(handle, ...keys[event.key]);
+  if (next !== widgets) {
+    board.onChange([...next], handle.item.id, handle.action);
+  }
+}
+
+function pointerEdit<T extends DashboardWidget>(
+  board: Board<T>,
+  event: PointerEvent,
+  release: () => void,
+) {
+  if (event.button !== 0 || !event.isPrimary) {
+    return;
+  }
+  if (event.currentTarget === board.palette?.element) {
+    const entry = paletteEntry(board, event);
+    return entry && dragFromPalette(board, event, entry, release);
+  }
+  const handle = readHandle(board.host, event, board.widgets);
+  if (!handle) {
+    return;
+  }
+  event.preventDefault();
+  return startWidgetDrag(board, event, handle, proposal(board), release);
+}
+
 function bindBoard<T extends DashboardWidget>(board: Board<T>) {
-  const { host, widgets, stacked, onChange } = board;
-  const propose = proposal(board);
+  const { host } = board;
+  const { paintLayout, observe } = layoutPainter(board);
   let cancel: (() => void) | undefined;
+  let contentPending = false;
+  function paintContent() {
+    contentPending = !!cancel;
+    if (!contentPending) {
+      paintLayout();
+    }
+  }
   const refresh = () => {
     cancel?.();
-    paint(host, widgets, stacked());
+    paintContent();
   };
 
   refresh();
+  const disconnectContent = observe(paintContent);
   function keyboard(event: KeyboardEvent) {
-    const handle = readHandle(host, event, widgets);
-    if (!handle || cancel || !Object.hasOwn(keys, event.key)) {
-      return;
+    if (!cancel) {
+      keyboardEdit(board, event);
     }
-    event.preventDefault();
-    const [dx, dy] = keys[event.key];
-    const next = propose(handle, dx, dy);
-    if (next !== widgets) {
-      onChange([...next], handle.item.id, handle.action);
+  }
+
+  function release() {
+    cancel = undefined;
+    if (contentPending) {
+      queueMicrotask(() => {
+        if (contentPending) {
+          paintContent();
+        }
+      });
     }
   }
 
   function pointer(event: PointerEvent) {
-    if (cancel || event.button !== 0 || !event.isPrimary) {
-      return;
+    if (!cancel) {
+      cancel = pointerEdit(board, event, release);
     }
-    const release = () => {
-      cancel = undefined;
-    };
-    if (event.currentTarget === board.palette?.element) {
-      const entry = paletteEntry(board, event);
-      if (entry) {
-        cancel = dragFromPalette(board, event, entry, release);
-      }
-      return;
-    }
-    const handle = readHandle(host, event, widgets);
-    if (!handle) {
-      return;
-    }
-    event.preventDefault();
-
-    cancel = startWidgetDrag(board, event, handle, propose, release);
   }
   board.palette?.element.addEventListener('pointerdown', pointer);
   host.addEventListener('keydown', keyboard);
   host.addEventListener('pointerdown', pointer);
   function dispose() {
+    disconnectContent();
+    contentPending = false;
     cancel?.();
     host.removeEventListener('keydown', keyboard);
     host.removeEventListener('pointerdown', pointer);
@@ -275,7 +343,10 @@ export function attachDashboardLayout<T extends DashboardWidget>(
   options: DashboardLayoutOptions<T>,
 ) {
   const { columns } = layoutMetrics(options);
-  if (!isDashboardLayout(options.widgets, columns)) {
+  if (
+    !isDashboardLayout(options.widgets, columns) ||
+    !isGapFill(options.gapFill ?? 'off')
+  ) {
     throw new RangeError('Invalid dashboard layout');
   }
   const points = prepareBreakpoints<T>(

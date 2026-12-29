@@ -1,113 +1,9 @@
-import { h, type ComponentChildren, type RefObject } from 'preact';
+import { h, type RefObject } from 'preact';
 import { useState, useLayoutEffect } from 'preact/hooks';
-import { Button as StyledButton, Switch, Tooltip } from '@revolist/ui/preact';
 import { ButtonControl as Button, Input } from '@revolist/ui/native-control';
-import {
-  defaultLayout,
-  definitions,
-  kinds,
-  kindOf,
-  type Kind,
-  type Sales,
-} from './data';
-import { Icon } from './icons';
+import { definitions, kinds, type Kind, type Sales } from './data';
+import { Icon, type IconName } from './icons';
 import { Action } from './toolbar';
-import type { useBoard } from '../dashboard-example';
-import { arrangeDashboard, type DashboardWidget } from '@revolist/ui/native';
-import { Report } from './reports';
-import { LayoutFiles } from './layouts';
-
-function HandleTooltip({ children }: { children: ComponentChildren }) {
-  return (
-    <Tooltip
-      text="Drag or use arrow keys"
-      delay={350}
-      trigger={['hover']}
-      onBeforeOpenChange={(open, { event }) =>
-        !open || !(event instanceof MouseEvent && event.buttons)
-      }
-    >
-      {children}
-    </Tooltip>
-  );
-}
-
-function ResizeHandles({ name }: { name: string }) {
-  return (
-    <>
-      {['w', 'nw', 'n', 'ne', 'e', 's', 'sw'].map((edge) => (
-        <span
-          key={edge}
-          tabIndex={-1}
-          aria-hidden="true"
-          data-rv-resize={edge}
-          class="sales-edge"
-        />
-      ))}
-      <HandleTooltip>
-        <Button
-          unstyled
-          data-rv-resize="se"
-          aria-label={'Resize ' + name}
-          aria-description="Use arrow keys to resize"
-        >
-          <Icon name="resize" />
-        </Button>
-      </HandleTooltip>
-    </>
-  );
-}
-
-export function EditorBar({ board }: { board: ReturnType<typeof useBoard> }) {
-  const reset = () => board.change(defaultLayout(), 'Default layout restored');
-  const { floating, setFloating, widgets, change } = board;
-  const fixed = widgets.length > 0 && widgets.every((w) => w.noResize);
-  function fixSizes() {
-    change(
-      widgets.map((w) => ({ ...w, noResize: !fixed })),
-      fixed ? 'Resizing enabled' : 'All widget sizes fixed',
-    );
-  }
-  const compact = () => change(arrangeDashboard(widgets), 'Widgets arranged');
-  return (
-    <div class="sales-layout-actions" role="group" aria-label="Layout settings">
-      <Switch
-        label="Auto-pack"
-        labelPosition="after"
-        checked={!floating}
-        onChange={(checked) => {
-          if (checked) {
-            compact();
-          }
-          setFloating(!checked);
-        }}
-      />
-      <Tooltip text="Keep current widget sizes while moving" delay={350}>
-        <StyledButton
-          variant="ghost"
-          size="compact"
-          aria-pressed={fixed}
-          onClick={fixSizes}
-          disabled={!widgets.length}
-        >
-          <Icon name={fixed ? 'fixed' : 'size'} />
-          Fix sizes
-        </StyledButton>
-      </Tooltip>
-      <Tooltip text="Arrange widgets into open spaces" delay={350}>
-        <StyledButton variant="ghost" size="compact" onClick={compact}>
-          <Icon name="compact" />
-          Compact
-        </StyledButton>
-      </Tooltip>
-      <LayoutFiles board={board} />
-      <StyledButton variant="ghost" size="compact" onClick={reset}>
-        <Icon name="reset" />
-        Reset layout
-      </StyledButton>
-    </div>
-  );
-}
 
 function Thumbnail({ kind, report }: { kind: Kind; report: Sales }) {
   if (kind === 'channels') {
@@ -236,118 +132,36 @@ export function WidgetLibrary({ panel, add, close, report }: LibraryProps) {
         />
       </label>
       <div class="sales-options">
-        {matching.map((kind) => {
-          return (
-            <LibraryItem key={kind} kind={kind} report={report} add={add} />
-          );
-        })}
+        {matching.map((kind) => (
+          <LibraryItem key={kind} kind={kind} report={report} add={add} />
+        ))}
         {!matching.length && <p>No matching widgets. Try “revenue”.</p>}
       </div>
     </div>
   );
 }
 
-function WidgetHeader({
-  widget,
-  remove,
-  toggle,
-  expand,
-}: {
-  widget: DashboardWidget;
-  remove: () => void;
-  toggle: ReturnType<typeof useBoard>['toggle'];
-  expand: () => void;
-}) {
-  const kind = kindOf(widget);
-  const name = definitions[kind][0];
+export function Picker({ add }: { add: (kind: Kind) => void }) {
   return (
-    <header class="gallery-panel-heading">
-      {!widget.locked ? (
-        <HandleTooltip>
-          <Button
-            unstyled
-            data-rv-move=""
-            aria-label={'Move ' + name}
-            aria-description="Use arrow keys to move"
-          >
-            <Icon name="drag" />
-            {name}
-          </Button>
-        </HandleTooltip>
-      ) : (
-        <span>{name}</span>
-      )}
-      <div class="sales-widget-tools">
-        <Action name="focus" label={'Expand ' + name} run={expand} />
-        {!widget.locked && (
-          <Action
-            name={widget.noResize ? 'fixed' : 'size'}
-            pressed={!!widget.noResize}
-            label={'Fix size of ' + name}
-            run={() => toggle(widget, 'noResize')}
+    <div class="sales-picker">
+      {kinds.map((kind) => (
+        <Button unstyled key={kind} onClick={() => add(kind)}>
+          <Icon
+            name={
+              ['cost', 'profit', 'budget', 'volume'].includes(kind)
+                ? 'trend'
+                : (kind as IconName)
+            }
           />
-        )}
-        <Action
-          name={widget.locked ? 'locked' : 'unlock'}
-          label={(widget.locked ? 'Unlock ' : 'Lock ') + name}
-          run={() => toggle(widget, 'locked')}
-        />
-        {!widget.locked && (
-          <Action name="remove" label={'Remove ' + name} run={remove} />
-        )}
-      </div>
-    </header>
-  );
-}
-
-function EmptyDashboard({ add }: { add: () => void }) {
-  return (
-    <div class="sales-empty">
-      Your dashboard is empty.
-      <Action name="add" label="Choose a widget" text run={add} />
+          <span>
+            {definitions[kind][0]}
+            <small>
+              {definitions[kind][1]} × {definitions[kind][2]} cells
+            </small>
+          </span>
+          <Icon name="add" />
+        </Button>
+      ))}
     </div>
-  );
-}
-
-export function WidgetGrid({
-  board,
-  report,
-  open,
-}: {
-  board: ReturnType<typeof useBoard>;
-  report: Sales;
-  open: (kind: Kind | 'add') => void;
-}) {
-  const { grid, remove, widgets } = board;
-  return (
-    <>
-      <div ref={grid} class="sales-grid">
-        {widgets.map((w) => {
-          const kind = kindOf(w);
-          return (
-            <article
-              key={w.id}
-              data-rv-widget={w.id}
-              class="gallery-panel"
-              data-kind={kind}
-              data-locked={!!w.locked}
-              aria-label={definitions[kind][0]}
-            >
-              <WidgetHeader
-                widget={w}
-                toggle={board.toggle}
-                remove={() => remove(w)}
-                expand={() => open(kind)}
-              />
-              <Report kind={kind} report={report} />
-              {!w.locked && !w.noResize && (
-                <ResizeHandles name={definitions[kind][0]} />
-              )}
-            </article>
-          );
-        })}
-      </div>
-      {!widgets.length && <EmptyDashboard add={() => open('add')} />}
-    </>
   );
 }

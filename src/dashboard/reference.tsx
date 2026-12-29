@@ -1,16 +1,22 @@
 import { h } from 'preact';
 import { DashboardIntegrations } from './integrations';
+import { AdaptiveExample } from './adaptive-example';
+import adaptiveSource from './adaptive-example.tsx?raw';
 import { ApiCodeExample } from '../api-disclosure';
+import { ReportWidgets } from './widget-grid-usage';
+import widgetGridUsage from './widget-grid-usage.tsx?raw';
 
 const usage = `import { attachDashboardLayout } from '@revolist/ui/native';
 import '@revolist/ui/styles.css';
 
 // Each direct child has data-rv-widget="sales" or "orders".
 // Inside it, add buttons with data-rv-move and data-rv-resize.
-let widgets = [
+const sampleWidgets = [
   { id: 'sales', x: 0, y: 0, width: 8, height: 4 },
   { id: 'orders', x: 8, y: 0, width: 4, height: 4 },
 ];
+// The consuming app supplies sampleWidgets or passes [] to start empty.
+let widgets = [...sampleWidgets];
 const host = document.querySelector<HTMLElement>('#reports')!;
 function bind() {
   return attachDashboardLayout(host, {
@@ -24,14 +30,19 @@ function bind() {
 }
 let dispose = bind();
 // Call dispose() when the dashboard unmounts.`;
-const markup = `<section id="reports" aria-label="Reports">
+const markup = `<div role="toolbar" aria-label="Widget grid controls">
+  <!-- Render your own add, arrange or history controls here. -->
+</div>
+<section id="reports" aria-label="Reports">
   <article data-rv-card data-rv-widget="sales">
     <button data-rv-move>Sales</button>
-    <!-- Mount your chart or grid here. -->
+    <p>Total revenue: $128,400</p>
+    <!-- A real widget can mount its own chart or grid here. -->
     <button data-rv-resize="se">Resize sales</button>
   </article>
   <article data-rv-card data-rv-widget="orders">
     <button data-rv-move>Orders</button>
+    <p>Orders this period: 846</p>
     <button data-rv-resize="se">Resize orders</button>
   </article>
 </section>`;
@@ -78,17 +89,14 @@ export function DashboardExamples() {
   return (
     <section aria-labelledby="api-examples" class="component-api-content">
       <h3 id="api-examples">Examples</h3>
-      <p>
-        Use both snippets for a native dashboard. Provide a move handle and an
-        optional resize handle inside each widget.
-      </p>
+      <WidgetGridReference />
       <ApiCodeExample
-        title="Dashboard markup"
+        title="Native widget markup"
         label="Widget markup · HTML"
         code={markup}
       />
       <ApiCodeExample
-        title="Dashboard setup"
+        title="Native grid setup"
         label="Attach the layout · TypeScript"
         code={usage}
       />
@@ -119,7 +127,83 @@ export function DashboardExamples() {
         label="Phone, tablet and desktop · TypeScript"
         code={responsive}
       />
+      <AdaptiveReference />
+      <GapFillReference />
       <DashboardIntegrations />
     </section>
+  );
+}
+
+function WidgetGridReference() {
+  return (
+    <>
+      <p>
+        Pass your widgets to <code>WidgetGrid</code> as <code>layout</code> and
+        save edits with <code>onLayoutChange</code>. The grid assigns keys when
+        you omit IDs. Pass an empty array to start with an empty canvas.
+      </p>
+      <ReportWidgets />
+      <ApiCodeExample
+        title="Widget grid with sample widgets"
+        label="Custom widget content and controls · Preact"
+        code={widgetGridUsage}
+      />
+      <p>
+        Spread <code>root</code> onto your widget’s outer element. Mount any
+        component inside it and choose where to put <code>move</code> and{' '}
+        <code>resize</code>. The Orders card uses its own header and Details
+        button and omits the resize handle. Its Details state stays with the
+        card as you move it. Set <code>noResize</code> to also protect its size
+        from layout operations such as gap fill.
+      </p>
+      <p>
+        Pass <code>getKey</code> with a stable field if you rebuild your item
+        objects between edits or supply a different saved arrangement at each
+        breakpoint. For example, use{' '}
+        <code>getKey=(item) =&gt; item.reportKey</code> with your existing
+        report keys. <code>onLayoutChange</code> returns your items and a change
+        with the affected item, action, and active breakpoint. The native
+        controller uses IDs on both the records and widget elements.
+      </p>
+    </>
+  );
+}
+
+function AdaptiveReference() {
+  return (
+    <>
+      <h4>Fit expanding content</h4>
+      <p>
+        Set <code>sizeToContent</code> on a widget and wrap its natural-height
+        content in a direct child with <code>data-rv-content</code>. The widget
+        grows in row increments as the content changes and returns to its saved
+        height when the content collapses. Set <code>maxHeight</code> to cap
+        growth and add scrolling to the card if the cap can be reached. Locks
+        and fixed sizes take precedence.
+      </p>
+      <AdaptiveExample />
+      <ApiCodeExample
+        title="Widget height fitted to content"
+        label="Expandable report · Preact"
+        code={adaptiveSource}
+      />
+    </>
+  );
+}
+
+function GapFillReference() {
+  return (
+    <>
+      <h4>Fill vacant cells</h4>
+      <p>
+        Set <code>gapFill</code> to <code>horizontal</code>,{' '}
+        <code>vertical</code>, or <code>both</code>. Widgets can override the
+        board with their own
+        <code> gapFill</code> setting, including <code>off</code>. Fill is off
+        by default. It keeps the configured space between cards and respects
+        locked positions, fixed sizes, and maximum spans. Stacked layouts
+        already fill the width and keep their original row heights.
+      </p>
+    </>
   );
 }

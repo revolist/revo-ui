@@ -184,7 +184,7 @@
     {
       "title": "Dashboard",
       "group": "Layout & panels",
-      "description": "Add, move and resize report widgets. Arrange charts and tables side by side.",
+      "description": "Build an editable grid with your own widgets and optional toolbar controls.",
       "keywords": "dashboard widget drag grid report layout resize attachDashboardLayout"
     },
     {

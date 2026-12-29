@@ -4,9 +4,9 @@ import { ButtonControl as Button, Input } from '@revolist/ui/native-control';
 import { Button as StyledButton, Dialog } from '@revolist/ui/preact';
 import type { DashboardWidget } from '@revolist/ui/native';
 import { parseLayout } from './board';
-import type { useBoard } from '../dashboard-example';
+import type { useBoard } from './workspace';
 import { Icon } from './icons';
-import { createWidget, defaultLayout, type Kind } from './data';
+import { createWidget, sampleLayout, type Kind } from './data';
 
 function template(items: [Kind, number, number, number][]) {
   return items.map(([kind, x, y, width]) => ({
@@ -17,7 +17,7 @@ function template(items: [Kind, number, number, number][]) {
   }));
 }
 const layouts = [
-  { name: 'Sales overview', items: defaultLayout() },
+  { name: 'Sample reports', items: sampleLayout() },
   {
     name: 'Revenue analysis',
     items: template([
@@ -47,7 +47,7 @@ function download(widgets: DashboardWidget[]) {
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'sales-layout.json';
+  link.download = 'widget-layout.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -58,7 +58,7 @@ function LayoutChoices({
 }) {
   return (
     <>
-      <p>Choose a starting layout. Undo returns to your current dashboard.</p>
+      <p>Choose a starting layout. Undo returns to your current grid.</p>
       <div>
         {layouts.map(({ name, items }) => (
           <Button unstyled key={name} onClick={() => apply(items)}>
@@ -126,7 +126,7 @@ export function LayoutFiles({ board }: { board: ReturnType<typeof useBoard> }) {
       <Dialog
         open={open}
         onClose={close}
-        title="Dashboard layouts"
+        title="Widget layouts"
         closeLabel="Close"
         preset={{ className: 'sales-dialog' }}
       >
@@ -160,8 +160,7 @@ export function LayoutFiles({ board }: { board: ReturnType<typeof useBoard> }) {
           />
           {error && (
             <p role="alert">
-              Couldn’t load this layout. Choose a valid sales dashboard JSON
-              file.
+              Couldn’t load this layout. Choose a valid widget layout JSON file.
             </p>
           )}
         </div>

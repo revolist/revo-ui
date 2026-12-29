@@ -7,6 +7,9 @@
     min-width: 0;
     min-height: 0;
   }
+  > :where([data-rv-widget]) > :where([data-rv-content]) {
+    display: flow-root;
+  }
   // Opt in per widget so a host can also supply its own panel component.
   > [data-rv-widget][data-rv-card] {
     background: var(--rv-dashboard-surface, var(--rv-ui-surface));

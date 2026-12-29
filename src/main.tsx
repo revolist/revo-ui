@@ -85,7 +85,7 @@ import { Legend as __themeOriginal_Legend } from '@revolist/ui/legend';
 import { FormattingExamples } from './formatting';
 import { PaginationExamples } from './pagination';
 import { FieldConfiguratorExamples } from './field-configurator';
-import { DashboardExample, SalesDashboard } from './dashboard-example';
+import { WidgetGridExample, WidgetGridDemo } from './dashboard-example';
 import { ResizeExample } from './resize-example';
 import {
   ChartExamples,
@@ -1943,7 +1943,7 @@ function App() {
         </Example>
       </Section>
       <Section title="Dashboard" columns={1}>
-        <DashboardExample />
+        <WidgetGridExample />
       </Section>
       <Section title="Layout">
         <MetricPanelExample />
@@ -1994,5 +1994,5 @@ if (!redirectLegacyRoute()) {
   const dashboard =
     location.pathname.endsWith('/components/dashboard/') &&
     new URLSearchParams(location.search).get('view') === 'workspace';
-  render(dashboard ? <SalesDashboard standalone /> : <App />, appRoot);
+  render(dashboard ? <WidgetGridDemo standalone /> : <App />, appRoot);
 }

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { isDashboardLayout, type DashboardWidget } from '@revolist/ui/native';
-import { createWidget, defaultLayout, kindOf, kinds } from './data';
-const storage = 'revo-ui:sales-layout:1';
+import { createWidget, kindOf, kinds } from './data';
+
 export function parseLayout(text: string) {
   const saved: unknown = JSON.parse(text);
   if (!isDashboardLayout(saved)) {
@@ -21,6 +21,8 @@ export function parseLayout(text: string) {
       height: w.height,
       locked: w.locked,
       noResize: w.noResize,
+      gapFill: w.gapFill,
+      sizeToContent: w.sizeToContent,
     };
     if (!isDashboardLayout([item])) {
       throw new Error('Invalid size');
@@ -28,37 +30,24 @@ export function parseLayout(text: string) {
     return item as DashboardWidget;
   });
 }
-function load() {
-  try {
-    const saved = localStorage.getItem(storage);
-    if (saved) {
-      return parseLayout(saved);
-    }
-  } catch {
-    /* Storage is optional in embedded previews. */
-  }
-  return defaultLayout();
-}
 
-export function useHistory(beforeSave: (next: DashboardWidget[]) => void) {
-  const [widgets, setWidgets] = useState(load);
+export function useHistory(
+  sample: readonly DashboardWidget[],
+  beforeSave: (next: DashboardWidget[], placed?: string) => void,
+) {
+  const [widgets, setWidgets] = useState(() => [...sample]);
   const [past, setPast] = useState<DashboardWidget[][]>([]);
   const [future, setFuture] = useState<DashboardWidget[][]>([]);
   const [message, setMessage] = useState('');
-  function save(next: DashboardWidget[], text: string) {
-    beforeSave(next);
+  function apply(next: DashboardWidget[], text: string, placed?: string) {
+    beforeSave(next, placed);
     setWidgets(next);
-    try {
-      localStorage.setItem(storage, JSON.stringify(next));
-    } catch {
-      text += ' Storage unavailable. Changes last until reload.';
-    }
     setMessage(text);
   }
-  function change(next: DashboardWidget[], message: string) {
+  function change(next: DashboardWidget[], message: string, placed?: string) {
     setPast([...past.slice(-39), widgets]);
     setFuture([]);
-    save(next, message);
+    apply(next, message, placed);
   }
   function undo() {
     if (!past.length) {
@@ -66,7 +55,7 @@ export function useHistory(beforeSave: (next: DashboardWidget[]) => void) {
     }
     setPast(past.slice(0, -1));
     setFuture([...future, widgets]);
-    save(past.at(-1)!, 'Layout change undone');
+    apply(past.at(-1)!, 'Layout change undone');
   }
   function redo() {
     if (!future.length) {
@@ -74,11 +63,12 @@ export function useHistory(beforeSave: (next: DashboardWidget[]) => void) {
     }
     setFuture(future.slice(0, -1));
     setPast([...past, widgets]);
-    save(future.at(-1)!, 'Layout change restored');
+    apply(future.at(-1)!, 'Layout change restored');
   }
   return {
     widgets,
     change,
+    reset: () => change([...sample], 'Initial layout restored'),
     message,
     undo,
     redo,

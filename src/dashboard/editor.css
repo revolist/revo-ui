@@ -8,17 +8,8 @@
   grid-template-columns: minmax(0, 1fr) 278px;
   gap: 22px;
 }
-.sales-grid:empty {
-  min-height: 200px;
-}
-.sales-canvas .sales-empty {
-  position: absolute;
-  inset: 0;
-  grid-column: 1;
-  align-content: center;
-}
-.sales-grid[data-rv-placing] ~ .sales-empty {
-  visibility: hidden;
+.sales-canvas[data-library='true'] .sales-grid:empty {
+  min-height: 180px;
 }
 .sales-board .sales-grid {
   --snap: color-mix(in srgb, var(--sub) 22%, transparent);
@@ -398,4 +389,17 @@
   .sales-board .sales-metric strong {
     font-size: clamp(19px, 13cqi, 22px);
   }
+}
+
+.sales-gap-fill {
+  display: inline-grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-inline: 8px;
+}
+.sales-dialog .sales-gap-fill {
+  margin-inline: 0;
+  margin-block-end: 8px;
 }

@@ -29,7 +29,7 @@ export function createWidget(kind: Kind, id: string) {
     maxHeight: height === 2 ? 4 : 9,
   };
 }
-export function defaultLayout() {
+export function sampleLayout() {
   let layout: DashboardWidget[] = [];
   for (const kind of kinds.slice(0, 8)) {
     layout = addDashboardWidget<DashboardWidget>(

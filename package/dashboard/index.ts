@@ -8,6 +8,7 @@ export {
   isDashboardLayout,
   type DashboardWidget,
   type DashboardAction,
+  type DashboardGapFill,
 } from './layout';
 export type { DashboardPalette } from './palette';
 export {

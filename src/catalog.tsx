@@ -330,10 +330,12 @@ export function Example({
   title,
   children,
   wide = false,
+  usage,
 }: {
   title: string;
   children: ComponentChildren;
   wide?: boolean;
+  usage?: string;
 }) {
   const labels = useContext(exampleLabels);
   const example = examples.find((item) => item.title === title);
@@ -366,7 +368,7 @@ export function Example({
         </h3>
       </div>
       <div class="catalog-specimen">{children}</div>
-      <ExampleCode title={title} />
+      <ExampleCode title={title} usage={usage} />
     </div>
   );
 }
