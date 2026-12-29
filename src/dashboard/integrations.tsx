@@ -1,5 +1,5 @@
 import { h } from 'preact';
-import { CodeExample } from '../example-source';
+import { ApiCodeExample } from '../api-disclosure';
 
 const custom = `import {
   arrangeDashboard, editDashboardWidget,
@@ -76,11 +76,10 @@ export function DashboardIntegrations() {
         <code>arrangeDashboard</code> to fill gaps across columns, or{' '}
         <code>compactDashboard</code> to keep columns in place.
       </p>
-      <CodeExample
+      <ApiCodeExample
         title="Dashboard layout commands"
         label="Custom layouts · TypeScript"
         code={custom}
-        preview={false}
       />
       <h4>Framework bindings</h4>
       <p>
@@ -90,12 +89,11 @@ export function DashboardIntegrations() {
         after rendering and dispose before rebinding or unmounting.
       </p>
       {Object.entries(bindings).map(([name, code]) => (
-        <CodeExample
+        <ApiCodeExample
           key={name}
           title={`Dashboard ${name} binding`}
           label={name}
           code={code}
-          preview={false}
         />
       ))}
       <h4>Layout persistence and themes</h4>

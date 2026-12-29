@@ -100,53 +100,16 @@ export function Highlight({ code }: { code: string }) {
 
 export function ExampleCode({ title }: { title: string }) {
   const example = examples.find((item) => item.title === title);
-  if (!example) {
-    return null;
-  }
-  return (
-    <CodeExample
-      title={title}
-      code={example.code}
-      label="Usage · TSX"
-      source={{ label: example.file, code: example.source }}
-    />
-  );
-}
-
-export function CodeExample({
-  title,
-  code,
-  label,
-  source,
-  preview = true,
-}: {
-  title: string;
-  code: string;
-  label: string;
-  source?: { label: string; code: string };
-  preview?: boolean;
-}) {
   const [expanded, setExpanded] = useState(false);
   const [full, setFull] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const visibleCode = full && source ? source.code : code;
-  const bodyId = `code-${slug(title)}`;
-  const toggle = (
-    <Button
-      size={preview ? undefined : 'compact'}
-      aria-expanded={expanded}
-      aria-controls={bodyId}
-      onClick={() => setExpanded(!expanded)}
-    >
-      {expanded ? 'Collapse code' : 'View code'}
-    </Button>
-  );
+  if (!example) return null;
+  const code = full ? example.source : example.code;
   return (
     <div class={`example-code${expanded ? ' is-expanded' : ''}`}>
       <div class="example-code-toolbar">
-        <span>{full && source ? source.label : label}</span>
+        <span>{full ? example.file : 'Usage · TSX'}</span>
         <div>
-          {expanded && source && (
+          {expanded && (
             <Button
               size="compact"
               variant="ghost"
@@ -155,36 +118,47 @@ export function CodeExample({
               {full ? 'Usage only' : 'Full source'}
             </Button>
           )}
-          {expanded && (
-            <Button
-              size="compact"
-              variant="ghost"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(visibleCode);
-                  setCopied(true);
-                } catch {
-                  setCopied(false);
-                }
-              }}
-            >
-              {copied ? 'Copied' : 'Copy code'}
-            </Button>
-          )}
-          {!preview && toggle}
+          {expanded && <CopyCodeButton key={String(full)} code={code} />}
         </div>
       </div>
       <div
-        id={bodyId}
+        id={`code-${slug(title)}`}
         class="example-code-body"
-        hidden={!expanded && !preview}
         aria-hidden={!expanded}
       >
         <pre tabIndex={expanded ? 0 : -1} aria-label={`${title} usage`}>
-          <Highlight code={visibleCode} />
+          <Highlight code={code} />
         </pre>
       </div>
-      {preview && <div class="example-code-toggle">{toggle}</div>}
+      <div class="example-code-toggle">
+        <Button
+          aria-expanded={expanded}
+          aria-controls={`code-${slug(title)}`}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Collapse code' : 'View code'}
+        </Button>
+      </div>
     </div>
+  );
+}
+
+export function CopyCodeButton({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      size="compact"
+      variant="ghost"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          setCopied(true);
+        } catch {
+          setCopied(false);
+        }
+      }}
+    >
+      {copied ? 'Copied' : 'Copy code'}
+    </Button>
   );
 }

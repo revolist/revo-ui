@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { DashboardIntegrations } from './integrations';
-import { CodeExample } from '../example-source';
+import { ApiCodeExample } from '../api-disclosure';
 
 const usage = `import { attachDashboardLayout } from '@revolist/ui/native';
 import '@revolist/ui/styles.css';
@@ -61,27 +61,24 @@ export function DashboardExamples() {
         Use both snippets for a native dashboard. Provide a move handle and an
         optional resize handle inside each widget.
       </p>
-      <CodeExample
+      <ApiCodeExample
         title="Dashboard markup"
         label="Widget markup · HTML"
         code={markup}
-        preview={false}
       />
-      <CodeExample
+      <ApiCodeExample
         title="Dashboard setup"
         label="Attach the layout · TypeScript"
         code={usage}
-        preview={false}
       />
       <p>
         Accept incoming drops from a palette or remove widgets at a drop target.
         Offer a click-to-add action for keyboard users and narrow layouts.
       </p>
-      <CodeExample
+      <ApiCodeExample
         title="Dashboard widget library"
         label="Adding and removing widgets · TypeScript"
         code={library}
-        preview={false}
       />
       <p>
         Focus a handle and use the arrow keys to move or resize. Escape cancels

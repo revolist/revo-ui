@@ -2896,26 +2896,26 @@ body {
   font-size: 12px;
   line-height: 1.7;
 }
-.component-api-inherited {
+.component-api-disclosure {
   margin-block-start: 24px;
   border-block-start: 1px solid var(--rv-ui-border);
 }
-.component-api-inherited > summary {
+.component-api-disclosure > summary {
   padding: 16px 0 0;
   color: var(--rv-ui-text-muted);
   font-size: 12px;
 }
-.component-api-inherited > summary:hover {
+.component-api-disclosure > summary:hover {
   background: transparent;
   color: var(--rv-ui-text);
 }
-.component-api-inherited-count {
+.component-api-disclosure-count {
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--rv-ui-surface-sunken);
   font-size: 10px;
 }
-.component-api-inherited .component-api-table {
+.component-api-disclosure :is(.component-api-table, .example-code) {
   margin-block-start: 14px;
 }
 @media (max-width: 600px) {
@@ -2934,7 +2934,7 @@ body {
   .component-api-heading h3 {
     font-size: 18px;
   }
-  .component-api-inherited > summary {
+  .component-api-disclosure > summary {
     padding-inline: 0;
   }
 }
@@ -3294,7 +3294,7 @@ body {
   min-width: 0;
 }
 .component-api-member-heading,
-.component-api-inherited,
+.component-api-disclosure,
 .catalog-example {
   scroll-margin-top: 104px;
 }

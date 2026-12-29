@@ -4,8 +4,7 @@ import { themeReferences } from './theme-reference';
 import exampleHooks from './theme-example-hooks.json';
 import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { Disclosure } from '@revolist/ui/preact';
-import { SvgIcon } from '@revolist/ui/icons/icon';
-import chevronRight from '@fortawesome/fontawesome-free/svgs/solid/chevron-right.svg?raw';
+import { ApiChevron, ApiDisclosure } from './api-disclosure';
 
 import type {
   ApiMember as Member,
@@ -15,10 +14,6 @@ import type {
 } from './api-types';
 export type { ComponentApi } from './api-types';
 import { apiHref } from './routing';
-
-function Chevron() {
-  return <SvgIcon svg={chevronRight} className="component-api-chevron" />;
-}
 
 function TypeSignature({ value }: { value: string }) {
   return (
@@ -74,7 +69,7 @@ function TypeValue({
       summary={
         <>
           <TypeSignature value={value.type} />
-          <Chevron />
+          <ApiChevron />
           <span class="rv-visually-hidden">Inspect type</span>
         </>
       }
@@ -408,7 +403,7 @@ export function ComponentReference({
         }}
         summary={
           <>
-            <Chevron />
+            <ApiChevron />
             <code>{component.name}</code>
             <span class="component-api-counts">
               <span>
@@ -475,18 +470,10 @@ export function ComponentReference({
             )}
             {!!(inheritedProps.length + inheritedEvents.length) && (
               <div id="api-inherited">
-                <Disclosure
-                  className="component-api-inherited"
-                  onToggle={(event) => setNativeOpen(event.currentTarget.open)}
-                  summary={
-                    <>
-                      <Chevron />
-                      <span>Inherited HTML props and events</span>
-                      <span class="component-api-inherited-count">
-                        {inheritedProps.length + inheritedEvents.length}
-                      </span>
-                    </>
-                  }
+                <ApiDisclosure
+                  label="Inherited HTML props and events"
+                  count={inheritedProps.length + inheritedEvents.length}
+                  onToggle={setNativeOpen}
                 >
                   {nativeOpen && !!inheritedProps.length && (
                     <MemberTable
@@ -500,7 +487,7 @@ export function ComponentReference({
                       members={inheritedEvents}
                     />
                   )}
-                </Disclosure>
+                </ApiDisclosure>
               </div>
             )}
           </div>

@@ -26,9 +26,10 @@ test('opens the shared API reference and copies an expanded example', async ({
   const code = page.getByLabel('Dashboard setup usage');
   await expect(code).toBeHidden();
   const panel = page
-    .locator('.example-code')
+    .locator('details.component-api-disclosure')
     .filter({ hasText: 'Attach the layout · TypeScript' });
-  await panel.getByRole('button', { name: 'View code' }).click();
+  const summary = panel.locator('summary');
+  await summary.press('Enter');
   await expect(code).toContainText('attachDashboardLayout');
   await panel.getByRole('button', { name: 'Copy code' }).click();
   await expect(panel.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -36,6 +37,6 @@ test('opens the shared API reference and copies an expanded example', async ({
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     contents,
   );
-  await panel.getByRole('button', { name: 'Collapse code' }).click();
+  await summary.click();
   await expect(code).toBeHidden();
 });
