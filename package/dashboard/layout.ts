@@ -9,9 +9,21 @@ export interface DashboardWidget {
   minHeight?: number;
   maxWidth?: number;
   maxHeight?: number;
+  /** Fix the rectangle during direct edits, compaction and collision resolution. */
+  locked?: boolean;
+  /** Disable direct manipulation without preventing automatic displacement. */
+  noMove?: boolean;
+  noResize?: boolean;
 }
 
-export type DashboardAction = 'move' | 'resize';
+export type DashboardGesture = 'move' | 'resize';
+export type DashboardAction = DashboardGesture | 'add' | 'remove';
+
+function validFlags(item: DashboardWidget) {
+  return [item.locked, item.noMove, item.noResize].every(
+    (flag) => flag === undefined || typeof flag === 'boolean',
+  );
+}
 
 export function dashboardOrder(a: DashboardWidget, b: DashboardWidget) {
   return a.y - b.y || a.x - b.x;
@@ -61,6 +73,7 @@ export function isDashboardLayout(
       !item ||
       typeof item.id !== 'string' ||
       !item.id ||
+      !validFlags(item) ||
       !fits(item, columns) ||
       seen.some((w) => w.id === item.id || intersects(w, item))
     ) {
@@ -72,6 +85,16 @@ export function isDashboardLayout(
 }
 
 /** Find the first free rectangle in reading order, including gaps above the last row. */
+export function addDashboardWidget(
+  widgets: readonly never[],
+  widget: Omit<DashboardWidget, 'x' | 'y'>,
+  columns?: number,
+): DashboardWidget[];
+export function addDashboardWidget<T extends DashboardWidget>(
+  widgets: readonly T[],
+  widget: Omit<T, 'x' | 'y'>,
+  columns?: number,
+): T[];
 export function addDashboardWidget<T extends DashboardWidget>(
   widgets: readonly T[],
   widget: Omit<T, 'x' | 'y'>,
@@ -98,13 +121,20 @@ export function addDashboardWidget<T extends DashboardWidget>(
   throw new RangeError('No space for dashboard widget');
 }
 
-function settle<T extends DashboardWidget>(item: T, placed: T[]) {
+function settle<T extends DashboardWidget>(
+  item: T,
+  placed: T[],
+  floating = false,
+) {
   // Push through occupied rows, then stop directly above the first obstruction.
   let y = item.y;
   for (const other of [...placed].sort(dashboardOrder)) {
     if (intersects({ ...item, y }, other)) {
       y = other.y + other.height;
     }
+  }
+  if (floating) {
+    return { ...item, y };
   }
   let top = 0;
   for (const other of placed) {
@@ -122,9 +152,11 @@ function settle<T extends DashboardWidget>(item: T, placed: T[]) {
 export function compactDashboard<T extends DashboardWidget>(
   widgets: readonly T[],
 ) {
-  const result: T[] = [];
+  const result = widgets.filter((item) => item.locked);
   for (const item of [...widgets].sort(dashboardOrder)) {
-    result.push(settle(item, result));
+    if (!item.locked) {
+      result.push(settle(item, result));
+    }
   }
   return result.sort(dashboardOrder);
 }
@@ -133,84 +165,120 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(value, max));
 }
 
-function resize(
-  item: DashboardWidget,
-  dx: number,
-  dy: number,
-  columns: number,
-) {
-  const limit = Math.min(columns - item.x, item.maxWidth ?? columns);
-  const width = clamp(item.width + dx, item.minWidth ?? 1, limit);
-  const height = clamp(
-    item.height + dy,
-    item.minHeight ?? 1,
-    item.maxHeight ?? Number.MAX_SAFE_INTEGER,
+interface Delta {
+  dx: number;
+  dy: number;
+  edge?: string;
+  float?: boolean;
+  onBlocked?: (widget: DashboardWidget) => void;
+}
+
+function resize(item: DashboardWidget, delta: Delta, columns: number) {
+  const { dx, dy, edge = 'se' } = delta;
+  const left = edge.includes('w');
+  const top = edge.includes('n');
+  const limit = left ? item.x + item.width : columns - item.x;
+  const bottom = top ? item.y + item.height : Number.MAX_SAFE_INTEGER;
+  const width = clamp(
+    item.width + (left ? -dx : dx),
+    item.minWidth ?? 1,
+    Math.min(limit, item.maxWidth ?? columns),
   );
-  return { ...item, width, height };
+  const height = clamp(
+    item.height + (top ? -dy : dy),
+    item.minHeight ?? 1,
+    Math.min(bottom, item.maxHeight ?? bottom),
+  );
+  const x = left ? item.x + item.width - width : item.x;
+  const y = top ? item.y + item.height - height : item.y;
+  return { ...item, x, y, width, height };
+}
+
+function sameBox(a: DashboardWidget, b: DashboardWidget) {
+  return (
+    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+  );
+}
+
+/** Place a new or edited rectangle, preserving stationary widgets first. */
+export function place(
+  widgets: readonly DashboardWidget[],
+  target: DashboardWidget,
+  floating = false,
+  onBlocked?: Delta['onBlocked'],
+) {
+  const ordered = widgets
+    .filter((w) => w.id !== target.id)
+    .sort(dashboardOrder);
+  const fixed = ordered.filter((w) => w.locked);
+  const blocked = fixed.find((w) => intersects(target, w));
+  if (blocked) {
+    onBlocked?.(blocked);
+    return widgets;
+  }
+  const placed = [...fixed, target];
+  for (const other of ordered) {
+    if (!other.locked) {
+      placed.push(settle(other, placed, floating));
+    }
+  }
+  return placed.sort(dashboardOrder);
 }
 
 export function changeLayout(
   widgets: readonly DashboardWidget[],
   item: DashboardWidget,
-  action: DashboardAction,
-  delta: { dx: number; dy: number },
+  action: DashboardGesture,
+  delta: Delta,
   columns: number,
 ) {
-  const { dx, dy } = delta;
-  const x = clamp(item.x + dx, 0, columns - item.width);
+  if (item.locked || (action === 'move' ? item.noMove : item.noResize)) {
+    return widgets;
+  }
+  const x = clamp(item.x + delta.dx, 0, columns - item.width);
   const bottom = Math.max(
     0,
     ...widgets.filter((w) => w.id !== item.id).map((w) => w.y + w.height),
   );
-  const y = clamp(item.y + dy, 0, Math.max(item.y, bottom));
+  const y = clamp(
+    item.y + delta.dy,
+    0,
+    delta.float ? Number.MAX_SAFE_INTEGER : Math.max(item.y, bottom),
+  );
   const target =
-    action === 'move' ? { ...item, x, y } : resize(item, dx, dy, columns);
-  if (
-    target.x === item.x &&
-    target.y === item.y &&
-    target.width === item.width &&
-    target.height === item.height
-  ) {
+    action === 'move' ? { ...item, x, y } : resize(item, delta, columns);
+  if (sameBox(target, item)) {
     return widgets;
   }
-  const others = widgets.filter((w) => w.id !== item.id).sort(dashboardOrder);
-  // An equal-size swap keeps a dense row intact instead of pushing its neighbour down.
-  const swap = others.find(
-    (w) =>
-      w.x === target.x &&
-      w.y === target.y &&
-      w.width === item.width &&
-      w.height === item.height,
-  );
-  if (action === 'move' && swap) {
+  const swap = widgets.find((w) => sameBox(w, target));
+  if (action === 'move' && swap && !swap.locked) {
     const moved = { ...swap, x: item.x, y: item.y };
-    if (!intersects(moved, target)) {
-      return [...others.filter((w) => w !== swap), moved, target].sort(
-        dashboardOrder,
-      );
-    }
+    return [
+      ...widgets.filter((w) => w.id !== item.id && w.id !== swap.id),
+      moved,
+      target,
+    ].sort(dashboardOrder);
   }
-  const placed = [target];
-  for (const other of others) {
-    placed.push(settle(other, placed));
-  }
-  return placed.sort(dashboardOrder);
+  return place(widgets, target, delta.float, delta.onBlocked);
 }
 
 /** A phone edits reading order while retaining each desktop span. */
 export function changeStack(
   widgets: readonly DashboardWidget[],
   item: DashboardWidget,
-  action: DashboardAction,
-  dy: number,
+  action: DashboardGesture,
+  movement: Pick<Delta, 'dy' | 'float' | 'edge' | 'onBlocked'>,
   columns: number,
 ) {
+  if (item.locked || (action === 'move' && item.noMove)) {
+    return widgets;
+  }
   if (action === 'resize') {
-    return changeLayout(widgets, item, action, { dx: 0, dy }, columns);
+    return changeLayout(widgets, item, action, { dx: 0, ...movement }, columns);
   }
   const ordered = [...widgets].sort(dashboardOrder);
   const index = ordered.findIndex((w) => w.id === item.id);
-  const destination = clamp(index + dy, 0, ordered.length - 1);
+  const destination = clamp(index + movement.dy, 0, ordered.length - 1);
   if (index === destination) {
     return widgets;
   }
@@ -219,7 +287,7 @@ export function changeStack(
   let x = 0,
     y = 0,
     bottom = 0;
-  return ordered.map((w) => {
+  const nextOrder = ordered.map((w) => {
     if (x + w.width > columns) {
       x = 0;
       y = bottom;
@@ -229,4 +297,8 @@ export function changeStack(
     bottom = Math.max(bottom, y + w.height);
     return next;
   });
+  const shiftedLock = nextOrder.some(
+    (w, i) => w.locked && !sameBox(w, ordered[i]),
+  );
+  return shiftedLock ? widgets : nextOrder;
 }

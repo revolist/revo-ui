@@ -1,21 +1,28 @@
-import { startDragSession } from '../behaviors/drag-session';
+import { containsPoint } from './palette';
+import { track } from './session';
 import {
   dashboardOrder,
   type DashboardWidget,
-  type DashboardAction,
+  type DashboardGesture,
+  compactDashboard,
 } from './layout';
-import { paint, scrollParent, scrollEdge } from './presentation';
+import { paint } from './presentation';
 import type { DashboardLayoutOptions } from './controller';
 
-interface Board extends Required<Omit<DashboardLayoutOptions, 'stackBelow'>> {
+export interface Board extends DashboardLayoutOptions {
   host: HTMLElement;
+  columns: number;
+  gap: number;
+  rowHeight: number;
+  float: boolean;
   stacked: () => boolean;
 }
 
 export interface Handle {
   node: HTMLElement;
   control: HTMLElement;
-  action: DashboardAction;
+  action: DashboardGesture;
+  edge: string;
   item: DashboardWidget;
 }
 
@@ -73,7 +80,7 @@ function preview(
   const start = node.getBoundingClientRect();
   let previous = '';
   let next = widgets;
-  return (last: PointerEvent) => {
+  return (last: PointerEvent, mark: (item?: DashboardWidget) => void) => {
     const bounds = host.getBoundingClientRect();
     const dx = last.clientX - event.clientX + origin.left - bounds.left;
     const dy = last.clientY - event.clientY + origin.top - bounds.top;
@@ -83,10 +90,19 @@ function preview(
       stacked() && action === 'move'
         ? stackDelta(widgets, item, rows)
         : Math.round(rows);
-    if (previous !== `${x}:${y}`) {
+    if (
+      previous !== `${x}:${y}` ||
+      (action === 'move' && !host.hasAttribute('data-rv-preview'))
+    ) {
       previous = `${x}:${y}`;
-      next = propose(handle, x, y);
+      mark();
+      next = propose(handle, x, y, mark);
       paint(host, next, stacked(), node);
+      const box = next.find((w) => w.id === item.id)!;
+      const span = stacked()
+        ? box.height + ' rows'
+        : box.width + ' × ' + box.height;
+      node.dataset.rvSize = span;
       if (action === 'move') {
         host.dataset.rvPreview = '';
         host.style.setProperty('--rv-dashboard-column', node.style.gridColumn);
@@ -106,6 +122,7 @@ type Propose = (
   handle: Handle,
   x: number,
   y: number,
+  mark: (widget: DashboardWidget) => void,
 ) => readonly DashboardWidget[];
 
 export function startWidgetDrag(
@@ -117,48 +134,43 @@ export function startWidgetDrag(
 ) {
   const { host, widgets, stacked, onChange } = board;
   const { node, action, item, control } = handle;
-  const view = host.ownerDocument.defaultView!;
-  control.focus({ preventScroll: true });
-  control.setPointerCapture?.(event.pointerId);
-  const parent = scrollParent(host);
-
   const show = preview(board, handle, event, propose);
+  const target = action === 'move' ? board.removeTarget : undefined;
   let next = widgets;
-  let frame = 0;
-  let last = event;
-  function update() {
-    next = show(last);
-    if (scrollEdge(parent, last.clientY)) {
-      frame = view.requestAnimationFrame(update);
-    }
-  }
-
-  function finish(commit: boolean) {
-    view.cancelAnimationFrame(frame);
-    release();
-    if (control.hasPointerCapture?.(event.pointerId)) {
-      control.releasePointerCapture(event.pointerId);
-    }
-    delete node.dataset.rvDragging;
-    delete host.dataset.rvPreview;
-    host.style.removeProperty('--rv-dashboard-column');
-    host.style.removeProperty('--rv-dashboard-row');
-    node.style.translate = '';
-    paint(host, widgets, stacked());
-    if (commit && next !== widgets) {
-      onChange([...next], item.id, action);
-    }
-  }
-  const stop = startDragSession(control, event, {
-    onMove(move) {
-      last = move;
-      view.cancelAnimationFrame(frame);
-      update();
+  return track(board, control, event, {
+    release,
+    update(last, mark) {
+      host.dataset.rvPlacing = action;
+      const removing = target && containsPoint(target, last);
+      target?.toggleAttribute('data-rv-hover', !!removing);
+      node.toggleAttribute('data-rv-removing', !!removing);
+      if (removing) {
+        mark();
+        delete host.dataset.rvPreview;
+        paint(host, widgets, stacked());
+        node.style.translate = '';
+        return false;
+      }
+      next = show(last, mark);
+      return true;
     },
-    onFinish: finish,
+    finish(commit) {
+      const removing = target?.hasAttribute('data-rv-hover');
+      target?.removeAttribute('data-rv-hover');
+      node.removeAttribute('data-rv-removing');
+      delete node.dataset.rvSize;
+      delete node.dataset.rvDragging;
+      node.style.translate = '';
+      if (commit && removing) {
+        const remaining = widgets.filter((w) => w.id !== item.id);
+        onChange(
+          board.float ? remaining : compactDashboard(remaining),
+          item.id,
+          'remove',
+        );
+      } else if (commit && next !== widgets) {
+        onChange([...next], item.id, action);
+      }
+    },
   });
-  return () => {
-    stop();
-    finish(false);
-  };
 }

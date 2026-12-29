@@ -120,11 +120,18 @@
   font-weight: 550;
   color: var(--ink);
 }
+.sales-chart-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
 .sales-bars {
   flex: 1;
   display: flex;
   position: relative;
-  margin: 16px 0 25px 48px;
+  margin: 16px 0 29px 48px;
   direction: ltr;
 }
 .sales-tick {
@@ -303,7 +310,10 @@
 }
 @container (max-width:440px) {
   .sales-bars {
-    margin-left: 40px;
+    margin-left: 39px;
+  }
+  .sales-bars:has(:nth-child(14)) {
+    min-width: calc(12 * 24px);
   }
   .sales-bars:has(:nth-child(14)) .sales-bar:nth-child(odd) span {
     display: none;

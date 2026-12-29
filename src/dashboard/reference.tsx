@@ -23,6 +23,35 @@ function bind() {
 }
 let dispose = bind();
 // Call dispose() when the dashboard unmounts.`;
+const markup = `<section id="reports" aria-label="Reports">
+  <article data-rv-widget="sales">
+    <button data-rv-move>Sales</button>
+    <!-- Mount your chart or grid here. -->
+    <button data-rv-resize="se">Resize sales</button>
+  </article>
+  <article data-rv-widget="orders">
+    <button data-rv-move>Orders</button>
+    <button data-rv-resize="se">Resize orders</button>
+  </article>
+</section>`;
+
+const library = `// Add to the options in bind(). The palette contains buttons
+// such as <button data-rv-add="orders">Orders</button>.
+palette: {
+  element: document.querySelector<HTMLElement>('#library')!,
+  create(type) {
+    if (type !== 'orders') return;
+    return { id: 'orders:' + crypto.randomUUID(), width: 4, height: 3 };
+  },
+},
+removeTarget: document.querySelector<HTMLElement>('#remove')!,
+onChange(next, id, action) {
+  dispose();
+  widgets = next;
+  renderWidgets(host, next); // Your renderer mounts or removes widget content.
+  dispose = bind();
+},`;
+
 export function DashboardReference() {
   return (
     <section class="component-api" id="dashboard-api">
@@ -32,6 +61,9 @@ export function DashboardReference() {
         Map one direct child to each widget ID. The host keeps the data and the
         saved layout.
       </p>
+      <pre tabIndex={0} style={{ overflow: 'auto' }}>
+        <Highlight code={markup} />
+      </pre>
       <pre tabIndex={0} style={{ overflow: 'auto' }}>
         <Highlight code={usage} />
       </pre>
@@ -47,11 +79,50 @@ export function DashboardReference() {
         <code>isDashboardLayout</code> to check stored positions before
         restoring them.
       </p>
+      <h4>Editing and placement</h4>
+      <p>
+        Drag a handle or focus it and use the arrow keys. Escape cancels an
+        active drag. Set <code>data-rv-resize</code> to n, s, e, w, ne, nw, se
+        or sw. The default is se. East is the inline end, which reverses in RTL.
+        Set <code>locked</code> to reserve a rectangle. Use <code>noMove</code>{' '}
+        or <code>noResize</code> to disable only the direct gesture while
+        allowing neighboring widgets to push that item.
+      </p>
+      <p>
+        With <code>float: true</code>, moving a widget leaves open spaces in
+        place. Use Compact in the example to close gaps once, or enable
+        Auto-pack to close gaps around each edit.
+      </p>
       <p>
         Below <code>stackBelow</code> (640px by default), vertical moves edit
         reading order and vertical resizing edits height. Set it to zero to keep
         all columns.
       </p>
+      <LibraryReference />
     </section>
+  );
+}
+
+function LibraryReference() {
+  return (
+    <>
+      <h4>Adding, removing and saving widgets</h4>
+      <pre tabIndex={0} style={{ overflow: 'auto' }}>
+        <Highlight code={library} />
+      </pre>
+      <p>
+        Each accepted drop calls <code>onChange(next, id, action)</code> once.
+        Actions are move, resize, add and remove. The removed ID is absent from
+        the next layout. Style <code>[data-rv-hover]</code> on the removal
+        target for feedback. Keep a click handler on library buttons for
+        keyboard use and stacked screens.
+      </p>
+      <p>
+        In the example, open Edit layout and choose Layouts to export or import
+        JSON. Save the widget array separately from report data. Validate
+        geometry with <code>isDashboardLayout</code> and check IDs against your
+        permitted widget types before rendering saved layouts.
+      </p>
+    </>
   );
 }

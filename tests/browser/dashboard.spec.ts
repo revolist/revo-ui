@@ -164,3 +164,128 @@ test('moves a phone widget with touch', async ({ browser, browserName }) => {
   );
   await page.close();
 });
+
+test('searches and inserts one widget at the preview, rejects locked drops and cancels outside', async ({
+  page,
+}) => {
+  await page.goto(dashboard);
+  await button(page, 'Add widget').click();
+  await button(page, 'Lock Total revenue').click();
+  await page.getByRole('searchbox').fill('profit');
+  const source = button(page, 'Gross profit');
+  const target = widget(page, 'Total revenue');
+  const profit = widget(page, 'Gross profit');
+  await source.dragTo(target);
+  await expect(profit).toHaveCount(0);
+  await source.dragTo(page.getByRole('heading', { name: 'Sales overview' }));
+  await expect(profit).toHaveCount(0);
+  const position = (await widget(page, 'Gross margin').boundingBox())!;
+  await source.dragTo(widget(page, 'Gross margin'));
+  await expect(profit).toHaveCount(1);
+  expect((await profit.boundingBox())!.x).toBeCloseTo(position.x, 0);
+  await button(page, 'Undo').click();
+  await expect(profit).toHaveCount(0);
+  await button(page, 'Done').click();
+  await page.reload();
+  await button(page, 'Edit layout').click();
+  await expect(button(page, 'Unlock Total revenue')).toBeVisible();
+  await expect(button(page, 'Resize Total revenue')).toHaveCount(0);
+});
+test('resizes from the left, removes by dropping and restores with undo', async ({
+  page,
+}) => {
+  await page.goto(dashboard);
+  await button(page, 'Edit layout').click();
+  const regions = widget(page, 'Regional targets');
+  const before = (await regions.boundingBox())!;
+  await drag(page, regions.locator('[data-rv-resize="w"]'), -105, 0);
+  const after = (await regions.boundingBox())!;
+  expect(after.width).toBeGreaterThan(before.width);
+  expect(after.x + after.width).toBeCloseTo(before.x + before.width, 0);
+  const move = (await button(page, 'Move Gross margin').boundingBox())!;
+  await page.mouse.move(move.x + 12, move.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(move.x + 30, move.y + 12);
+  const trash = page.getByText('Drop to remove', { exact: true });
+  await expect(trash).toBeVisible();
+  const bounds = (await trash.boundingBox())!;
+  await page.mouse.move(bounds.x + 40, bounds.y + 10);
+  await page.mouse.up();
+  await expect(widget(page, 'Gross margin')).toHaveCount(0);
+  await button(page, 'Undo').click();
+  await expect(widget(page, 'Gross margin')).toBeVisible();
+});
+test('round-trips an exported dashboard and rejects invalid imports without replacing it', async ({
+  page,
+}) => {
+  await page.goto(dashboard);
+  await button(page, 'Edit layout').click();
+  await button(page, 'Lock Total revenue').click();
+  await button(page, 'Layouts').click();
+  const download = page.waitForEvent('download');
+  await button(page, 'Export layout').click();
+  const path = await (await download).path();
+  await button(page, 'Order activity').click();
+  await expect(widget(page, 'Monthly orders')).toBeVisible();
+  await button(page, 'Layouts').click();
+  const file = page.getByLabel('Layout file');
+  await file.setInputFiles({
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('[{"id":"invalid"}]'),
+  });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(widget(page, 'Monthly orders')).toBeVisible();
+  await file.setInputFiles(path);
+  await expect(button(page, 'Unlock Total revenue')).toBeVisible();
+  await expect(widget(page, 'Monthly orders')).toHaveCount(0);
+});
+
+test('keeps intentional gaps and lets the user compact them on demand', async ({
+  page,
+}) => {
+  await page.goto(dashboard);
+  await button(page, 'Edit layout').click();
+  await button(page, 'Auto-pack').click();
+  const chart = widget(page, 'Revenue vs. budget');
+  const top = (await chart.boundingBox())!.y;
+  for (const kind of ['Total revenue', 'Gross margin', 'Orders']) {
+    await button(page, 'Remove ' + kind).click();
+  }
+  expect((await chart.boundingBox())!.y).toBeCloseTo(top, 0);
+  await button(page, 'Compact').click();
+  expect((await chart.boundingBox())!.y).toBeLessThan(top);
+  await button(page, 'Undo').click();
+  expect((await chart.boundingBox())!.y).toBeCloseTo(top, 0);
+});
+
+test('cancels a library placement with Escape and keeps the library usable', async ({
+  page,
+}) => {
+  await page.goto(dashboard);
+  await button(page, 'Add widget').click();
+  const source = button(page, 'Gross profit');
+  await source.scrollIntoViewIfNeeded();
+  await drag(page, source, -435, -354, true);
+  await expect(widget(page, 'Gross profit')).toHaveCount(0);
+  await expect(source).toBeFocused();
+  await source.press('Enter');
+  await expect(widget(page, 'Gross profit')).toHaveCount(1);
+});
+
+test('reaches the last reporting month on a narrow phone without scrolling the page sideways', async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 720 },
+    hasTouch: true,
+  });
+  await page.goto(dashboard);
+  const chart = widget(page, 'Revenue vs. budget');
+  await chart.getByRole('button', { name: /^Dec / }).tap();
+  await expect(chart).toContainText('Dec · $306,000');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.close();
+});

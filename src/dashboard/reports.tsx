@@ -68,6 +68,17 @@ function Metric({
     </div>
   );
 }
+function Scale({ volume }: { volume: boolean }) {
+  return (
+    <>
+      {[4, 3, 2, 1, 0].map((t) => (
+        <div class="sales-tick" key={t} style={{ bottom: t * 25 + '%' }}>
+          <span>{volume ? integer(t * 500) : '$' + t * 80 + 'k'}</span>
+        </div>
+      ))}
+    </>
+  );
+}
 function Trend({ report, volume }: { report: Sales; volume: boolean }) {
   const [selected, setSelected] = useState<string>();
   const { rows } = report;
@@ -94,35 +105,33 @@ function Trend({ report, volume }: { report: Sales; volume: boolean }) {
           </strong>
         )}
       </div>
-      <div class="sales-bars">
-        {[4, 3, 2, 1, 0].map((t) => (
-          <div class="sales-tick" key={t} style={{ bottom: t * 25 + '%' }}>
-            <span>{volume ? integer(t * 500) : '$' + t * 80 + 'k'}</span>
-          </div>
-        ))}
-        {rows.map((r) => {
-          const details = volume
-            ? integer(r.orders)
-            : money(r.revenue) + ' actual, ' + money(r.target) + ' budget';
-          return (
-            <Button
-              unstyled
-              key={r.month}
-              class="sales-bar"
-              aria-label={r.month + ' ' + details}
-              onClick={() => setSelected(r.month)}
-              onMouseEnter={() => setSelected(r.month)}
-              onFocus={() => setSelected(r.month)}
-              onBlur={() => setSelected(undefined)}
-            >
-              <i style={{ height: (value(r) / top) * 100 + '%' }} />
-              {!volume && (
-                <i style={{ height: (r.target / top) * 100 + '%' }} />
-              )}
-              <span>{r.month}</span>
-            </Button>
-          );
-        })}
+      <div class="sales-chart-scroll">
+        <div class="sales-bars">
+          <Scale volume={volume} />
+          {rows.map((r) => {
+            const details = volume
+              ? integer(r.orders)
+              : money(r.revenue) + ' actual, ' + money(r.target) + ' budget';
+            return (
+              <Button
+                unstyled
+                key={r.month}
+                class="sales-bar"
+                aria-label={r.month + ' ' + details}
+                onClick={() => setSelected(r.month)}
+                onMouseEnter={() => setSelected(r.month)}
+                onFocus={() => setSelected(r.month)}
+                onBlur={() => setSelected(undefined)}
+              >
+                <i style={{ height: (value(r) / top) * 100 + '%' }} />
+                {!volume && (
+                  <i style={{ height: (r.target / top) * 100 + '%' }} />
+                )}
+                <span>{r.month}</span>
+              </Button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

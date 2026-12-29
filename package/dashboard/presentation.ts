@@ -16,6 +16,7 @@ export function paint(
   stacked: boolean,
   active?: HTMLElement,
 ) {
+  host.toggleAttribute('data-rv-stacked', stacked);
   const nodes = widgetNodes(host);
   const old = new Map<HTMLElement, DOMRect>();
   if (active && isUiMotionEnabled(host)) {

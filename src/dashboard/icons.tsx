@@ -1,5 +1,11 @@
 import { h } from 'preact';
 const paths = {
+  locked: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+  unlock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0m-4 7v3',
+  trash: 'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7',
+  compact: 'M3 4h18M4 20h16M8 12l4-4 4 4m-4-4v8',
+  search: 'M18 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0Zm-2 5 5 6',
+  reset: 'M4 10a8 8 0 1 1 1 7M4 4v6h6',
   add: 'M12 5v14M5 12h14',
   edit: 'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z',
   done: 'M4 13l5 5L20 6',

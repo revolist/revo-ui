@@ -235,13 +235,6 @@
 .sales-board [data-rv-resize]:dir(rtl) {
   transform: scaleX(-1);
 }
-.sales-board[data-editing='true'] article {
-  border-style: dashed;
-  border-color: var(--sub);
-}
-.sales-board[data-editing='true'] article:is(:hover, :focus-within) {
-  outline: 2px solid var(--sea);
-}
 .sales-empty {
   padding: 40px 0;
   display: grid;

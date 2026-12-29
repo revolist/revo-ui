@@ -97,6 +97,7 @@ interface ToolbarProps {
   setEditing: (editing: boolean) => void;
   undo?: () => void;
   redo?: () => void;
+  library: boolean;
   openPicker: () => void;
 }
 export function Toolbar({
@@ -107,6 +108,7 @@ export function Toolbar({
   setEditing,
   undo,
   redo,
+  library,
   openPicker,
 }: ToolbarProps) {
   return (
@@ -136,11 +138,20 @@ export function Toolbar({
         )}
         <Action
           name={editing ? 'done' : 'edit'}
+          primary={editing}
           label={editing ? 'Done' : 'Edit layout'}
           text
           run={() => setEditing(!editing)}
         />
-        <Action name="add" label="Add widget" primary text run={openPicker} />
+        {!library && (
+          <Action
+            name="add"
+            label="Add widget"
+            primary={!editing}
+            text
+            run={openPicker}
+          />
+        )}
       </div>
     </div>
   );

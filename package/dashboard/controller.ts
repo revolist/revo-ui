@@ -1,4 +1,9 @@
-import { startWidgetDrag, type Handle } from './drag';
+import {
+  dragFromPalette,
+  paletteEntry,
+  type DashboardPalette,
+} from './palette';
+import { startWidgetDrag, type Handle, type Board } from './drag';
 import {
   changeLayout,
   changeStack,
@@ -10,6 +15,12 @@ import { paint, widgetNodes } from './presentation';
 
 export interface DashboardLayoutOptions {
   widgets: readonly DashboardWidget[];
+  /** Preserve empty rows when moving or resizing other widgets. */
+  float?: boolean;
+  /** Optional external drag sources. Keep click-to-add available for keyboard users. */
+  palette?: DashboardPalette;
+  /** Dropping a move handle here proposes removal through onChange. */
+  removeTarget?: HTMLElement;
   /** Defaults to 12 columns, 72px rows and 12px gaps. */
   columns?: number;
   rowHeight?: number;
@@ -41,9 +52,20 @@ function readHandle(
   }
   const item = widgets.find((w) => w.id === node.dataset.rvWidget);
   const action = control.hasAttribute('data-rv-resize') ? 'resize' : 'move';
-  if (item) {
-    return { node, control, item, action };
+  if (
+    !item ||
+    item.locked ||
+    (action === 'move' ? item.noMove : item.noResize)
+  ) {
+    return;
   }
+  return {
+    node,
+    control,
+    item,
+    action,
+    edge: control.dataset.rvResize || 'se',
+  };
 }
 
 const keys: Record<string, number[]> = {
@@ -72,7 +94,7 @@ function watchWidth(host: HTMLElement, refresh: () => void) {
     view.cancelAnimationFrame(resizeFrame);
   };
 }
-function configure(host: HTMLElement, options: DashboardLayoutOptions) {
+function configure(host: HTMLElement, options: DashboardLayoutOptions): Board {
   const {
     widgets,
     columns = 12,
@@ -89,6 +111,9 @@ function configure(host: HTMLElement, options: DashboardLayoutOptions) {
     throw new RangeError('Invalid dashboard layout');
   }
   host.classList.add('rv-dashboard');
+  host.style.setProperty('--rv-dashboard-columns', String(columns));
+  host.style.setProperty('--rv-dashboard-gap', gap + 'px');
+  host.style.setProperty('--rv-dashboard-row-height', rowHeight + 'px');
   host.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
   host.style.gridAutoRows = `${rowHeight}px`;
   host.style.gap = `${gap}px`;
@@ -99,28 +124,57 @@ function configure(host: HTMLElement, options: DashboardLayoutOptions) {
     columns,
     gap,
     rowHeight,
+    float: options.float ?? false,
+    palette: options.palette,
+    removeTarget: options.removeTarget,
     stacked: () => host.clientWidth < stackBelow,
     onChange,
   };
 }
 
-function proposal(board: ReturnType<typeof configure>) {
-  const { host, widgets, columns, stacked } = board;
+function proposal(board: Board) {
+  const { host, widgets, columns, stacked, float } = board;
   const view = host.ownerDocument.defaultView!;
-  const direction = () =>
-    view.getComputedStyle(host).direction === 'rtl' ? -1 : 1;
-  return function propose({ item, action }: Handle, dx: number, dy: number) {
+  return (
+    { item, action, edge }: Handle,
+    dx: number,
+    dy: number,
+    onBlocked?: (widget: DashboardWidget) => void,
+  ) => {
+    const horizontal = action === 'move' || /[we]/.test(edge);
+    const vertical = action === 'move' || /[ns]/.test(edge);
+    const direction = view.getComputedStyle(host).direction === 'rtl' ? -1 : 1;
+    const movement = { dy: vertical ? dy : 0, edge, float, onBlocked };
     if (stacked()) {
-      return changeStack(widgets, item, action, dy, columns);
+      return changeStack(widgets, item, action, movement, columns);
     }
     return changeLayout(
       widgets,
       item,
       action,
-      { dx: dx * direction(), dy },
+      { dx: horizontal ? dx * direction : 0, ...movement },
       columns,
     );
   };
+}
+
+function clearGrid(host: HTMLElement) {
+  host.classList.remove('rv-dashboard');
+  delete host.dataset.rvStacked;
+  for (const prop of [
+    'grid-template-columns',
+    'grid-auto-rows',
+    'gap',
+    '--rv-dashboard-columns',
+    '--rv-dashboard-gap',
+    '--rv-dashboard-row-height',
+  ]) {
+    host.style.removeProperty(prop);
+  }
+  for (const node of widgetNodes(host).values()) {
+    node.style.gridColumn = '';
+    node.style.gridRow = '';
+  }
 }
 
 /** Bind an existing widget tree. Rebind after rendering a new controlled layout. */
@@ -156,16 +210,25 @@ export function attachDashboardLayout(
     if (cancel || event.button !== 0 || !event.isPrimary) {
       return;
     }
+    const release = () => {
+      cancel = undefined;
+    };
+    if (event.currentTarget === board.palette?.element) {
+      const entry = paletteEntry(board, event);
+      if (entry) {
+        cancel = dragFromPalette(board, event, entry, release);
+      }
+      return;
+    }
     const handle = readHandle(host, event, widgets);
     if (!handle) {
       return;
     }
     event.preventDefault();
 
-    cancel = startWidgetDrag(board, event, handle, propose, () => {
-      cancel = undefined;
-    });
+    cancel = startWidgetDrag(board, event, handle, propose, release);
   }
+  board.palette?.element.addEventListener('pointerdown', pointer);
   host.addEventListener('keydown', keyboard);
   host.addEventListener('pointerdown', pointer);
   return () => {
@@ -173,13 +236,7 @@ export function attachDashboardLayout(
     disconnect();
     host.removeEventListener('keydown', keyboard);
     host.removeEventListener('pointerdown', pointer);
-    host.classList.remove('rv-dashboard');
-    for (const prop of ['grid-template-columns', 'grid-auto-rows', 'gap']) {
-      host.style.removeProperty(prop);
-    }
-    for (const node of widgetNodes(host).values()) {
-      node.style.gridColumn = '';
-      node.style.gridRow = '';
-    }
+    board.palette?.element.removeEventListener('pointerdown', pointer);
+    clearGrid(host);
   };
 }

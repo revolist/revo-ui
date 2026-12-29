@@ -1,22 +1,21 @@
-import { h } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { ButtonControl as Button } from '@revolist/ui/native-control';
+import { h, type RefObject } from 'preact';
+import { useState, useRef, useLayoutEffect } from 'preact/hooks';
+import { useHistory } from './dashboard/board';
+
 import { Dialog } from '@revolist/ui/preact';
 import {
   addDashboardWidget,
   attachDashboardLayout,
   compactDashboard,
-  isDashboardLayout,
   type DashboardWidget,
 } from '@revolist/ui/native';
 import { Example } from './catalog';
-import { Action, Picker, Toolbar } from './dashboard/toolbar';
+import { Picker, Toolbar } from './dashboard/toolbar';
 import {
   createWidget,
-  defaultLayout,
+  kinds,
   definitions,
   kindOf,
-  kinds,
   periods,
   sales,
   type Kind,
@@ -26,217 +25,128 @@ import { Icon } from './dashboard/icons';
 import './dashboard/font.css';
 import './dashboard/dashboard.css';
 import './dashboard/reports.css';
+import './dashboard/editor.css';
+import { WidgetLibrary, WidgetGrid, EditorBar } from './dashboard/editor';
 
-const storage = 'revo-ui:sales-layout:1';
-function load() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storage) ?? 'null');
-    if (
-      isDashboardLayout(saved) &&
-      saved.every((w) => kinds.includes(kindOf(w)))
-    ) {
-      return saved;
-    }
-  } catch {
-    /* Storage is optional in embedded previews. */
+function restoreFocus(host: HTMLElement, id: string) {
+  const widget = Array.from(host.children).find(
+    (el) => el.getAttribute('data-rv-widget') === id,
+  );
+  if (widget && !widget.contains(document.activeElement)) {
+    widget.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
-  return defaultLayout();
+  widget?.scrollIntoView({ block: 'nearest' });
 }
-
-function useHistory() {
-  const [widgets, setWidgets] = useState(load);
-  const [past, setPast] = useState<DashboardWidget[][]>([]);
-  const [future, setFuture] = useState<DashboardWidget[][]>([]);
-  const [message, setMessage] = useState('');
-  function save(next: DashboardWidget[], text: string) {
-    setWidgets(next);
-    try {
-      localStorage.setItem(storage, JSON.stringify(next));
-    } catch {
-      text += ' Storage unavailable. Changes last until reload.';
-    }
-    setMessage(text);
-  }
-  function change(next: DashboardWidget[], message: string) {
-    setPast([...past.slice(-39), widgets]);
-    setFuture([]);
-    save(next, message);
-  }
-  function undo() {
-    if (!past.length) {
-      return;
-    }
-    setPast(past.slice(0, -1));
-    setFuture([...future, widgets]);
-    save(past.at(-1)!, 'Layout change undone');
-  }
-  function redo() {
-    if (!future.length) {
-      return;
-    }
-    setFuture(future.slice(0, -1));
-    setPast([...past, widgets]);
-    save(future.at(-1)!, 'Layout change restored');
-  }
-  return {
-    widgets,
-    change,
-    message,
-    undo: past.length ? undo : undefined,
-    redo: future.length ? redo : undefined,
-  };
+function instance(kind: Kind) {
+  const id = kind + ':' + crypto.getRandomValues(new Uint32Array(2)).join('-');
+  return createWidget(kind, id);
 }
-
-function useBoard(history: ReturnType<typeof useHistory>, editing: boolean) {
-  const grid = useRef<HTMLDivElement>(null);
-  const { widgets, change } = history;
+type Panel = RefObject<HTMLDivElement>;
+function useLayoutBinding(
+  { widgets, change }: ReturnType<typeof useHistory>,
+  { grid, palette, trash }: { grid: Panel; palette: Panel; trash: Panel },
+  {
+    editing,
+    library,
+    floating,
+  }: { editing: boolean; library: boolean; floating: boolean },
+) {
   const focus = useRef<string>();
   useLayoutEffect(() => {
     const host = grid.current!;
     const release = attachDashboardLayout(host, {
       widgets,
+      float: floating,
+      palette:
+        library && palette.current
+          ? {
+              element: palette.current,
+              create: (key) =>
+                kinds.includes(key as Kind) ? instance(key as Kind) : undefined,
+            }
+          : undefined,
+      removeTarget: trash.current ?? undefined,
       rowHeight: 65,
       gap: 16,
       stackBelow: 720,
       onChange(next, id, action) {
+        if (action === 'remove') {
+          const removed = widgets.find((w) => w.id === id)!;
+          focus.current = next[0]?.id;
+          change(next, definitions[kindOf(removed)][0] + ' removed');
+          return;
+        }
         const w = next.find((item) => item.id === id)!;
         focus.current = id;
         const position =
-          action === 'move'
+          action !== 'resize'
             ? `column ${w.x + 1}, row ${w.y + 1}`
             : `${w.width} columns by ${w.height} rows`;
         change(next, definitions[kindOf(w)][0] + ', ' + position);
       },
     });
     if (focus.current) {
-      const widget = Array.from(host.children).find(
-        (el) => el.getAttribute('data-rv-widget') === focus.current,
-      );
-      const selector = editing ? '[data-rv-move]' : 'button';
-      if (widget && !widget.contains(document.activeElement)) {
-        widget
-          .querySelector<HTMLElement>(selector)
-          ?.focus({ preventScroll: true });
-      }
-      widget?.scrollIntoView({ block: 'nearest' });
+      restoreFocus(host, focus.current);
       focus.current = undefined;
     }
     return release;
-  }, [widgets, editing]);
+  }, [widgets, editing, floating, library]);
+  return focus;
+}
+export function useBoard(
+  history: ReturnType<typeof useHistory>,
+  editing: boolean,
+  library: boolean,
+) {
+  const grid = useRef<HTMLDivElement>(null);
+  const palette = useRef<HTMLDivElement>(null);
+  const trash = useRef<HTMLDivElement>(null);
+  const [floating, setFloating] = useState(false);
+  const { widgets, change } = history;
+  const focus = useLayoutBinding(
+    history,
+    { grid, palette, trash },
+    { editing, library, floating },
+  );
   function add(kind: Kind) {
-    const id =
-      kind + ':' + crypto.getRandomValues(new Uint32Array(2)).join('-');
-    focus.current = id;
+    const entry = instance(kind);
+    focus.current = entry.id;
     change(
-      addDashboardWidget<DashboardWidget>(widgets, createWidget(kind, id)),
+      addDashboardWidget<DashboardWidget>(widgets, entry),
       definitions[kind][0] + ' added',
     );
   }
   function remove(w: DashboardWidget) {
-    const next = compactDashboard(widgets.filter((item) => item !== w));
+    const rest = widgets.filter((item) => item !== w);
+    const next = floating ? rest : compactDashboard(rest);
     focus.current = next[Math.min(widgets.indexOf(w), next.length - 1)]?.id;
     change(next, definitions[kindOf(w)][0] + ' removed');
   }
-  return { grid, add, remove };
+  function lock(w: DashboardWidget) {
+    focus.current = w.id;
+    change(
+      widgets.map((item) => (item === w ? { ...w, locked: !w.locked } : item)),
+      definitions[kindOf(w)][0] + (w.locked ? ' unlocked' : ' locked'),
+    );
+  }
+  function compact() {
+    change(compactDashboard(widgets), 'Gaps closed');
+  }
+  return {
+    grid,
+    add,
+    remove,
+    lock,
+    palette,
+    trash,
+    compact,
+    floating,
+    setFloating,
+    widgets,
+    change,
+  };
 }
 
-function WidgetHeader({
-  widget,
-  editing,
-  remove,
-  expand,
-}: {
-  widget: DashboardWidget;
-  editing: boolean;
-  remove: () => void;
-  expand: () => void;
-}) {
-  const kind = kindOf(widget);
-  const name = definitions[kind][0];
-  return (
-    <header>
-      {editing ? (
-        <Button
-          unstyled
-          data-rv-move=""
-          aria-label={'Move ' + name}
-          title="Drag or use arrow keys"
-        >
-          <Icon name="drag" />
-          {name}
-        </Button>
-      ) : (
-        <span>{name}</span>
-      )}
-      {editing ? (
-        <Action name="remove" label={'Remove ' + name} run={remove} />
-      ) : (
-        <Action name="focus" label={'Expand ' + name} run={expand} />
-      )}
-    </header>
-  );
-}
-
-function EmptyDashboard({ add }: { add: () => void }) {
-  return (
-    <div class="sales-empty">
-      Your dashboard is empty.
-      <Action name="add" label="Choose a widget" text run={add} />
-    </div>
-  );
-}
-
-function WidgetGrid({
-  board,
-  widgets,
-  editing,
-  report,
-  open,
-}: {
-  board: ReturnType<typeof useBoard>;
-  widgets: DashboardWidget[];
-  editing: boolean;
-  report: ReturnType<typeof sales>;
-  open: (kind: Kind | 'add') => void;
-}) {
-  const { grid, remove } = board;
-  return (
-    <>
-      <div ref={grid}>
-        {widgets.map((w) => {
-          const kind = kindOf(w);
-          return (
-            <article
-              key={w.id}
-              data-rv-widget={w.id}
-              data-kind={kind}
-              aria-label={definitions[kind][0]}
-            >
-              <WidgetHeader
-                widget={w}
-                editing={editing}
-                remove={() => remove(w)}
-                expand={() => open(kind)}
-              />
-              <Report kind={kind} report={report} />
-              {editing && (
-                <Button
-                  unstyled
-                  data-rv-resize=""
-                  aria-label={'Resize ' + definitions[kind][0]}
-                  title="Drag or use arrow keys"
-                >
-                  <Icon name="resize" />
-                </Button>
-              )}
-            </article>
-          );
-        })}
-      </div>
-      {!widgets.length && <EmptyDashboard add={() => open('add')} />}
-    </>
-  );
-}
 function ReportDialog({
   period,
   dialog,
@@ -279,18 +189,48 @@ function ReportDialog({
     </Dialog>
   );
 }
-function EditHint({ reset }: { reset: () => void }) {
-  return (
-    <div class="sales-hint">
-      <span>
-        Drag a title to move. Resize from the corner. Use arrow keys on either
-        handle or Esc to cancel a drag.
-      </span>
-      <Button unstyled onClick={reset}>
-        Reset layout
-      </Button>
-    </div>
-  );
+function useWideEditor() {
+  const frame = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      setWide(entry.contentRect.width >= 1030),
+    );
+    observer.observe(frame.current!);
+    return () => observer.disconnect();
+  }, []);
+  return { frame, wide };
+}
+
+function useWorkspace() {
+  const [editing, setEditing] = useState(false);
+  const [period, setPeriod] = useState(periods[0]);
+  const [dialog, setDialog] = useState<Kind | 'add'>();
+  const history = useHistory();
+  const { frame, wide } = useWideEditor();
+  const library = wide && editing && dialog === 'add';
+  const board = useBoard(history, editing, library);
+  function openPicker() {
+    if (wide) {
+      setEditing(true);
+    }
+    setDialog('add');
+  }
+  const done = (value: boolean) => {
+    setEditing(value);
+    setDialog(undefined);
+  };
+  const toolbar = {
+    editing,
+    setEditing: done,
+    library,
+    period,
+    setPeriod,
+    openPicker,
+    undo: history.undo,
+    redo: history.redo,
+  };
+  return { frame, board, dialog, setDialog, toolbar, message: history.message };
 }
 
 export function SalesDashboard({
@@ -298,50 +238,50 @@ export function SalesDashboard({
 }: {
   standalone?: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [period, setPeriod] = useState(periods[0]);
-  const [dialog, setDialog] = useState<Kind | 'add'>();
-  const history = useHistory();
-  const { widgets, change, undo, redo, message } = history;
-  const board = useBoard(history, editing);
+  const { frame, board, dialog, setDialog, toolbar, message } = useWorkspace();
+  const { editing, library, period, openPicker } = toolbar;
   const report = sales(period);
   return (
     <div
       class={'sales-board' + (standalone ? ' is-workspace' : '')}
       data-editing={editing}
     >
-      <div class="sales-frame">
-        <Toolbar
-          standalone={standalone}
-          editing={editing}
-          setEditing={setEditing}
-          period={period}
-          setPeriod={setPeriod}
-          undo={undo}
-          redo={redo}
-          openPicker={() => setDialog('add')}
-        />
-        {editing && (
-          <EditHint
-            reset={() => change(defaultLayout(), 'Default layout restored')}
-          />
-        )}
+      <div class="sales-frame" ref={frame}>
+        <Toolbar standalone={standalone} {...toolbar} />
+        {editing && <EditorBar board={board} />}
         <span class="sales-live" role="status">
           {message}
         </span>
-        <WidgetGrid
-          board={board}
-          widgets={widgets}
-          editing={editing}
-          report={report}
-          open={setDialog}
-        />
+        <div class="sales-canvas" data-library={library}>
+          <WidgetGrid
+            board={board}
+            editing={editing}
+            report={report}
+            open={(kind) => (kind === 'add' ? openPicker() : setDialog(kind))}
+          />
+          {library && (
+            <WidgetLibrary
+              panel={board.palette}
+              add={board.add}
+              close={() => setDialog(undefined)}
+              report={report}
+            />
+          )}
+          {editing && (
+            <div ref={board.trash} aria-hidden="true" class="sales-trash">
+              <Icon name="trash" />
+              Drop to remove
+            </div>
+          )}
+        </div>
       </div>
       <ReportDialog
-        {...{ period, dialog, report }}
+        period={period}
+        dialog={library ? undefined : dialog}
+        report={report}
         close={() => setDialog(undefined)}
         add={(kind) => {
-          setEditing(true);
+          toolbar.setEditing(true);
           board.add(kind);
         }}
       />

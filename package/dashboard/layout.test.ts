@@ -22,6 +22,8 @@ const c = { id: 'c', x: 0, y: 2, width: 6, height: 3 };
 const initial = [a, b, c];
 
 it('fills the first available gap and closes gaps after removal', () => {
+  const first = addDashboardWidget([], { id: 'a', width: 3, height: 2 });
+  expect(first).toEqual([{ id: 'a', x: 0, y: 0, width: 3, height: 2 }]);
   const added = addDashboardWidget<DashboardWidget>(
     [a, c],
     { id: 'd', width: 3, height: 1 },
@@ -57,14 +59,16 @@ it('honors spans and pushes a chain of collisions below the new size', () => {
   expect(changeLayout(initial, b, 'resize', { dx: 1, dy: 0 }, 6)).toBe(initial);
 });
 it('reorders phone rows without discarding desktop spans', () => {
-  const next = changeStack(initial, c, 'move', -2, 6);
+  const next = changeStack(initial, c, 'move', { dy: -2 }, 6);
   expect(next).toEqual([
     { ...c, y: 0 },
     { ...a, y: 3 },
     { ...b, y: 3 },
   ]);
-  expect(changeStack(next, next[0], 'move', -1, 6)).toBe(next);
-  expect(changeStack(initial, c, 'resize', 2, 6).at(-1)?.height).toBe(5);
+  expect(changeStack(next, next[0], 'move', { dy: -1 }, 6)).toBe(next);
+  expect(changeStack(initial, c, 'resize', { dy: 2 }, 6).at(-1)?.height).toBe(
+    5,
+  );
 });
 it('rejects invalid saved layouts', () => {
   expect(isDashboardLayout(JSON.parse(JSON.stringify(initial)), 6)).toBe(true);
@@ -96,4 +100,49 @@ it('keeps dense mixed layouts disjoint through repeated moves and resizes', () =
     expect(isDashboardLayout(widgets, 6)).toBe(true);
     expect(widgets.map((w) => w.id).sort()).toEqual(['a', 'b', 'c']);
   }
+});
+
+it('reserves locked positions during moves, resize, compaction and reordering', () => {
+  const fixed = { ...b, locked: true };
+  const widgets = [a, fixed, c];
+  expect(changeLayout(widgets, a, 'move', { dx: 3, dy: 0 }, 6)).toBe(widgets);
+  expect(changeLayout(widgets, a, 'resize', { dx: 1, dy: 0 }, 6)).toBe(widgets);
+  expect(changeLayout(widgets, fixed, 'move', { dx: 0, dy: 3 }, 6)).toBe(
+    widgets,
+  );
+  expect(changeStack(widgets, c, 'move', { dy: -2 }, 6)).toBe(widgets);
+  expect(compactDashboard([{ ...fixed, y: 4 }])[0].y).toBe(4);
+  expect(isDashboardLayout([{ ...a, locked: 1 }])).toBe(false);
+});
+it('keeps the opposite corner anchored and respects direct gesture restrictions', () => {
+  const item = { ...a, x: 2, y: 3 };
+  expect(
+    changeLayout([item], item, 'resize', { dx: -5, dy: -5, edge: 'nw' }, 6)[0],
+  ).toMatchObject({ x: 0, y: 1, width: 5, height: 4 });
+  const readOnly = { ...a, noMove: true, noResize: true };
+  const widgets = [readOnly, b];
+  expect(changeLayout(widgets, readOnly, 'move', { dx: 1, dy: 1 }, 6)).toBe(
+    widgets,
+  );
+  expect(changeLayout(widgets, readOnly, 'resize', { dx: 1, dy: 1 }, 6)).toBe(
+    widgets,
+  );
+  expect(
+    changeLayout(widgets, b, 'move', { dx: -3, dy: 0 }, 6)[1],
+  ).toMatchObject({ id: 'a', x: 3 });
+});
+it('preserves gaps on request while still resolving collisions', () => {
+  const spaced = [a, { ...b, y: 4 }];
+  const next = changeLayout(
+    spaced,
+    a,
+    'move',
+    { dx: 0, dy: 7, float: true },
+    6,
+  );
+  expect(next.map((w) => w.y)).toEqual([4, 7]);
+  expect(compactDashboard(next).map((w) => w.y)).toEqual([0, 0]);
+  expect(
+    changeLayout(spaced, a, 'resize', { dx: 3, dy: 1, float: true }, 6)[1].y,
+  ).toBe(4);
 });

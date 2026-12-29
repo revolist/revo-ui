@@ -9,3 +9,4 @@ export {
   type DashboardWidget,
   type DashboardAction,
 } from './layout';
+export type { DashboardPalette } from './palette';
