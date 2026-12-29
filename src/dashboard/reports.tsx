@@ -27,6 +27,7 @@ function Delta({
   points?: boolean;
   inverse?: boolean;
 }) {
+  const direction = value < 0 ? 'Decrease' : 'Increase';
   const loss = inverse ? value > 0 : value < 0;
   return (
     <Badge
@@ -34,6 +35,7 @@ function Delta({
       className={loss ? 'sales-delta is-loss' : 'sales-delta'}
     >
       <Icon name={value >= 0 ? 'up' : 'down'} />
+      <span class="sales-live">{value === 0 ? 'Unchanged' : direction} </span>
       {Math.abs(value).toFixed(1)}
       {points ? ' pp' : '%'}
     </Badge>

@@ -49,8 +49,14 @@ export function track<T extends DashboardWidget>(
     delete host.dataset.rvPreview;
     host.style.removeProperty('--rv-dashboard-column');
     host.style.removeProperty('--rv-dashboard-row');
-    paint(host, widgets, stacked());
-    session.finish(commit);
+    // Let controlled hosts capture the preview positions before restoring an unaccepted edit.
+    try {
+      session.finish(commit);
+    } finally {
+      if (!board.disposed) {
+        paint(host, widgets, stacked());
+      }
+    }
   }
   control.focus({ preventScroll: true });
   control.setPointerCapture?.(event.pointerId);

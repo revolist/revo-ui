@@ -52,7 +52,9 @@ function locate<T extends DashboardWidget>(
     lastRow,
     Math.max(
       0,
-      Math.round((top + gap / 2) / (rowHeight + gap) - item.height / 2),
+      Math.round(
+        (top + host.scrollTop + gap / 2) / (rowHeight + gap) - item.height / 2,
+      ),
     ),
   );
   return { ...item, x, y };

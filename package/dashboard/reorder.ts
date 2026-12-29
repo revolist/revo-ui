@@ -1,6 +1,42 @@
 import { intersects } from './geometry';
 import type { DashboardDelta, DashboardWidget } from './layout';
 
+/** Keep a vertical drag in its lane while the pointer grazes the next column. */
+export function snapVertical<T extends DashboardWidget>(
+  widgets: readonly T[],
+  from: T,
+  target: T,
+) {
+  if (target.y === from.y || Math.abs(target.x - from.x) > from.width / 2) {
+    return target;
+  }
+  let nearest: T | undefined;
+  let distance = Infinity;
+  for (const other of widgets) {
+    if (
+      other.id === from.id ||
+      other.x !== from.x ||
+      other.width !== from.width ||
+      other.height !== from.height ||
+      !intersects(other, target)
+    ) {
+      continue;
+    }
+    const offset = Math.abs(other.y - target.y);
+    if (offset <= distance) {
+      nearest = other;
+      distance = offset;
+    }
+  }
+  if (!nearest) {
+    return target;
+  }
+  if (distance > Math.abs(from.y - target.y)) {
+    return from;
+  }
+  return { ...target, x: nearest.x, y: nearest.y };
+}
+
 /** Reorder in the original row, preserving gaps and the footprint of other rows. */
 export function reorderRow<T extends DashboardWidget>(
   widgets: readonly T[],

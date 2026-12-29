@@ -295,6 +295,7 @@ function bindBoard<T extends DashboardWidget>(board: Board<T>) {
   host.addEventListener('keydown', keyboard);
   host.addEventListener('pointerdown', pointer);
   function dispose() {
+    board.disposed = true;
     disconnectContent();
     releaseHandles();
     contentPending = false;

@@ -1,4 +1,4 @@
-import { fitAnchor, reservations, rowWidths } from './auto-placement';
+import { fitAnchor, reservations, allocateRow, fitRow } from './auto-placement';
 import {
   automaticSize,
   firstFreePosition,
@@ -124,20 +124,33 @@ export function resolveWidgetLayout<T extends Draft>(
   }
   const order = items.map((_, index) => index);
   order.sort(
-    (a, b) => placementPriority(items[b]) - placementPriority(items[a]),
+    (a, b) =>
+      placementPriority(items[b]) - placementPriority(items[a]) ||
+      (items[a].y ?? Infinity) - (items[b].y ?? Infinity),
   );
   const lines: SizedLines = { columns: new Set(), rows: new Set() };
   items.forEach((item) => rememberSizedLines(lines, item));
   const placed: DashboardWidget[] = [];
   const pending = reservations(items);
-  const widths = rowWidths(items, columns);
+  const widths = new Map<number, number>();
+  const allocated = new Set<number>();
   const layout: (T & DashboardWidget)[] = new Array(items.length);
   for (const index of order) {
     pending.delete(index);
     const item = items[index];
-    const draft = widths.has(index)
-      ? { ...item, width: widths.get(index)! }
-      : item;
+    if (
+      item.y !== undefined &&
+      item.x === undefined &&
+      !allocated.has(item.y)
+    ) {
+      allocateRow(items, item.y, placed, columns, widths);
+      allocated.add(item.y);
+    }
+    const width = widths.get(index);
+    const draft =
+      width === undefined
+        ? item
+        : { ...item, width: fitRow(item, width, placed, columns) };
     const occupied = pending.size ? [...placed, ...pending.values()] : placed;
     const widget = placeDraft(draft, occupied, lines, columns);
     placed.push(widget);

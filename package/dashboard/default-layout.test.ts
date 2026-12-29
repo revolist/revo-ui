@@ -95,3 +95,21 @@ it('shares a requested row within limits and rejects impossible constraints', ()
   ).toEqual([1, 4, 4, 3]);
   expect(() => resolveWidgetLayout(items, 3)).toThrow(RangeError);
 });
+
+it('shares only open columns with automatic widgets below a spanning card', () => {
+  const tall = { id: 'tall', x: 0, y: 0, width: 8, height: 4 };
+  const auto = { id: 'next', y: 2, height: 2 };
+  expect(resolveWidgetLayout([auto, tall], 12)[0]).toMatchObject({
+    x: 8,
+    width: 4,
+  });
+  const split = resolveWidgetLayout([tall, auto, { ...auto, id: 'third' }], 12);
+  expect(split.map((w) => w.width)).toEqual([8, 2, 2]);
+  expect(isDashboardLayout(split)).toBe(true);
+  expect(
+    resolveWidgetLayout([{ ...tall, x: 3, width: 4 }, auto], 12)[1],
+  ).toMatchObject({ x: 7, width: 5 });
+  expect(() =>
+    resolveWidgetLayout([tall, { ...auto, minWidth: 5 }], 12),
+  ).toThrow(RangeError);
+});

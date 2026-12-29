@@ -27,6 +27,12 @@ export interface WidgetGridProps<
   className?: string;
 }
 
+interface GridBinding {
+  host: HTMLDivElement;
+  roots: Element[];
+  dispose: () => void;
+}
+
 /** Lay out caller-provided widgets. Compose toolbar controls separately. */
 export function WidgetGrid<T extends object>({
   layout,
@@ -40,12 +46,40 @@ export function WidgetGrid<T extends object>({
   const localRef = useRef<HTMLDivElement>(null);
   const host = hostRef ?? localRef;
   const grid = useMemo(() => createWidgetGrid<T>(getKey), [getKey]);
+  const callback = useRef(onLayoutChange);
+  const binding = useRef<GridBinding>();
+  useLayoutEffect(() => {
+    callback.current = onLayoutChange;
+    const element = host.current!;
+    const current = binding.current;
+    const roots = Array.from(element.children);
+    if (
+      current?.host === element &&
+      current.roots.length === roots.length &&
+      roots.every((root, index) => root === current.roots[index])
+    ) {
+      return;
+    }
+    current?.dispose();
+    const dispose = grid.attach(element, {
+      layout,
+      options,
+      onLayoutChange: (...args) => callback.current(...args),
+    });
+    binding.current = { host: element, roots, dispose };
+  });
   useLayoutEffect(
-    () => grid.attach(host.current!, { layout, options, onLayoutChange }),
-    [grid, host, layout, onLayoutChange, options],
+    () => () => {
+      binding.current?.dispose();
+      binding.current = undefined;
+    },
+    [grid, host, layout, options],
   );
   return (
-    <div ref={host} class={className}>
+    <div
+      ref={host}
+      class={className ? 'rv-dashboard ' + className : 'rv-dashboard'}
+    >
       {layout.map((item) => {
         const bindings = grid.bindings(item);
         return (

@@ -93,7 +93,9 @@ function useLayoutFiles(board: ReturnType<typeof useBoard>) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const request = useRef(0);
   const close = () => {
+    request.current++;
     setOpen(false);
     setError(false);
   };
@@ -102,6 +104,7 @@ function useLayoutFiles(board: ReturnType<typeof useBoard>) {
     close();
   }
   async function restore(input: HTMLInputElement) {
+    const token = ++request.current;
     const selected = input.files?.[0];
     input.value = '';
     if (!selected) {
@@ -109,11 +112,13 @@ function useLayoutFiles(board: ReturnType<typeof useBoard>) {
     }
     try {
       const text = await selected.text();
-      if (input.isConnected) {
+      if (input.isConnected && token === request.current) {
         apply(parseLayout(text));
       }
     } catch {
-      setError(true);
+      if (input.isConnected && token === request.current) {
+        setError(true);
+      }
     }
   }
   return { open, setOpen, file, close, apply, restore, error };

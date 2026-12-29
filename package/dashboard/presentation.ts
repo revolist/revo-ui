@@ -42,6 +42,8 @@ export function reflectResizeHandles(
     );
 }
 
+const siblingMotion = new WeakMap<HTMLElement, Animation>();
+
 export function paint(
   host: HTMLElement,
   widgets: readonly DashboardWidget[],
@@ -57,6 +59,11 @@ export function paint(
         old.set(node, node.getBoundingClientRect());
       }
     }
+  }
+  // Measure the visible position first, then animate from it to the new grid slot.
+  for (const node of nodes.values()) {
+    siblingMotion.get(node)?.cancel();
+    siblingMotion.delete(node);
   }
   let row = 0;
   for (const w of [...widgets].sort(dashboardOrder)) {
@@ -77,17 +84,20 @@ function animateSiblings(old: Map<HTMLElement, DOMRect>) {
     const x = before.left - after.left,
       y = before.top - after.top;
     if (x || y) {
-      node.animate?.(
+      const animation = node.animate?.(
         [{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }],
         { duration: 150, easing: 'ease-out' },
       );
+      if (animation) {
+        siblingMotion.set(node, animation);
+      }
     }
   }
 }
 
 export function scrollParent(host: HTMLElement) {
   const doc = host.ownerDocument;
-  let parent = host.parentElement;
+  let parent: HTMLElement | null = host;
   while (parent) {
     if (
       /auto|scroll/.test(doc.defaultView!.getComputedStyle(parent).overflowY) &&

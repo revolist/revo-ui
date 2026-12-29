@@ -191,7 +191,9 @@ function EmptyCards() {
   );
 }`;
 
-export const cardCustomizationUsage = `const cards = [
+export const cardCustomizationUsage = `type Card = WidgetGridItem & { kind: 'panel' | 'header' | 'custom' };
+
+const cards: Card[] = [
   { kind: 'panel' },
   { kind: 'header', noResize: true },
   { kind: 'custom' },

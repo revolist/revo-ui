@@ -90,10 +90,18 @@ export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
     return sizing.active ? sizing.fit(layout, stack) : layout;
   }
 
-  if (expanded !== manual) {
+  if (expanded !== manual || sizing.active) {
     board.resize = (visible, delta) => {
       const current = manual.find((item) => item.id === visible.id)!;
-      const target = resizeTarget(current, visible, delta, columns, mode);
+      // Content can temporarily push a lower card down. Only the user's edge delta belongs in its saved span.
+      const projected = base.find((item) => item.id === visible.id)!;
+      const target = resizeTarget(
+        current,
+        { ...visible, y: projected.y },
+        delta,
+        columns,
+        mode,
+      );
       if (!target) {
         return;
       }

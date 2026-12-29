@@ -14,6 +14,7 @@ export interface Board<
   T extends DashboardWidget,
 > extends DashboardLayoutOptions<T> {
   host: HTMLElement;
+  disposed?: boolean;
   columns: number;
   gap: number;
   rowHeight: number;
@@ -73,7 +74,10 @@ function positionWidget(
       start.left + last.clientX - event.clientX,
     ),
   );
-  const top = Math.max(bounds.top, start.top + last.clientY - event.clientY);
+  const top = Math.max(
+    bounds.top - (node.parentElement?.scrollTop ?? 0),
+    start.top + last.clientY - event.clientY,
+  );
   node.style.translate = `${left - rect.left}px ${top - rect.top}px`;
 }
 
@@ -87,12 +91,14 @@ function preview<T extends DashboardWidget>(
   const { node, action, item } = handle;
   const origin = host.getBoundingClientRect();
   const start = node.getBoundingClientRect();
+  const startX = event.clientX - origin.left + host.scrollLeft;
+  const startY = event.clientY - origin.top + host.scrollTop;
   let previous = '';
   let next: WidgetProposal<T> | undefined;
   return (last: PointerEvent, mark: (item?: DashboardWidget) => void) => {
     const bounds = host.getBoundingClientRect();
-    const dx = last.clientX - event.clientX + origin.left - bounds.left;
-    const dy = last.clientY - event.clientY + origin.top - bounds.top;
+    const dx = last.clientX - bounds.left + host.scrollLeft - startX;
+    const dy = last.clientY - bounds.top + host.scrollTop - startY;
     const x = Math.round(dx / ((bounds.width + gap) / columns));
     const rows = dy / (rowHeight + gap);
     const y =

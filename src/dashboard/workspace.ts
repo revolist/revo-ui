@@ -96,11 +96,19 @@ function useWidgetFocus(
   widgets: readonly DashboardWidget[],
 ) {
   const focus = useRef<string>();
+  const previousCount = useRef(widgets.length);
   useLayoutEffect(() => {
     if (focus.current) {
       restoreFocus(grid.current!, focus.current);
       focus.current = undefined;
     }
+    if (previousCount.current && !widgets.length) {
+      grid.current
+        ?.closest('.sales-frame')
+        ?.querySelector<HTMLElement>('.sales-actions [aria-label="Add widget"]')
+        ?.focus();
+    }
+    previousCount.current = widgets.length;
     play();
   }, [widgets]);
   return focus;

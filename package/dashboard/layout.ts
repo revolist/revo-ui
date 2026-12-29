@@ -1,4 +1,4 @@
-import { placeBelowCrossed, reorderRow } from './reorder';
+import { placeBelowCrossed, reorderRow, snapVertical } from './reorder';
 import {
   changedSize,
   firstFreePosition,
@@ -301,6 +301,12 @@ function moveWidget<T extends DashboardWidget>(
   target: T,
   delta: DashboardDelta,
 ) {
+  if (delta.preview && !delta.float) {
+    target = snapVertical(widgets, item, target);
+    if (target === item) {
+      return widgets;
+    }
+  }
   const row = reorderRow(widgets, item, target, delta);
   if (row) {
     return row;

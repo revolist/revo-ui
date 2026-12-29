@@ -423,7 +423,7 @@ test('round-trips an exported dashboard and rejects invalid imports without repl
   const canvas = page.getByRole('region', { name: 'Widget grid' });
   await expect(canvas.getByRole('article')).toHaveCount(0);
   await expect(canvas.getByText('No widgets yet')).toHaveCount(0);
-  await expect(button(page, 'Add widget')).toBeVisible();
+  await expect(button(page, 'Add widget')).toBeFocused();
 });
 
 test('keeps intentional gaps and lets the user compact them on demand', async ({
@@ -546,9 +546,19 @@ test('inherits the gallery scheme and resets added widgets on reload', async ({
 test('shrinks a removed widget and honors reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(dashboard);
-  await page
-    .locator('.sales-board')
-    .evaluate((node) => node.style.setProperty('--rv-ui-motion-exit', '500ms'));
+  // Pause the real animation on insertion so a busy runner cannot miss its keyframes.
+  await page.locator('.sales-board').evaluate((board) => {
+    const observer = new MutationObserver(() => {
+      const animation = board
+        .querySelector('[data-sales-exit]')
+        ?.getAnimations()[0];
+      if (animation) {
+        animation.pause();
+        observer.disconnect();
+      }
+    });
+    observer.observe(board, { childList: true, subtree: true });
+  });
   const revenue = widget(page, 'Total revenue');
   await clickWidgetAction(button(page, 'Remove Total revenue'));
   await expect(revenue).toHaveCount(0);
@@ -558,7 +568,9 @@ test('shrinks a removed widget and honors reduced motion', async ({ page }) => {
     const effect = node.getAnimations()[0]?.effect as
       | KeyframeEffect
       | undefined;
-    return effect?.getKeyframes().at(-1)?.scale;
+    const scale = effect?.getKeyframes().at(-1)?.scale;
+    effect?.animation?.play();
+    return scale;
   });
   expect(Number(finalScale)).toBeLessThan(1);
   await expect(exit).toHaveCount(0);

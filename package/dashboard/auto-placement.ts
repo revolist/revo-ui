@@ -20,25 +20,42 @@ export function reservations(items: readonly WidgetGridItem[]) {
   return anchors;
 }
 
-/** Share an explicitly requested row, redistributing surplus from capped cards. */
-export function rowWidths(items: readonly WidgetGridItem[], columns: number) {
-  const rows = new Map<number, number[]>();
-  items.forEach(({ y }, index) => {
-    if (y === undefined) {
-      return;
-    }
-    const row = rows.get(y) ?? [];
-    row.push(index);
-    rows.set(y, row);
-  });
-  const widths = new Map<number, number>();
-  for (const row of rows.values()) {
-    if (row.some((index) => items[index].x !== undefined)) {
-      continue;
-    }
-    distribute(row, items, columns, widths);
+/** Allocate a requested row after earlier rows and fixed anchors have been placed. */
+export function allocateRow(
+  items: readonly WidgetGridItem[],
+  y: number,
+  placed: readonly WidgetRect[],
+  columns: number,
+  widths: Map<number, number>,
+) {
+  const row = items.flatMap((item, index) =>
+    item.y === y && item.x === undefined ? [index] : [],
+  );
+  const occupied = placed.filter((box) => box.y <= y && box.y + box.height > y);
+  const available = occupied.reduce((room, box) => room - box.width, columns);
+  distribute(row, items, available, widths);
+}
+
+/** Fragmented rows may have enough cells in total but no single gap as wide as the share. */
+export function fitRow(
+  item: WidgetGridItem,
+  width: number,
+  placed: readonly WidgetRect[],
+  columns: number,
+) {
+  const min = item.minWidth ?? 1;
+  let start = 0;
+  let largest = 0;
+  const y = item.y!;
+  const height = minimum(item).height;
+  const blockers = placed
+    .filter((box) => box.y < y + height && box.y + box.height > y)
+    .sort((a, b) => a.x - b.x);
+  for (const box of blockers) {
+    largest = Math.max(largest, box.x - start);
+    start = Math.max(start, box.x + box.width);
   }
-  return widths;
+  return Math.max(min, Math.min(width, Math.max(largest, columns - start)));
 }
 
 function distribute(

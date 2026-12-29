@@ -119,15 +119,11 @@ test('public package stays below the unpacked footprint budget with named APIs',
   const declarations = output
     .filter((file) => file.endsWith('.d.ts'))
     .reduce((total, file) => total + statSync(file).size, 0);
-  // Framework bundles carry shared list rows, windowing and dropdown tooltips.
-  assert(packed < 2_520_000, `packed public package is ${packed} bytes`);
-  // Stepper and timeline layouts, including their connector and indicator
-  // variants, ship in standalone bundles and modular style families.
-  assert(bytes < 12_450_000, `unpacked public package is ${bytes} bytes`);
-  // Shared list rows, the Listbox options mode, windowed long lists and the
-  // `virtualScroll` option on every list control add their own types.
+  // The widget grid ships in native, Preact and standalone browser builds.
+  assert(packed < 2_568_000, `packed public package is ${packed} bytes`);
+  assert(bytes < 12_500_000, `unpacked public package is ${bytes} bytes`);
   assert(
-    declarations < 1_650_000,
+    declarations < 1_660_000,
     `public declarations are ${declarations} bytes`,
   );
   const manifest = JSON.parse(

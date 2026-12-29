@@ -125,3 +125,46 @@ test('keeps phone reordering separate from desktop geometry', async ({
     'Card 2',
   );
 });
+
+test('vertical chart swaps tolerate sideways drift without displacing the opposite column', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 860, height: 1000 });
+  await page.emulateMedia({
+    reducedMotion: 'no-preference',
+    colorScheme: 'dark',
+  });
+  await page.goto(dashboard + '?view=workspace');
+  const card = (name: string) =>
+    page.getByRole('article', { name, exact: true });
+  const targets = card('Regional targets');
+  const channel = card('Revenue by channel');
+  const left = [card('Revenue vs. budget'), card('Product performance')];
+  const positions = () => Promise.all(left.map((item) => item.boundingBox()));
+  const initial = await positions();
+  const top = (await channel.boundingBox())!;
+  const bottom = (await targets.boundingBox())!;
+  const dx = (top.width + 16) / 4;
+  const dy = (bottom.y - top.y) / 4;
+  expect(dy).toBeGreaterThan(0);
+  for (const cancel of [true, false]) {
+    const handle = (await targets
+      .getByRole('button', { name: 'Move Regional targets', exact: true })
+      .boundingBox())!;
+    const x = handle.x + handle.width / 2,
+      y = handle.y + handle.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (const step of [1, 2, 3, 4]) {
+      await page.mouse.move(x - Math.ceil(step / 2) * dx, y - step * dy);
+      await expect(channel).toHaveCSS('grid-row-start', step < 2 ? '3' : '7');
+      expect(await positions()).toEqual(initial);
+    }
+    if (cancel) {
+      await page.keyboard.press('Escape');
+    }
+    await page.mouse.up();
+    await expect(targets).toHaveCSS('grid-row-start', cancel ? '7' : '3');
+    expect(await positions()).toEqual(initial);
+  }
+});

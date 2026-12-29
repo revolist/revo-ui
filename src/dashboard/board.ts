@@ -6,6 +6,8 @@ import {
 } from '@revolist/ui/native';
 import { createWidget, kindOf, kinds } from './data';
 
+const lastRow = 10000;
+
 export function parseLayout(text: string) {
   const saved: unknown = JSON.parse(text);
   if (!isDashboardLayout(saved)) {
@@ -13,7 +15,7 @@ export function parseLayout(text: string) {
   }
   return saved.map((w) => {
     const kind = kindOf(w);
-    if (!kinds.includes(kind) || w.y > 10000) {
+    if (!kinds.includes(kind) || w.y > lastRow) {
       throw new Error('Unknown widget or row');
     }
     const base = createWidget(kind, w.id);
@@ -76,6 +78,13 @@ function restoreStretch(current: Snapshot, widgets: DashboardWidget[]) {
   });
 }
 
+function resetLayout(sample: readonly DashboardWidget[]) {
+  return { ...initial(sample), fixedBefore: undefined };
+}
+
+const rowLimitMessage =
+  'Layout unchanged. The last available row is ' + (lastRow + 1);
+
 export function useHistory(
   sample: readonly DashboardWidget[],
   beforeSave: (next: DashboardWidget[], placed?: string) => void,
@@ -91,6 +100,10 @@ export function useHistory(
   }
   function update(patch: Partial<Snapshot>, text: string, placed?: string) {
     const next = { ...current, ...patch };
+    if (next.widgets.some((w) => w.y > lastRow)) {
+      setMessage(rowLimitMessage);
+      return;
+    }
     if (sameLayout(current, next)) {
       return;
     }
@@ -115,18 +128,13 @@ export function useHistory(
     apply(future.at(-1)!, 'Layout change restored');
   }
   function change(widgets: DashboardWidget[], text: string, placed?: string) {
-    const next = restoreStretch(current, widgets);
-    update({ widgets: next }, text, placed);
+    update({ widgets: restoreStretch(current, widgets) }, text, placed);
   }
   return {
     ...current,
     change,
     update,
-    reset: () =>
-      update(
-        { ...initial(sample), fixedBefore: undefined },
-        'Initial layout restored',
-      ),
+    reset: () => update(resetLayout(sample), 'Initial layout restored'),
     message,
     undo,
     redo,

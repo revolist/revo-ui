@@ -195,3 +195,27 @@ it('moves across unequal widths while preserving a gap and respecting a locked n
   const locked = [a, { ...wide, locked: true }];
   expect(changeLayout(locked, a, 'move', { dx: 4, dy: 0 }, 9)).toBe(locked);
 });
+
+it('previews the nearest vertical swap across multiple rows and respects locks', () => {
+  const lane: DashboardWidget[] = [0, 4, 8].map((y) => ({
+    ...a,
+    id: String(y),
+    y,
+    height: 4,
+    x: 3,
+    width: 4,
+  }));
+  const drag = (dy: number) =>
+    changeLayout(
+      lane,
+      lane[2],
+      'move',
+      { dx: -1, dy, preview: true, float: false },
+      12,
+    );
+  expect(drag(-1)).toBe(lane);
+  expect(drag(-5).map((w) => w.id)).toEqual(['0', '8', '4']);
+  expect(drag(-7).map((w) => w.id)).toEqual(['8', '4', '0']);
+  lane[1] = { ...lane[1], locked: true };
+  expect(drag(-4)).toBe(lane);
+});

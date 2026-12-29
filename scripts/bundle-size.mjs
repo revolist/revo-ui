@@ -11,6 +11,18 @@ export const entries = {
   'react-button': ['react.js', ['SvgButton']],
   'react-controls': ['react.js', ['SvgButton', 'Input', 'Checkbox']],
   'react-all': ['react.js'],
+  'native-grid': [
+    'native.js',
+    [
+      'createWidgetGrid',
+      'attachDashboardLayout',
+      'arrangeDashboard',
+      'compactDashboard',
+      'editDashboardWidget',
+      'addDashboardWidget',
+      'isDashboardLayout',
+    ],
+  ],
   'native-all': ['native.js'],
 };
 export const limits = {
@@ -21,7 +33,8 @@ export const limits = {
   // activity timeline, and the shared native adapters.
   // Linux gzip measures the current catalog slightly larger than macOS.
   'react-all': 214 * 1024,
-  'native-all': 96 * 1024,
+  'native-grid': 11 * 1024,
+  'native-all': (96 + 11) * 1024,
   'styles.css': 47 * 1024,
   'styles/base.css': 8 * 1024,
   ...Object.fromEntries(
@@ -29,7 +42,7 @@ export const limits = {
       .filter((name) => name !== 'base')
       .map((name) => [`styles/${name}.css`, 8 * 1024]),
   ),
-  'styles/layout.css': 14 * 1024,
+  'styles/layout.css': 15 * 1024,
 };
 
 export async function measureEntry(

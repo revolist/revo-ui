@@ -233,3 +233,54 @@ it('fills only the omitted dimension and keeps it automatic through a move', () 
     host.remove();
   }
 });
+
+it('preserves the grid class and current callback and paints replaced card roots', () => {
+  const host = document.createElement('div');
+  const layout = [{ title: 'Orders', x: 2, y: 4, width: 4, height: 3 }];
+  const options = { stackBelow: 0 };
+  const first = vi.fn(),
+    latest = vi.fn();
+  function show(
+    tag: 'article' | 'section',
+    onLayoutChange: () => void,
+    className: string,
+  ) {
+    const Root = tag;
+    act(() =>
+      render(
+        <WidgetGrid
+          layout={layout}
+          options={options}
+          className={className}
+          onLayoutChange={onLayoutChange}
+        >
+          {(_, b) => (
+            <Root {...b.root}>
+              <button {...b.move}>Move</button>
+            </Root>
+          )}
+        </WidgetGrid>,
+        host,
+      ),
+    );
+  }
+  try {
+    show('article', first, 'initial');
+    const grid = host.firstElementChild!;
+    const listener = vi.spyOn(grid, 'removeEventListener');
+    show('article', latest, 'changed');
+    expect(grid.classList.contains('rv-dashboard')).toBe(true);
+    expect(listener).not.toHaveBeenCalled();
+    host
+      .querySelector('button')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledOnce();
+    show('section', latest, 'changed');
+    expect(host.querySelector('section')!.style.gridRow).toBe('5 / span 3');
+  } finally {
+    act(() => render(null, host));
+  }
+});
