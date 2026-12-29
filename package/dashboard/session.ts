@@ -12,6 +12,16 @@ interface Session {
   finish: (commit: boolean) => void;
 }
 
+function clearPreview(host: HTMLElement) {
+  delete host.dataset.rvPlacing;
+  delete host.dataset.rvPreview;
+  delete host.dataset.rvSizePreview;
+  delete host.dataset.rvTargetBlocked;
+  delete host.dataset.rvPaletteDrag;
+  host.style.removeProperty('--rv-dashboard-column');
+  host.style.removeProperty('--rv-dashboard-row');
+}
+
 /** One capture and animation loop for internal and incoming widget drags. */
 export function track<T extends DashboardWidget>(
   board: Board<T>,
@@ -27,6 +37,7 @@ export function track<T extends DashboardWidget>(
   let blocked: HTMLElement | undefined;
   function mark(item?: DashboardWidget) {
     blocked?.removeAttribute('data-rv-blocked');
+    host.toggleAttribute('data-rv-target-blocked', Boolean(item));
     if (!item) {
       return;
     }
@@ -45,10 +56,7 @@ export function track<T extends DashboardWidget>(
       control.releasePointerCapture(event.pointerId);
     }
     blocked?.removeAttribute('data-rv-blocked');
-    delete host.dataset.rvPlacing;
-    delete host.dataset.rvPreview;
-    host.style.removeProperty('--rv-dashboard-column');
-    host.style.removeProperty('--rv-dashboard-row');
+    clearPreview(host);
     // Let controlled hosts capture the preview positions before restoring an unaccepted edit.
     try {
       session.finish(commit);

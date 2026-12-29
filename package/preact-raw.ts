@@ -173,3 +173,7 @@ export {
   type WidgetGridOptions,
   type WidgetGridProps,
 } from './dashboard/view';
+export * from './dashboard/builder';
+export * from './dashboard/builder/mount';
+
+export * from './dashboard/extensions';

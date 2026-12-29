@@ -42,6 +42,7 @@
 @use './styles/activity-message';
 @use './styles/metric-panel';
 @use './styles/dashboard';
+@use './dashboard/builder/styles' as dashboard-builder;
 @use './styles/metric-progress-row';
 @use './styles/record-navigation';
 @use './styles/toaster';

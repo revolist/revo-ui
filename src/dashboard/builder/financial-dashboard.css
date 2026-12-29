@@ -1,0 +1,44 @@
+.rv-financial-dashboard {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(8px, 2vw, 18px);
+  background: var(--rv-ui-surface);
+  border: 1px solid var(--rv-ui-border);
+  border-radius: 12px;
+}
+
+.rv-financial-metric {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  min-height: 54px;
+}
+
+.rv-financial-metric strong {
+  font-size: clamp(18px, 4cqw, 28px);
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-financial-metric span {
+  font-size: 0.8rem;
+}
+
+.rv-financial-pivot {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.rv-financial-pivot :is(th, td) {
+  padding: 3px 8px;
+}
+
+.rv-financial-pivot[data-grid-lines='true'] :is(th, td) {
+  border-block-end: 1px solid var(--rv-ui-border);
+}
+
+.rv-financial-pivot :is(th, td):last-child {
+  text-align: end;
+}

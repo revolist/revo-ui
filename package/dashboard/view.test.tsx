@@ -284,3 +284,77 @@ it('preserves the grid class and current callback and paints replaced card roots
     act(() => render(null, host));
   }
 });
+
+it('reports blocked keyboard gestures and exposes only the configured resize edges', () => {
+  const host = document.createElement('div');
+  const announce = vi.fn();
+  const onLayoutChange = vi.fn();
+  const layout = [
+    {
+      title: 'Profit',
+      x: 0,
+      y: 0,
+      width: 3,
+      height: 1,
+      resizeHandles: ['s'] as const,
+    },
+    {
+      title: 'Budget',
+      x: 3,
+      y: 0,
+      width: 3,
+      height: 1,
+      resizeHandles: ['s'] as const,
+    },
+  ];
+  try {
+    act(() =>
+      render(
+        <WidgetGrid
+          layout={layout}
+          getKey={(item) => item.title}
+          options={{ stackBelow: 0, collision: 'prevent', announce }}
+          onLayoutChange={onLayoutChange}
+        >
+          {(widget, { root, move }) => (
+            <article {...root}>
+              <button {...move}>{widget.title}</button>
+              <button data-rv-resize="e">Resize width</button>
+              <button data-rv-resize="s">Resize height</button>
+            </article>
+          )}
+        </WidgetGrid>,
+        host,
+      ),
+    );
+    const [move, width, height] = host.querySelectorAll('button');
+    function key(control: Element, action: string) {
+      control.dispatchEvent(
+        new KeyboardEvent('keydown', { key: action, bubbles: true }),
+      );
+    }
+    expect(width.hasAttribute('data-rv-resize-edge-hidden')).toBe(true);
+    key(width, 'ArrowRight');
+    expect(onLayoutChange).not.toHaveBeenCalled();
+    key(move, 'ArrowRight');
+    expect(announce).toHaveBeenLastCalledWith({
+      action: 'move',
+      status: 'blocked',
+      id: 'Profit',
+      blocker: 'Budget',
+      displaced: [],
+    });
+    key(height, 'ArrowDown');
+    expect(onLayoutChange).toHaveBeenCalledOnce();
+    expect(announce).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: 'resize',
+        status: 'changed',
+        id: 'Profit',
+        box: expect.objectContaining({ height: 2 }),
+      }),
+    );
+  } finally {
+    act(() => render(null, host));
+  }
+});

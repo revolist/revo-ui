@@ -101,3 +101,4 @@ export { mountAreaChart } from './area-chart-native';
 
 export * from './switch/native';
 export * from './dashboard';
+export * from './dashboard/model';

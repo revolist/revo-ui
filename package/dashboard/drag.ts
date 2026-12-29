@@ -1,4 +1,4 @@
-import { containsPoint } from './palette';
+import { announceRejected } from './feedback';
 import { track } from './session';
 import {
   dashboardOrder,
@@ -7,7 +7,7 @@ import {
   type DashboardDelta,
   compactDashboard,
 } from './layout';
-import { paint } from './presentation';
+import { containsPoint, paint } from './presentation';
 import type { DashboardLayoutOptions } from './controller';
 
 export interface Board<
@@ -15,6 +15,7 @@ export interface Board<
 > extends DashboardLayoutOptions<T> {
   host: HTMLElement;
   disposed?: boolean;
+  savedWidgets: readonly T[];
   columns: number;
   gap: number;
   rowHeight: number;
@@ -93,6 +94,10 @@ function preview<T extends DashboardWidget>(
   const start = node.getBoundingClientRect();
   const startX = event.clientX - origin.left + host.scrollLeft;
   const startY = event.clientY - origin.top + host.scrollTop;
+  const memo = new Map<
+    string,
+    { next?: WidgetProposal<T>; blocker?: DashboardWidget }
+  >();
   let previous = '';
   let next: WidgetProposal<T> | undefined;
   return (last: PointerEvent, mark: (item?: DashboardWidget) => void) => {
@@ -105,25 +110,22 @@ function preview<T extends DashboardWidget>(
       stacked() && action === 'move'
         ? stackDelta(widgets, item, rows)
         : Math.round(rows);
+    const key = `${x}:${y}`;
     if (
-      previous !== `${x}:${y}` ||
+      previous !== key ||
       (action === 'move' && !host.hasAttribute('data-rv-preview'))
     ) {
-      previous = `${x}:${y}`;
-      mark();
-      next = propose(handle, x, y, mark);
-      const proposed = next?.widgets ?? widgets;
-      paint(host, proposed, stacked(), node);
-      const box = proposed.find((w) => w.id === item.id)!;
-      const span = stacked()
-        ? box.height + ' rows'
-        : box.width + ' × ' + box.height;
-      node.dataset.rvSize = span;
-      if (action === 'move') {
-        host.dataset.rvPreview = '';
-        host.style.setProperty('--rv-dashboard-column', node.style.gridColumn);
-        host.style.setProperty('--rv-dashboard-row', node.style.gridRow);
-      }
+      previous = key;
+      const frame = dragFrame(memo, key, () => {
+        let blocker: DashboardWidget | undefined;
+        const next = propose(handle, x, y, (item) => {
+          blocker = item;
+        });
+        return { next, blocker };
+      });
+      mark(frame.blocker);
+      next = frame.next;
+      showFrame(board, handle, next?.widgets ?? widgets);
     }
 
     node.dataset.rvDragging = action;
@@ -134,12 +136,56 @@ function preview<T extends DashboardWidget>(
   };
 }
 
+function dragFrame<T>(memo: Map<string, T>, key: string, create: () => T) {
+  const cached = memo.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  // Bound memory during long drags while allowing nearby positions to be revisited.
+  if (memo.size >= 24) {
+    memo.delete(memo.keys().next().value!);
+  }
+  const frame = create();
+  memo.set(key, frame);
+  return frame;
+}
+
+function showFrame<T extends DashboardWidget>(
+  board: Board<T>,
+  { node, action, item }: Handle<T>,
+  widgets: readonly T[],
+) {
+  const stack = board.stacked();
+  paint(board.host, widgets, stack, node);
+  const { host } = board;
+  host.style.setProperty('--rv-dashboard-column', node.style.gridColumn);
+  host.style.setProperty('--rv-dashboard-row', node.style.gridRow);
+  if (action === 'resize') {
+    const box = widgets.find((widget) => widget.id === item.id)!;
+    const label =
+      board.formatSize?.(box, stack) ??
+      (stack ? `${box.height} rows` : `${box.width} × ${box.height}`);
+    node.dataset.rvSize = label;
+    host.dataset.rvSizePreview = label;
+  } else {
+    host.dataset.rvPreview = '';
+  }
+}
+
 type Propose<T extends DashboardWidget> = (
   handle: Handle<T>,
   x: number,
   y: number,
   mark: (widget: DashboardWidget) => void,
 ) => WidgetProposal<T> | undefined;
+
+function clearDrag(node: HTMLElement, target?: HTMLElement) {
+  target?.removeAttribute('data-rv-hover');
+  node.removeAttribute('data-rv-removing');
+  delete node.dataset.rvSize;
+  delete node.dataset.rvDragging;
+  node.style.translate = '';
+}
 
 export function startWidgetDrag<T extends DashboardWidget>(
   board: Board<T>,
@@ -153,9 +199,12 @@ export function startWidgetDrag<T extends DashboardWidget>(
   const show = preview(board, handle, event, propose);
   const target = action === 'move' ? board.removeTarget : undefined;
   let next: WidgetProposal<T> | undefined;
+  let blocker: DashboardWidget | undefined;
+  let moved = false;
   return track(board, control, event, {
     release,
     update(last, mark) {
+      moved = true;
       host.dataset.rvPlacing = action;
       const removing = target && containsPoint(target, last);
       target?.toggleAttribute('data-rv-hover', !!removing);
@@ -167,16 +216,15 @@ export function startWidgetDrag<T extends DashboardWidget>(
         node.style.translate = '';
         return false;
       }
-      next = show(last, mark);
+      next = show(last, (item) => {
+        blocker = item;
+        mark(item);
+      });
       return true;
     },
     finish(commit) {
       const removing = target?.hasAttribute('data-rv-hover');
-      target?.removeAttribute('data-rv-hover');
-      node.removeAttribute('data-rv-removing');
-      delete node.dataset.rvSize;
-      delete node.dataset.rvDragging;
-      node.style.translate = '';
+      clearDrag(node, target);
       if (commit && removing) {
         const remaining = widgets.filter((w) => w.id !== item.id);
         onChange(
@@ -184,8 +232,17 @@ export function startWidgetDrag<T extends DashboardWidget>(
           item.id,
           'remove',
         );
+      } else if (commit && next) {
+        next.commit();
       } else if (commit) {
-        next?.commit();
+        announceRejected(board, action, item.id, blocker);
+      } else if (moved && !board.disposed) {
+        board.announce?.({
+          status: 'cancelled',
+          action,
+          id: item.id,
+          displaced: [],
+        });
       }
     },
   });

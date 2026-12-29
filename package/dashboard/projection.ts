@@ -1,3 +1,4 @@
+import { announceChange } from './feedback';
 import { contentSizing, keepManualHeights } from './content-size';
 import type { Board } from './drag';
 import {
@@ -7,7 +8,7 @@ import {
   keepManualSpans,
 } from './gap-fill';
 import {
-  place,
+  placeCandidate,
   resizeWidget,
   type DashboardDelta,
   type DashboardGapFill,
@@ -79,6 +80,17 @@ function resizeTarget<T extends DashboardWidget>(
   );
 }
 
+function commitResize<T extends DashboardWidget>(
+  board: Board<T>,
+  onChange: Board<T>['onChange'],
+  edited: readonly T[],
+  shown: readonly T[],
+  id: string,
+) {
+  announceChange(board, shown, id, 'resize');
+  onChange([...edited], id, 'resize');
+}
+
 export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
   const { host, widgets: manual, stacked, onChange, columns } = board;
   const mode = board.gapFill ?? 'off';
@@ -86,9 +98,8 @@ export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
   const sizing = contentSizing(board);
   let base = manual;
 
-  function project(layout: readonly T[], stack: boolean) {
-    return sizing.active ? sizing.fit(layout, stack) : layout;
-  }
+  const project = (layout: readonly T[], stack: boolean) =>
+    sizing.active ? sizing.fit(layout, stack) : layout;
 
   if (expanded !== manual || sizing.active) {
     board.resize = (visible, delta) => {
@@ -105,20 +116,24 @@ export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
       if (!target) {
         return;
       }
-      const edited = place(manual, target, delta.float, delta.onBlocked);
+      const edited = placeCandidate(manual, target, columns, 'resize', delta);
       if (edited === manual) {
         return;
       }
       const stack = stacked();
-      const filled = stack ? edited : fillGaps(edited, mode, columns);
+      const shown = project(
+        stack ? edited : fillGaps(edited, mode, columns),
+        stack,
+      );
       return {
-        widgets: project(filled, stack),
-        commit: () => onChange([...edited], visible.id, 'resize'),
+        widgets: shown,
+        commit: () => commitResize(board, onChange, edited, shown, visible.id),
       };
     };
   }
 
   board.onChange = (next, id, action) => {
+    announceChange(board, next, id, action);
     const resizedId = action === 'resize' ? id : undefined;
     const spans = keepManualSpans(manual, base, next, resizedId);
     onChange(

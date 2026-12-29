@@ -83,6 +83,9 @@
   gap: 8px;
   margin-inline-start: auto;
 }
+.sales-actions button {
+  touch-action: manipulation;
+}
 .sales-board .sales-action {
   background: var(--paper);
   border: 1px solid var(--line);
