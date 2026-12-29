@@ -1,9 +1,8 @@
 import { h } from 'preact';
-import { useState } from 'preact/hooks';
-import { ButtonControl as Button, Select } from '@revolist/ui/native-control';
+import { ButtonControl as Button } from '@revolist/ui/native-control';
 import { componentHref } from '../routing';
 import { Icon, type IconName } from './icons';
-import { periods, definitions, kinds, type Kind } from './data';
+import { definitions, kinds, type Kind } from './data';
 export function Action({
   name,
   label,
@@ -64,104 +63,42 @@ export function Picker({ add }: { add: (kind: Kind) => void }) {
   );
 }
 
-function WorkspaceToggle({ standalone }: { standalone: boolean }) {
-  const [dark, setDark] = useState(
-    document.documentElement.dataset.theme === 'dark',
-  );
-  const toggleTheme = () => {
-    const scheme = dark ? 'light' : 'dark';
-    document.documentElement.dataset.rvColorScheme = scheme;
-    document.documentElement.dataset.theme = scheme;
-    try {
-      localStorage.setItem('revo-ui-theme', scheme);
-    } catch {
-      // The active scheme still works when storage is disabled.
-    }
-    setDark(!dark);
-  };
-  return standalone ? (
-    <Action
-      name={dark ? 'sun' : 'moon'}
-      label={dark ? 'Light theme' : 'Dark theme'}
-      run={toggleTheme}
-    />
-  ) : (
-    <a
-      class="sales-action"
-      href={componentHref('dashboard') + '?view=workspace'}
-      title="Open full dashboard"
-      aria-label="Open full dashboard"
-    >
-      <Icon name="focus" />
-    </a>
-  );
-}
-
 interface ToolbarProps {
   standalone: boolean;
-  editing: boolean;
-  period: string;
-  setPeriod: (period: string) => void;
-  setEditing: (editing: boolean) => void;
   undo?: () => void;
   redo?: () => void;
   library: boolean;
-  openPicker: () => void;
+  togglePicker: () => void;
 }
 export function Toolbar({
   standalone,
-  editing,
-  period,
-  setPeriod,
-  setEditing,
   undo,
   redo,
   library,
-  openPicker,
+  togglePicker,
 }: ToolbarProps) {
   return (
-    <div class="sales-toolbar">
-      <div>
-        {standalone ? (
-          <h1 class="ts-title">Sales overview</h1>
-        ) : (
-          <h4 class="ts-title">Sales overview</h4>
-        )}
-        <p>Sample data · USD · Compared with 2024</p>
-      </div>
-      <div class="sales-actions">
-        <WorkspaceToggle standalone={standalone} />
-        <div class="sales-period">
-          <Icon name="calendar" />
-          <Select aria-label="Period" value={period} onValueChange={setPeriod}>
-            {periods.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </Select>
-        </div>
-        {editing && (
-          <>
-            <Action name="undo" label="Undo" run={undo} />
-            <Action name="redo" label="Redo" run={redo} />
-          </>
-        )}
-        <Action
-          name={editing ? 'done' : 'edit'}
-          primary={editing}
-          label={editing ? 'Done' : 'Edit layout'}
-          text
-          run={() => setEditing(!editing)}
-        />
-        {!library && (
-          <Action
-            name="add"
-            label="Add widget"
-            primary={!editing}
-            text
-            run={openPicker}
-          />
-        )}
-      </div>
+    <div class="sales-actions">
+      <Action name="undo" label="Undo" run={undo} />
+      <Action name="redo" label="Redo" run={redo} />
+      {!standalone && (
+        <a
+          class="sales-action"
+          href={componentHref('dashboard') + '?view=workspace'}
+          title="Open full dashboard"
+          aria-label="Open full dashboard"
+        >
+          <Icon name="focus" />
+        </a>
+      )}
+      <Action
+        name="add"
+        label="Add widget"
+        primary
+        text
+        pressed={library}
+        run={togglePicker}
+      />
     </div>
   );
 }

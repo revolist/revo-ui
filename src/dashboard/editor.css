@@ -20,25 +20,23 @@
 .sales-grid[data-rv-placing] ~ .sales-empty {
   visibility: hidden;
 }
-.sales-board[data-editing='true'] .sales-grid {
-  --snap: color-mix(in srgb, var(--sub) 32%, transparent);
-  background: radial-gradient(var(--snap) 1px, transparent 1.3px) center / 14px
-    14px;
+.sales-board .sales-grid {
+  --snap: color-mix(in srgb, var(--sub) 22%, transparent);
 }
-.sales-board[data-editing='true'] article[data-locked='true'] {
+.sales-board article[data-locked='true'] {
   outline: 1px solid var(--sub);
 }
-.sales-board[data-editing='true'] article:is(:hover, :focus-within) {
-  outline: 2px solid var(--ink);
+.sales-board article:hover {
+  outline: 1px solid var(--sub);
 }
-.sales-board[data-editing='true'] article[data-rv-dragging] {
+.sales-board article[data-rv-dragging] {
   box-shadow: 0 16px 38px #0002;
   outline: 2px solid var(--ink);
 }
 .sales-grid [data-rv-blocked] {
   outline: 2px solid var(--loss) !important;
 }
-.sales-board[data-editing='true'] .sales-grid[data-rv-placing] {
+.sales-board .sales-grid[data-rv-placing] {
   cursor: grabbing;
   background-image:
     linear-gradient(to right, var(--snap) 1px, transparent 1px),
@@ -397,6 +395,9 @@
     min-width: 32px;
     min-height: 32px;
   }
+  .sales-hint {
+    width: 100%;
+  }
   .sales-hint > div {
     justify-content: space-between;
     width: 100%;
@@ -407,10 +408,9 @@
     justify-content: center;
     font-size: 12px;
     min-width: 44px;
-    min-height: 48px;
+    min-height: 44px;
     gap: 5px;
   }
-  .sales-hint > span,
   .sales-reset-suffix {
     display: none;
   }
@@ -441,7 +441,7 @@
   min-width: 0;
   overflow-wrap: normal;
 }
-@container (max-width:194px) {
+@container (max-width:220px) {
   .sales-board article header:has(.sales-widget-tools) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -456,10 +456,10 @@
     min-height: 23px;
     align-items: center;
   }
-  .sales-board[data-editing='true'] .sales-metric {
+  .sales-board .sales-metric {
     gap: 4px;
   }
-  .sales-board[data-editing='true'] .sales-metric strong {
+  .sales-board .sales-metric strong {
     font-size: clamp(19px, 13cqi, 22px);
   }
 }

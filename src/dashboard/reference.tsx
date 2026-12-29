@@ -124,10 +124,10 @@ function LibraryReference() {
         keyboard use and stacked screens.
       </p>
       <p>
-        In the example, open Edit layout and choose Layouts to export or import
-        JSON. Save the widget array separately from report data. Validate
-        geometry with <code>isDashboardLayout</code> and check IDs against your
-        permitted widget types before rendering saved layouts.
+        In the example, choose Layouts to export or import JSON. Save the widget
+        array separately from report data. Validate geometry with{' '}
+        <code>isDashboardLayout</code> and check IDs against your permitted
+        widget types before rendering saved layouts.
       </p>
     </>
   );

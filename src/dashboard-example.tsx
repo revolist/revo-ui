@@ -45,11 +45,7 @@ type Panel = RefObject<HTMLDivElement>;
 function useLayoutBinding(
   { widgets, change }: ReturnType<typeof useHistory>,
   { grid, palette, trash }: { grid: Panel; palette: Panel; trash: Panel },
-  {
-    editing,
-    library,
-    floating,
-  }: { editing: boolean; library: boolean; floating: boolean },
+  { library, floating }: { library: boolean; floating: boolean },
 ) {
   const focus = useRef<string>();
   useLayoutEffect(() => {
@@ -93,12 +89,11 @@ function useLayoutBinding(
       focus.current = undefined;
     }
     return release;
-  }, [widgets, editing, floating, library]);
+  }, [widgets, floating, library]);
   return focus;
 }
 export function useBoard(
   history: ReturnType<typeof useHistory>,
-  editing: boolean,
   library: boolean,
 ) {
   const grid = useRef<HTMLDivElement>(null);
@@ -109,7 +104,7 @@ export function useBoard(
   const focus = useLayoutBinding(
     history,
     { grid, palette, trash },
-    { editing, library, floating },
+    { library, floating },
   );
   function add(kind: Kind) {
     const entry = instance(kind);
@@ -206,34 +201,27 @@ function useWideEditor() {
 }
 
 function useWorkspace() {
-  const [editing, setEditing] = useState(false);
-  const [period, setPeriod] = useState(periods[0]);
   const [dialog, setDialog] = useState<Kind | 'add'>();
   const history = useHistory();
   const { frame, wide } = useWideEditor();
-  const library = wide && editing && dialog === 'add';
-  const board = useBoard(history, editing, library);
-  function openPicker() {
-    if (wide) {
-      setEditing(true);
-    }
-    setDialog('add');
-  }
-  const done = (value: boolean) => {
-    setEditing(value);
-    setDialog(undefined);
-  };
+  const library = wide && dialog === 'add';
+  const board = useBoard(history, library);
+  const close = () => setDialog(undefined);
   const toolbar = {
-    editing,
-    setEditing: done,
     library,
-    period,
-    setPeriod,
-    openPicker,
+    togglePicker: () => setDialog(library ? undefined : 'add'),
     undo: history.undo,
     redo: history.redo,
   };
-  return { frame, board, dialog, setDialog, toolbar, message: history.message };
+  return {
+    frame,
+    board,
+    dialog,
+    setDialog,
+    close,
+    toolbar,
+    message: history.message,
+  };
 }
 
 export function SalesDashboard({
@@ -241,54 +229,48 @@ export function SalesDashboard({
 }: {
   standalone?: boolean;
 }) {
-  const { frame, board, dialog, setDialog, toolbar, message } = useWorkspace();
-  const { editing, library, period, openPicker } = toolbar;
+  const { frame, board, dialog, setDialog, close, toolbar, message } =
+    useWorkspace();
+  const { library } = toolbar;
+  const period = periods[0];
   const report = sales(period);
   return (
-    <div
+    <section
       class={'sales-board' + (standalone ? ' is-workspace' : '')}
-      data-editing={editing}
+      aria-label="Sales dashboard"
     >
       <div class="sales-frame" ref={frame}>
-        <Toolbar standalone={standalone} {...toolbar} />
-        {editing && <EditorBar board={board} />}
+        <div class="sales-toolbar" role="group" aria-label="Dashboard controls">
+          <EditorBar board={board} />
+          <Toolbar standalone={standalone} {...toolbar} />
+        </div>
         <span class="sales-live" role="status">
           {message}
         </span>
         <div class="sales-canvas" data-library={library}>
-          <WidgetGrid
-            board={board}
-            editing={editing}
-            report={report}
-            open={(kind) => (kind === 'add' ? openPicker() : setDialog(kind))}
-          />
+          <WidgetGrid board={board} report={report} open={setDialog} />
           {library && (
             <WidgetLibrary
               panel={board.palette}
               add={board.add}
-              close={() => setDialog(undefined)}
+              close={close}
               report={report}
             />
           )}
-          {editing && (
-            <div ref={board.trash} aria-hidden="true" class="sales-trash">
-              <Icon name="trash" />
-              Drop to remove
-            </div>
-          )}
+          <div ref={board.trash} aria-hidden="true" class="sales-trash">
+            <Icon name="trash" />
+            Drop to remove
+          </div>
         </div>
       </div>
       <ReportDialog
         period={period}
         dialog={library ? undefined : dialog}
         report={report}
-        close={() => setDialog(undefined)}
-        add={(kind) => {
-          toolbar.setEditing(true);
-          board.add(kind);
-        }}
+        close={close}
+        add={board.add}
       />
-    </div>
+    </section>
   );
 }
 

@@ -367,7 +367,7 @@
   min-height: 32px;
   min-width: 36px;
 }
-.sales-board[data-editing='true'] .sales-metric > .rv-distribution-chart {
+.sales-board .sales-metric > .rv-distribution-chart {
   bottom: 8px;
 }
 @container (max-width:168px) {

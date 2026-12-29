@@ -23,11 +23,16 @@ async function drag(
   }
   await page.mouse.up();
 }
-test('previews, cancels and commits moves and resizes, then restores on reload', async ({
+test('edits immediately, cancels a preview and restores the layout on reload', async ({
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Edit layout').click();
+  await expect(
+    page.getByRole('group', { name: 'Dashboard controls' }),
+  ).toBeVisible();
+  await expect(button(page, 'Edit layout')).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Period' })).toHaveCount(0);
+  await expect(button(page, 'Dark theme')).toHaveCount(0);
   const revenue = widget(page, 'Total revenue');
   const before = (await revenue.boundingBox())!;
   const target = (await widget(page, 'Gross margin').boundingBox())!;
@@ -54,7 +59,7 @@ test('previews, cancels and commits moves and resizes, then restores on reload',
   await expect(page.getByRole('article').first()).toHaveAccessibleName(
     'Gross margin',
   );
-  await expect(button(page, 'Move Total revenue')).toHaveCount(0);
+  await expect(button(page, 'Move Total revenue')).toBeVisible();
 });
 
 test('adds, resizes with the keyboard, removes, undoes, redoes and resets', async ({
@@ -85,22 +90,20 @@ test('adds, resizes with the keyboard, removes, undoes, redoes and resets', asyn
   await expect(widget(page, 'Orders')).toBeVisible();
 });
 
-test('keeps content usable in the gallery, filters all views and returns focus', async ({
+test('keeps content usable in the gallery and returns focus', async ({
   page,
 }) => {
   await page.goto('/components/dashboard/');
   const channel = widget(page, 'Revenue by channel');
   const shares = (await channel.innerText()).match(/\d+%/g) ?? [];
   expect(shares.reduce((sum, value) => sum + parseInt(value, 10), 0)).toBe(100);
-  await page.getByText('Full year 2025', { exact: true }).first().click();
-  await page.getByText('Jan – Jun 2025', { exact: true }).last().click();
-  await expect(widget(page, 'Total revenue')).toContainText('$1,117,000');
-  await expect(widget(page, 'Revenue by channel')).toContainText('$1.12M');
+  await expect(widget(page, 'Total revenue')).toContainText('$2,618,000');
+  await expect(widget(page, 'Revenue by channel')).toContainText('$2.62M');
   await widget(page, 'Product performance')
     .getByRole('button', { name: 'Orders' })
     .click();
   await button(page, 'Expand Revenue vs. budget').click();
-  await expect(page.getByRole('dialog')).toContainText('Jan – Jun 2025');
+  await expect(page.getByRole('dialog')).toContainText('Full year 2025');
   await page.keyboard.press('Escape');
   await expect(button(page, 'Expand Revenue vs. budget')).toBeFocused();
   await button(page, 'View code').click();
@@ -114,7 +117,6 @@ test('stacks and reorders on a phone without losing desktop widths', async ({
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Edit layout').click();
   const before = (await widget(page, 'Total revenue').boundingBox())!;
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
@@ -142,7 +144,6 @@ test('moves a phone widget with touch', async ({ browser, browserName }) => {
     viewport: { width: 390, height: 844 },
   });
   await page.goto(dashboard);
-  await button(page, 'Edit layout').tap();
   const box = (await button(page, 'Move Total revenue').boundingBox())!;
   const session = await page.context().newCDPSession(page);
   const x = box.x + 30,
@@ -177,7 +178,7 @@ test('searches and inserts one widget at the preview, rejects locked drops and c
   const profit = widget(page, 'Gross profit');
   await source.dragTo(target);
   await expect(profit).toHaveCount(0);
-  await source.dragTo(page.getByRole('heading', { name: 'Sales overview' }));
+  await source.dragTo(button(page, 'Add widget'));
   await expect(profit).toHaveCount(0);
   const position = (await widget(page, 'Gross margin').boundingBox())!;
   await source.dragTo(widget(page, 'Gross margin'));
@@ -185,9 +186,8 @@ test('searches and inserts one widget at the preview, rejects locked drops and c
   expect((await profit.boundingBox())!.x).toBeCloseTo(position.x, 0);
   await button(page, 'Undo').click();
   await expect(profit).toHaveCount(0);
-  await button(page, 'Done').click();
+  await button(page, 'Close library').click();
   await page.reload();
-  await button(page, 'Edit layout').click();
   await expect(button(page, 'Unlock Total revenue')).toBeVisible();
   await expect(button(page, 'Resize Total revenue')).toHaveCount(0);
 });
@@ -195,7 +195,6 @@ test('resizes from the left, removes by dropping and restores with undo', async 
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Edit layout').click();
   const regions = widget(page, 'Regional targets');
   const before = (await regions.boundingBox())!;
   await drag(page, regions.locator('[data-rv-resize="w"]'), -105, 0);
@@ -219,7 +218,6 @@ test('round-trips an exported dashboard and rejects invalid imports without repl
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Edit layout').click();
   await button(page, 'Lock Total revenue').click();
   await button(page, 'Fix size of Gross margin').click();
   await button(page, 'Layouts').click();
@@ -250,7 +248,6 @@ test('keeps intentional gaps and lets the user compact them on demand', async ({
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Edit layout').click();
   await button(page, 'Auto-pack').click();
   const chart = widget(page, 'Revenue vs. budget');
   const top = (await chart.boundingBox())!.y;
@@ -299,7 +296,6 @@ test('keeps fixed spans through dragging, packing and reload while position rema
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Edit layout').click();
   const revenue = widget(page, 'Total revenue');
   const box = (await revenue.boundingBox())!;
   const fix = button(page, 'Fix size of Total revenue');
@@ -317,7 +313,6 @@ test('keeps fixed spans through dragging, packing and reload while position rema
     .toBeCloseTo(box.x, 0);
   await button(page, 'Compact').click();
   await page.reload();
-  await button(page, 'Edit layout').click();
   await expect(fix).toHaveAttribute('aria-pressed', 'true');
   const restored = (await revenue.boundingBox())!;
   expect(restored.width).toBeCloseTo(box.width, 0);
@@ -331,18 +326,28 @@ test('keeps fixed spans through dragging, packing and reload while position rema
   await expect(button(page, 'Resize Total revenue')).toBeVisible();
 });
 
-test('retains the selected gallery scheme and the active layout across reload', async ({
+test('inherits the gallery scheme and keeps the layout across reload', async ({
   page,
 }) => {
-  await page.goto(dashboard);
-  await button(page, 'Dark theme').click();
-  await page.reload();
-  await expect(button(page, 'Light theme')).toBeVisible();
+  await page.goto('/components/dashboard/');
+  await button(page, 'Theme').click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-rv-color-scheme',
+    'dark',
+  );
+  await page.getByRole('link', { name: 'Open full dashboard' }).click();
+  await expect(page).toHaveURL(/view=workspace/);
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-rv-color-scheme',
+    'dark',
+  );
   await button(page, 'Add widget').click();
   await button(page, 'Gross profit').click();
-  await button(page, 'Light theme').click();
-  await expect(widget(page, 'Gross profit')).toBeVisible();
   await page.reload();
-  await expect(button(page, 'Dark theme')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-rv-color-scheme',
+    'dark',
+  );
   await expect(widget(page, 'Gross profit')).toBeVisible();
+  await expect(button(page, 'Move Gross profit')).toBeVisible();
 });

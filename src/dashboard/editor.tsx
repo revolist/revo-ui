@@ -53,7 +53,6 @@ export function EditorBar({ board }: { board: ReturnType<typeof useBoard> }) {
   const compact = () => change(arrangeDashboard(widgets), 'Widgets arranged');
   return (
     <div class="sales-hint">
-      <span>Drag titles to move. Resize from any edge or use arrow keys.</span>
       <div>
         <Button
           unstyled
@@ -238,13 +237,11 @@ export function WidgetLibrary({ panel, add, close, report }: LibraryProps) {
 
 function WidgetHeader({
   widget,
-  editing,
   remove,
   toggle,
   expand,
 }: {
   widget: DashboardWidget;
-  editing: boolean;
   remove: () => void;
   toggle: ReturnType<typeof useBoard>['toggle'];
   expand: () => void;
@@ -253,7 +250,7 @@ function WidgetHeader({
   const name = definitions[kind][0];
   return (
     <header>
-      {editing && !widget.locked ? (
+      {!widget.locked ? (
         <Button
           unstyled
           data-rv-move=""
@@ -266,28 +263,25 @@ function WidgetHeader({
       ) : (
         <span>{name}</span>
       )}
-      {editing ? (
-        <div class="sales-widget-tools">
-          {!widget.locked && (
-            <Action
-              name={widget.noResize ? 'fixed' : 'size'}
-              pressed={!!widget.noResize}
-              label={'Fix size of ' + name}
-              run={() => toggle(widget, 'noResize')}
-            />
-          )}
-          <Action
-            name={widget.locked ? 'locked' : 'unlock'}
-            label={(widget.locked ? 'Unlock ' : 'Lock ') + name}
-            run={() => toggle(widget, 'locked')}
-          />
-          {!widget.locked && (
-            <Action name="remove" label={'Remove ' + name} run={remove} />
-          )}
-        </div>
-      ) : (
+      <div class="sales-widget-tools">
         <Action name="focus" label={'Expand ' + name} run={expand} />
-      )}
+        {!widget.locked && (
+          <Action
+            name={widget.noResize ? 'fixed' : 'size'}
+            pressed={!!widget.noResize}
+            label={'Fix size of ' + name}
+            run={() => toggle(widget, 'noResize')}
+          />
+        )}
+        <Action
+          name={widget.locked ? 'locked' : 'unlock'}
+          label={(widget.locked ? 'Unlock ' : 'Lock ') + name}
+          run={() => toggle(widget, 'locked')}
+        />
+        {!widget.locked && (
+          <Action name="remove" label={'Remove ' + name} run={remove} />
+        )}
+      </div>
     </header>
   );
 }
@@ -303,12 +297,10 @@ function EmptyDashboard({ add }: { add: () => void }) {
 
 export function WidgetGrid({
   board,
-  editing,
   report,
   open,
 }: {
   board: ReturnType<typeof useBoard>;
-  editing: boolean;
   report: Sales;
   open: (kind: Kind | 'add') => void;
 }) {
@@ -329,13 +321,12 @@ export function WidgetGrid({
             >
               <WidgetHeader
                 widget={w}
-                editing={editing}
                 toggle={board.toggle}
                 remove={() => remove(w)}
                 expand={() => open(kind)}
               />
               <Report kind={kind} report={report} />
-              {editing && !w.locked && !w.noResize && (
+              {!w.locked && !w.noResize && (
                 <ResizeHandles name={definitions[kind][0]} />
               )}
             </article>
