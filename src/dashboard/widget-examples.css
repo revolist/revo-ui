@@ -39,11 +39,60 @@
 }
 
 .widget-example-empty {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 2px;
   padding: 4px;
+}
+
+.widget-example .widget-example-edge {
+  position: absolute;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.widget-example-edge-west {
+  inset-block: 30%;
+  inset-inline-start: 0;
+  inline-size: 12px;
+  block-size: auto;
+}
+
+.widget-example-edge-north {
+  inset-block-start: 0;
+  inset-inline: 30%;
+  inline-size: auto;
+  block-size: 12px;
+}
+
+.widget-example-edge::after {
+  content: '';
+  border-radius: 6px;
+  background: var(--rv-ui-text-muted);
+  opacity: 0;
+}
+
+.widget-example-edge-west::after {
+  width: 2px;
+  height: 22px;
+}
+
+.widget-example-edge-north::after {
+  width: 22px;
+  height: 2px;
+}
+
+.widget-example-edge:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+
+.widget-gap-example:has(.rv-dashboard[data-rv-stacked])
+  .widget-example-edge-west {
+  display: none;
 }
 
 .widget-example-resize {

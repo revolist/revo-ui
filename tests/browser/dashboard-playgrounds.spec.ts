@@ -56,6 +56,44 @@ test('fills gaps between five empty cards and restores the resized spans', async
   );
 });
 
+test('resizes shared edges while gap fill gives adjacent cards the remaining space', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(dashboard + '#example-resize-and-fill-gaps');
+  const example = page.locator('#example-resize-and-fill-gaps');
+  const first = example.getByRole('article', { name: 'Card 1' });
+  const second = example.getByRole('article', { name: 'Card 2' });
+  const third = example.getByRole('article', { name: 'Card 3' });
+  const original = (await first.boundingBox())!;
+  const right = (await second.boundingBox())!;
+  const bottom = (await third.boundingBox())!;
+
+  await second
+    .getByRole('button', { name: 'Resize left edge of Card 2' })
+    .press('ArrowLeft');
+  expect((await second.boundingBox())!.width).toBeGreaterThan(right.width);
+  expect((await first.boundingBox())!.width).toBeLessThan(original.width);
+
+  const handle = first.getByRole('button', { name: 'Resize Card 1' });
+  await handle.scrollIntoViewIfNeeded();
+  const grip = (await handle.boundingBox())!;
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 56, { steps: 6 });
+  await expect
+    .poll(async () => (await first.boundingBox())!.height)
+    .toBeLessThan(original.height);
+  await page.mouse.up();
+  expect((await first.boundingBox())!.height).toBeLessThan(original.height);
+  expect((await third.boundingBox())!.height).toBeGreaterThan(bottom.height);
+  await expect(
+    example.getByRole('combobox', { name: 'Fill gaps' }),
+  ).toContainText('Both');
+});
+
 test('moves a card below the card it crosses with both-axis fill enabled', async ({
   page,
 }) => {

@@ -20,6 +20,23 @@ const vertical = {
 } as const;
 type Axis = typeof horizontal | typeof vertical;
 
+export function fillAxes(mode: DashboardGapFill) {
+  return {
+    horizontal: mode === 'horizontal' || mode === 'both',
+    vertical: mode === 'vertical' || mode === 'both',
+  };
+}
+
+export function fillMode(
+  horizontal: boolean,
+  vertical: boolean,
+): DashboardGapFill {
+  if (horizontal) {
+    return vertical ? 'both' : 'horizontal';
+  }
+  return vertical ? 'vertical' : 'off';
+}
+
 function axisLimits(
   item: DashboardWidget,
   widgets: readonly DashboardWidget[],

@@ -4,7 +4,12 @@ import {
   attachDashboardLayout,
   type DashboardLayoutOptions,
 } from './controller';
-import type { DashboardAction, DashboardWidget } from './layout';
+import type {
+  DashboardAction,
+  DashboardGapFill,
+  DashboardWidget,
+} from './layout';
+import { fillAxes, fillMode } from './gap-fill';
 import type { DashboardBreakpoint } from './breakpoints';
 import type { DashboardPalette } from './palette';
 import {
@@ -15,7 +20,7 @@ import {
 
 export type { WidgetGridItem } from './default-layout';
 type GridInput<T> = T & WidgetGridItem;
-type GridOutput<T> = T & Omit<DashboardWidget, 'id'>;
+type GridOutput<T> = GridInput<T> & Pick<DashboardWidget, 'x' | 'y'>;
 
 export interface WidgetGridBindings {
   /** Spread onto the single root of the widget. */
@@ -62,30 +67,53 @@ export interface WidgetGridProps<T extends object = WidgetGridItem> {
   className?: string;
 }
 
-type Draft<T> = WidgetGridItem & { id: string; item: GridInput<T> };
-type Keyed<T> = DashboardWidget & { item: GridInput<T> };
+type Draft<T> = WidgetGridItem & {
+  id: string;
+  item: GridInput<T>;
+  initialFill?: DashboardGapFill;
+};
+type Keyed<T> = Draft<T> & DashboardWidget;
+
+function automaticFill(item: WidgetGridItem, inherited: DashboardGapFill) {
+  if (item.gapFill !== undefined) {
+    return item.gapFill;
+  }
+  if (item.width !== undefined && item.height !== undefined) {
+    return;
+  }
+  const axes = fillAxes(inherited);
+  return fillMode(
+    axes.horizontal || item.width === undefined,
+    axes.vertical || item.height === undefined,
+  );
+}
 
 function createKeys<T extends object>() {
   const keys = new WeakMap<T, string>();
   let sequence = 0;
-  return (getKey?: WidgetGridProps<T>['getKey']) => {
+  return (
+    getKey: WidgetGridProps<T>['getKey'],
+    inherited: DashboardGapFill,
+  ) => {
     function identify(item: GridInput<T>): Draft<T> {
       let id = getKey ? getKey(item) : keys.get(item);
       if (id === undefined) {
         id = 'rv-grid-' + ++sequence;
         keys.set(item, id);
       }
-      return { ...item, id, item };
+      const gapFill = automaticFill(item, inherited);
+      return { ...item, id, item, gapFill, initialFill: gapFill };
     }
-    function restore({
-      id,
-      item,
-      x,
-      y,
-      width,
-      height,
-    }: Keyed<T>): GridOutput<T> {
-      const result = { ...item, x, y, width, height };
+    function restore(widget: Keyed<T>, resized = false): GridOutput<T> {
+      const { id, item, x, y, width, height, gapFill, initialFill } = widget;
+      const result = {
+        ...item,
+        x,
+        y,
+        ...(resized || item.width !== undefined ? { width } : {}),
+        ...(resized || item.height !== undefined ? { height } : {}),
+        ...(gapFill !== initialFill ? { gapFill } : {}),
+      };
       keys.set(result, id);
       return result;
     }
@@ -138,7 +166,7 @@ export function WidgetGrid<T extends object>({
   const host = hostRef ?? localRef;
   const keys = useRef<ReturnType<typeof createKeys<T>>>();
   keys.current ??= createKeys<T>();
-  const { identify, restore } = keys.current(getKey);
+  const { identify, restore } = keys.current(getKey, options?.gapFill ?? 'off');
   const widgets = resolveWidgetLayout(
     layout.map(identify),
     options?.columns ?? 12,
@@ -148,7 +176,9 @@ export function WidgetGrid<T extends object>({
       ...nativeOptions(identify, options),
       widgets,
       onChange(next, id, action, breakpoint) {
-        const updated = next.map(restore);
+        const updated = next.map((widget) =>
+          restore(widget, action === 'resize' && widget.id === id),
+        );
         const index = next.findIndex((widget) => widget.id === id);
         const removed =
           index === -1 && widgets.find((widget) => widget.id === id);

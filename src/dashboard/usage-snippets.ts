@@ -25,7 +25,7 @@ export const emptyCardsUsage = `const sampleWidgets = [
   { title: 'Card 3', y: 4 },
   { title: 'Card 4', y: 4 },
   { title: 'Card 5', y: 4 },
-];
+].map((widget) => ({ ...widget, width: 4, height: 2 }));
 
 function EmptyCards() {
   const [layout, setLayout] = useState(sampleWidgets);

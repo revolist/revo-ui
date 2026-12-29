@@ -19,7 +19,7 @@ const sampleWidgets = [
   { title: 'Card 3', y: 4 },
   { title: 'Card 4', y: 4 },
   { title: 'Card 5', y: 4 },
-].map((widget) => ({ ...widget, minWidth: 3 }));
+].map((widget) => ({ ...widget, width: 4, height: 2, minWidth: 3 }));
 
 const grip =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M7 20 20 7m-6 13 6-6"/></svg>';
@@ -45,6 +45,16 @@ function EmptyCard({
       >
         {title}
       </Button>
+      <SvgButton
+        data-rv-resize="w"
+        className="widget-example-edge widget-example-edge-west"
+        label={`Resize left edge of ${title}`}
+      />
+      <SvgButton
+        data-rv-resize="n"
+        className="widget-example-edge widget-example-edge-north"
+        label={`Resize top edge of ${title}`}
+      />
       <div class="widget-example-resize">
         <Tooltip text="Drag or use arrow keys to resize">
           <SvgButton {...resize} icon={grip} label={`Resize ${title}`} />

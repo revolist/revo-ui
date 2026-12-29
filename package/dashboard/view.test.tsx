@@ -84,12 +84,10 @@ it('keeps caller-rendered widgets and their local state through ID-free layout e
       grid.querySelector('[aria-label="Orders"] [data-rv-resize]'),
     ).toBeNull();
     expect(sampleWidgets[0]).toEqual({ title: 'Income' });
-    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({
+    expect(onChange.mock.lastCall?.[0][0]).toEqual({
       title: 'Orders',
       x: 0,
       y: 0,
-      width: 4,
-      height: 2,
     });
   } finally {
     act(() => render(null, host));
@@ -170,6 +168,64 @@ it('matches breakpoint layouts by an existing key and preserves caller metadata'
       item: edited,
       action: 'resize',
       breakpoint: 'phone',
+    });
+  } finally {
+    act(() => render(null, host));
+    host.remove();
+  }
+});
+
+it('fills only the omitted dimension and keeps it automatic through a move', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const items = [
+    { title: 'Fixed', width: 4, height: 2 },
+    { title: 'Flexible', height: 2 },
+  ];
+  const onChange = vi.fn();
+
+  function Example() {
+    const [layout, setLayout] = useState(items);
+    return (
+      <WidgetGrid
+        layout={layout}
+        options={{ stackBelow: 0, float: true }}
+        onLayoutChange={(next) => {
+          onChange(next);
+          setLayout(next);
+        }}
+      >
+        {(widget, { root, move }) => (
+          <article {...root} aria-label={widget.title}>
+            <button type="button" {...move}>
+              Move
+            </button>
+          </article>
+        )}
+      </WidgetGrid>
+    );
+  }
+
+  try {
+    act(() => render(<Example />, host));
+    const fixed = host.querySelector<HTMLElement>('[aria-label="Fixed"]')!;
+    const flex = host.querySelector<HTMLElement>('[aria-label="Flexible"]')!;
+    expect(fixed.style.gridColumn).toBe('1 / span 4');
+    expect(flex.style.gridColumn).toBe('5 / span 8');
+    act(() =>
+      flex
+        .querySelector('button')!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+        ),
+    );
+    expect(flex.style.gridRow).toBe('2 / span 2');
+    expect(flex.style.gridColumn).toBe('5 / span 8');
+    expect(onChange.mock.lastCall?.[0][1]).toEqual({
+      title: 'Flexible',
+      x: 4,
+      y: 1,
+      height: 2,
     });
   } finally {
     act(() => render(null, host));

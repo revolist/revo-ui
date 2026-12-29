@@ -4,6 +4,7 @@ import {
   dashboardOrder,
   type DashboardWidget,
   type DashboardGesture,
+  type DashboardDelta,
   compactDashboard,
 } from './layout';
 import { paint } from './presentation';
@@ -18,6 +19,7 @@ export interface Board<
   rowHeight: number;
   float: boolean;
   stacked: () => boolean;
+  resize?: (item: T, delta: DashboardDelta) => WidgetProposal<T> | undefined;
 }
 
 export interface Handle<T extends DashboardWidget> {
@@ -26,6 +28,11 @@ export interface Handle<T extends DashboardWidget> {
   action: DashboardGesture;
   edge: string;
   item: T;
+}
+
+export interface WidgetProposal<T extends DashboardWidget> {
+  widgets: readonly T[];
+  commit: () => void;
 }
 
 function stackDelta(
@@ -81,7 +88,7 @@ function preview<T extends DashboardWidget>(
   const origin = host.getBoundingClientRect();
   const start = node.getBoundingClientRect();
   let previous = '';
-  let next = widgets;
+  let next: WidgetProposal<T> | undefined;
   return (last: PointerEvent, mark: (item?: DashboardWidget) => void) => {
     const bounds = host.getBoundingClientRect();
     const dx = last.clientX - event.clientX + origin.left - bounds.left;
@@ -99,8 +106,9 @@ function preview<T extends DashboardWidget>(
       previous = `${x}:${y}`;
       mark();
       next = propose(handle, x, y, mark);
-      paint(host, next, stacked(), node);
-      const box = next.find((w) => w.id === item.id)!;
+      const proposed = next?.widgets ?? widgets;
+      paint(host, proposed, stacked(), node);
+      const box = proposed.find((w) => w.id === item.id)!;
       const span = stacked()
         ? box.height + ' rows'
         : box.width + ' × ' + box.height;
@@ -125,7 +133,7 @@ type Propose<T extends DashboardWidget> = (
   x: number,
   y: number,
   mark: (widget: DashboardWidget) => void,
-) => readonly T[];
+) => WidgetProposal<T> | undefined;
 
 export function startWidgetDrag<T extends DashboardWidget>(
   board: Board<T>,
@@ -138,7 +146,7 @@ export function startWidgetDrag<T extends DashboardWidget>(
   const { node, action, item, control } = handle;
   const show = preview(board, handle, event, propose);
   const target = action === 'move' ? board.removeTarget : undefined;
-  let next = widgets;
+  let next: WidgetProposal<T> | undefined;
   return track(board, control, event, {
     release,
     update(last, mark) {
@@ -170,8 +178,8 @@ export function startWidgetDrag<T extends DashboardWidget>(
           item.id,
           'remove',
         );
-      } else if (commit && next !== widgets) {
-        onChange([...next], item.id, action);
+      } else if (commit) {
+        next?.commit();
       }
     },
   });

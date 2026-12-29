@@ -262,8 +262,8 @@ export function WidgetGridExample() {
         }}
       >
         <p class="widget-example-notes">
-          Drag a card by its name or resize it from its corner. You can also use
-          the arrow keys on either handle. On wider layouts,{' '}
+          Drag a card by its name or resize it from an edge or corner. You can
+          use the arrow keys on either handle. On wider layouts,{' '}
           <strong>Fill gaps</strong> starts on <strong>Both</strong>. Choose{' '}
           <strong>Off</strong> to see the manual sizes and open tracks.
         </p>

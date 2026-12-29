@@ -13,9 +13,8 @@ import {
   type DashboardWidget,
   type DashboardAction,
 } from './layout';
-import { paint, widgetNodes } from './presentation';
-import { fillGaps, keepManualSpans } from './gap-fill';
-import { contentSizing, keepManualHeights } from './content-size';
+import { widgetNodes } from './presentation';
+import { layoutPainter } from './projection';
 import { prepareBreakpoints, type DashboardBreakpoint } from './breakpoints';
 
 export interface DashboardLayoutOptions<
@@ -171,16 +170,19 @@ function proposal<T extends DashboardWidget>(board: Board<T>) {
     const vertical = action === 'move' || /[ns]/.test(edge);
     const direction = view.getComputedStyle(host).direction === 'rtl' ? -1 : 1;
     const movement = { dy: vertical ? dy : 0, edge, float, onBlocked };
-    if (stacked()) {
-      return changeStack(widgets, item, action, movement, columns);
+    const delta = { ...movement, dx: horizontal ? dx * direction : 0 };
+    if (action === 'resize' && board.resize) {
+      return board.resize(item, stacked() ? { ...delta, dx: 0 } : delta);
     }
-    return changeLayout(
-      widgets,
-      item,
-      action,
-      { dx: horizontal ? dx * direction : 0, ...movement },
-      columns,
-    );
+    const next = stacked()
+      ? changeStack(widgets, item, action, movement, columns)
+      : changeLayout(widgets, item, action, delta, columns);
+    if (next !== widgets) {
+      return {
+        widgets: next,
+        commit: () => board.onChange([...next], item.id, action),
+      };
+    }
   };
 }
 
@@ -203,34 +205,6 @@ function clearGrid(host: HTMLElement) {
   }
 }
 
-function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
-  const { host, widgets: manual, stacked, onChange } = board;
-  const expanded = fillGaps(manual, board.gapFill ?? 'off', board.columns);
-  const sizing = contentSizing(board);
-  let base = manual;
-  board.onChange = (next, id, action) => {
-    const resizedId = action === 'resize' ? id : undefined;
-    const spans = keepManualSpans(manual, base, next, resizedId);
-    onChange(
-      sizing.active ? keepManualHeights(manual, spans, resizedId) : spans,
-      id,
-      action,
-    );
-  };
-  return {
-    paintLayout() {
-      const stack = stacked();
-      base = stack ? manual : expanded;
-      paint(host, base, stack);
-      board.widgets = sizing.active ? sizing.fit(base, stack) : base;
-      if (base !== board.widgets) {
-        paint(host, board.widgets, stack);
-      }
-    },
-    observe: sizing.observe,
-  };
-}
-
 function keyboardEdit<T extends DashboardWidget>(
   board: Board<T>,
   event: KeyboardEvent,
@@ -241,10 +215,7 @@ function keyboardEdit<T extends DashboardWidget>(
     return;
   }
   event.preventDefault();
-  const next = proposal(board)(handle, ...keys[event.key]);
-  if (next !== widgets) {
-    board.onChange([...next], handle.item.id, handle.action);
-  }
+  proposal(board)(handle, ...keys[event.key])?.commit();
 }
 
 function pointerEdit<T extends DashboardWidget>(

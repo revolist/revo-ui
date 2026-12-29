@@ -150,7 +150,8 @@ function WidgetGridReference() {
         open slots in array order. The grid reserves explicit positions first
         and honors any row or column you supply. The default card spans four
         columns and two rows, subject to the available columns and any size
-        limits. Layout edits return the resolved positions and sizes.
+        limits. An omitted size also fills the free space on that axis. Moves
+        keep those dimensions automatic. Resizing records a manual size.
       </p>
       <ReportWidgets />
       <ApiCodeExample
@@ -240,6 +241,12 @@ function GapFillReference() {
         by default. It keeps the configured space between cards and respects
         locked positions, fixed sizes, and maximum spans. Stacked layouts
         already fill the width and keep their original row heights.
+      </p>
+      <p>
+        Resizing fixes the edited axis for that widget. Other widgets can still
+        stretch into the space that remains. Use a shared edge to resize into
+        space a neighbor gained from fill, or change the widget’s stretch
+        setting to let it fill that axis again.
       </p>
     </>
   );

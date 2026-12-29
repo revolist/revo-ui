@@ -184,7 +184,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(value, max));
 }
 
-interface Delta {
+export interface DashboardDelta {
   dx: number;
   dy: number;
   edge?: string;
@@ -192,9 +192,9 @@ interface Delta {
   onBlocked?: (widget: DashboardWidget) => void;
 }
 
-function resize<T extends DashboardWidget>(
+export function resizeWidget<T extends DashboardWidget>(
   item: T,
-  delta: Delta,
+  delta: DashboardDelta,
   columns: number,
 ) {
   const { dx, dy, edge = 'se' } = delta;
@@ -228,7 +228,7 @@ export function place<T extends DashboardWidget>(
   widgets: readonly T[],
   target: T,
   floating = false,
-  onBlocked?: Delta['onBlocked'],
+  onBlocked?: DashboardDelta['onBlocked'],
 ) {
   const ordered = widgets
     .filter((w) => w.id !== target.id)
@@ -252,7 +252,7 @@ function placeBelowCrossed<T extends DashboardWidget>(
   widgets: readonly T[],
   from: T,
   target: T,
-  delta: Delta,
+  delta: DashboardDelta,
 ) {
   if (target.y <= from.y) {
     return;
@@ -292,7 +292,7 @@ export function changeLayout<T extends DashboardWidget>(
   widgets: readonly T[],
   item: T,
   action: DashboardGesture,
-  delta: Delta,
+  delta: DashboardDelta,
   columns: number,
 ) {
   if (item.locked || (action === 'move' ? item.noMove : item.noResize)) {
@@ -309,7 +309,7 @@ export function changeLayout<T extends DashboardWidget>(
     delta.float ? Number.MAX_SAFE_INTEGER : Math.max(item.y, bottom),
   );
   const target =
-    action === 'move' ? { ...item, x, y } : resize(item, delta, columns);
+    action === 'move' ? { ...item, x, y } : resizeWidget(item, delta, columns);
   if (sameBox(target, item)) {
     return widgets;
   }
@@ -332,7 +332,7 @@ export function changeStack<T extends DashboardWidget>(
   widgets: readonly T[],
   item: T,
   action: DashboardGesture,
-  movement: Pick<Delta, 'dy' | 'float' | 'edge' | 'onBlocked'>,
+  movement: Pick<DashboardDelta, 'dy' | 'float' | 'edge' | 'onBlocked'>,
   columns: number,
 ) {
   if (item.locked || (action === 'move' && item.noMove)) {
