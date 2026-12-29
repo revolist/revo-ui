@@ -565,11 +565,10 @@ test('shrinks a removed widget and honors reduced motion', async ({ page }) => {
   const exit = page.locator('[data-sales-exit]');
   await expect(exit).toHaveAttribute('inert');
   const finalScale = await exit.evaluate((node) => {
-    const effect = node.getAnimations()[0]?.effect as
-      | KeyframeEffect
-      | undefined;
-    const scale = effect?.getKeyframes().at(-1)?.scale;
-    effect?.animation?.play();
+    const [animation] = node.getAnimations();
+    const effect = animation.effect as KeyframeEffect;
+    const scale = effect.getKeyframes().at(-1)?.scale;
+    animation.play();
     return scale;
   });
   expect(Number(finalScale)).toBeLessThan(1);
