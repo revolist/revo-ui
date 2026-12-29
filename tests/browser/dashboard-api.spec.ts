@@ -23,7 +23,7 @@ test('opens the shared API reference and copies an expanded example', async ({
     await expect(page.getByRole('table', { name: table })).toBeVisible();
   }
 
-  const code = page.getByLabel('Dashboard setup usage');
+  const code = page.getByLabel('Native grid setup usage');
   await expect(code).toBeHidden();
   const panel = page
     .locator('details.component-api-disclosure')
@@ -39,4 +39,12 @@ test('opens the shared API reference and copies an expanded example', async ({
   );
   await summary.click();
   await expect(code).toBeHidden();
+
+  const preactExample = page
+    .locator('details.component-api-disclosure')
+    .filter({ hasText: 'Custom widget content and controls · Preact' });
+  await preactExample.locator('summary').click();
+  const preactCode = page.getByLabel('Widget grid with sample widgets usage');
+  await expect(preactCode).toContainText('const sampleWidgets');
+  await expect(preactCode).toContainText('function OrderCard');
 });
