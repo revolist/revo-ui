@@ -9,6 +9,7 @@ import {
   type DashboardWidget,
 } from './layout';
 import { paint } from './presentation';
+import { changedSize, markManualSize } from './geometry';
 
 function resizeTarget<T extends DashboardWidget>(
   manual: T,
@@ -18,8 +19,7 @@ function resizeTarget<T extends DashboardWidget>(
   mode: DashboardGapFill,
 ): T | undefined {
   const box = resizeWidget(visible, delta, columns);
-  const horizontal = box.x !== visible.x || box.width !== visible.width;
-  const vertical = box.y !== visible.y || box.height !== visible.height;
+  const { horizontal, vertical } = changedSize(visible, box);
   if (!horizontal && !vertical) {
     return;
   }
@@ -31,12 +31,16 @@ function resizeTarget<T extends DashboardWidget>(
   const effective = manual.gapFill ?? mode;
   const gapFill = remaining === effective ? manual.gapFill : remaining;
   // Edited edges use the visible box. Peers and the other axis keep their saved spans.
-  return {
-    ...manual,
-    ...(horizontal && { x: box.x, width: box.width }),
-    ...(vertical && { y: box.y, height: box.height }),
-    gapFill,
-  };
+  return markManualSize(
+    {
+      ...manual,
+      ...(horizontal && { x: box.x, width: box.width }),
+      ...(vertical && { y: box.y, height: box.height }),
+      gapFill,
+    },
+    horizontal,
+    vertical,
+  );
 }
 
 export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {

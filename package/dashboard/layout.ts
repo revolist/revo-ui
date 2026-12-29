@@ -1,4 +1,10 @@
-import { firstFreePosition, intersects, type WidgetRect } from './geometry';
+import {
+  changedSize,
+  firstFreePosition,
+  intersects,
+  markManualSize,
+  type WidgetRect,
+} from './geometry';
 
 /** Dashboard or per-widget axes for filling vacant grid cells. */
 export type DashboardGapFill = 'off' | 'horizontal' | 'vertical' | 'both';
@@ -214,7 +220,9 @@ export function resizeWidget<T extends DashboardWidget>(
   );
   const x = left ? item.x + item.width - width : item.x;
   const y = top ? item.y + item.height - height : item.y;
-  return { ...item, x, y, width, height };
+  const box = { ...item, x, y, width, height };
+  const { horizontal, vertical } = changedSize(item, box);
+  return markManualSize(box, horizontal, vertical);
 }
 
 function sameBox(a: DashboardWidget, b: DashboardWidget) {

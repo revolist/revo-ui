@@ -40,3 +40,34 @@ export function firstFreePosition(
     }
   }
 }
+
+export function changedSize(before: WidgetRect, after: WidgetRect) {
+  return {
+    horizontal: before.x !== after.x || before.width !== after.width,
+    vertical: before.y !== after.y || before.height !== after.height,
+  };
+}
+
+export const automaticSize = Symbol('automatic widget size');
+
+export interface AutomaticWidgetSize {
+  [automaticSize]?: { width: boolean; height: boolean };
+}
+
+export function markManualSize<T extends WidgetRect>(
+  item: T,
+  horizontal: boolean,
+  vertical: boolean,
+): T {
+  const size = (item as AutomaticWidgetSize)[automaticSize];
+  if (!size) {
+    return item;
+  }
+  return {
+    ...item,
+    [automaticSize]: {
+      width: size.width && !horizontal,
+      height: size.height && !vertical,
+    },
+  };
+}

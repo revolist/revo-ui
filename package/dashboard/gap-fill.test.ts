@@ -1,3 +1,4 @@
+import { automaticSize } from './geometry';
 import { expect, it } from 'vitest';
 import { fillGaps, keepManualSpans } from './gap-fill';
 import { isDashboardLayout, type DashboardWidget } from './layout';
@@ -72,4 +73,78 @@ it('keeps projected widgets inside their display rectangle after leading-edge ex
   const proposed = keepManualSpans(manual, display, next);
   expect(proposed[0]).toEqual({ ...manual[0], x: 2 });
   expect(isDashboardLayout(proposed)).toBe(true);
+});
+
+it('matches automatic heights to the tallest sized peer in the row', () => {
+  const follow = {
+    id: 'follow',
+    x: 4,
+    y: 0,
+    width: 4,
+    height: 2,
+    [automaticSize]: { width: false, height: true },
+  };
+  const small = {
+    id: 'small',
+    x: 0,
+    y: 0,
+    width: 4,
+    height: 2,
+    gapFill: 'off' as const,
+  };
+  const tallest = {
+    id: 'tall',
+    x: 8,
+    y: 0,
+    width: 4,
+    height: 4,
+    noResize: true,
+  };
+  const lower = { id: 'lower', x: 0, y: 6, width: 12, height: 2 };
+
+  const aligned = fillGaps([small, follow, tallest, lower], 'vertical', 12);
+  expect(aligned.find((widget) => widget.id === 'follow')).toMatchObject({
+    y: 0,
+    height: 4,
+  });
+  const shortened = fillGaps(
+    [small, follow, { ...tallest, height: 3 }, lower],
+    'vertical',
+    12,
+  );
+  expect(shortened.find((widget) => widget.id === 'follow')).toMatchObject({
+    y: 0,
+    height: 3,
+  });
+  expect(isDashboardLayout(shortened, 12)).toBe(true);
+});
+
+it('matches automatic widths to the widest sized peer in the column', () => {
+  const fixed = {
+    id: 'fixed',
+    x: 0,
+    y: 0,
+    width: 7,
+    height: 2,
+    gapFill: 'off' as const,
+  };
+  const follow = {
+    id: 'follow',
+    x: 0,
+    y: 2,
+    width: 4,
+    height: 2,
+    [automaticSize]: { width: true, height: false },
+  };
+  const wide = fillGaps([fixed, follow], 'horizontal', 12);
+  expect(wide.find((widget) => widget.id === 'follow')).toMatchObject({
+    x: 0,
+    width: 7,
+  });
+  const narrow = fillGaps([{ ...fixed, width: 5 }, follow], 'horizontal', 12);
+  expect(narrow.find((widget) => widget.id === 'follow')).toMatchObject({
+    x: 0,
+    width: 5,
+  });
+  expect(isDashboardLayout(narrow, 12)).toBe(true);
 });

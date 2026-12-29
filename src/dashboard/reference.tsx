@@ -150,8 +150,10 @@ function WidgetGridReference() {
         open slots in array order. The grid reserves explicit positions first
         and honors any row or column you supply. The default card spans four
         columns and two rows, subject to the available columns and any size
-        limits. An omitted size also fills the free space on that axis. Moves
-        keep those dimensions automatic. Resizing records a manual size.
+        limits. An omitted height follows the tallest peer in its row. An
+        omitted width follows the widest peer in its column. Cards without a
+        sized peer use the available space. Resizing records a manual size on
+        the edited axis.
       </p>
       <ReportWidgets />
       <ApiCodeExample

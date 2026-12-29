@@ -14,22 +14,32 @@ import '@revolist/ui/styles.css';
 import './widget-examples.css';
 
 const sampleWidgets = [
-  { title: 'Card 1', x: 0, y: 0 },
-  { title: 'Card 2', x: 8, y: 0 },
-  { title: 'Card 3', y: 4 },
-  { title: 'Card 4', y: 4 },
-  { title: 'Card 5', y: 4 },
-].map((widget) => ({ ...widget, width: 4, height: 2, minWidth: 3 }));
+  { title: 'Card 1', x: 0, y: 0, width: 4, height: 2 },
+  { title: 'Card 2', x: 8, y: 0, width: 4 },
+  { title: 'Card 3', x: 0, y: 4, height: 2 },
+  { title: 'Card 4', x: 4, y: 4, width: 4, height: 2 },
+  { title: 'Card 5', x: 8, y: 4, width: 4, height: 2 },
+].map((widget) => ({ ...widget, minWidth: 3 }));
 
 const grip =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M7 20 20 7m-6 13 6-6"/></svg>';
 
 function EmptyCard({
   title,
+  width,
+  height,
   root,
   move,
   resize,
-}: WidgetGridBindings & { title: string }) {
+}: WidgetGridBindings & { title: string; width?: number; height?: number }) {
+  const widthLabel =
+    width === undefined
+      ? 'Auto width'
+      : `${width} ${width === 1 ? 'col' : 'cols'}`;
+  const heightLabel =
+    height === undefined
+      ? 'Auto height'
+      : `${height} ${height === 1 ? 'row' : 'rows'}`;
   return (
     <article
       {...root}
@@ -37,14 +47,19 @@ function EmptyCard({
       class="widget-example-empty"
       aria-label={title}
     >
-      <Button
-        {...move}
-        size="compact"
-        variant="ghost"
-        aria-label={`Move ${title}`}
-      >
-        {title}
-      </Button>
+      <div class="widget-example-card-info">
+        <Button
+          {...move}
+          size="compact"
+          variant="ghost"
+          aria-label={`Move ${title}`}
+        >
+          {title}
+        </Button>
+        <small>
+          {widthLabel} · {heightLabel}
+        </small>
+      </div>
       <SvgButton
         data-rv-resize="w"
         className="widget-example-edge widget-example-edge-west"
@@ -99,7 +114,7 @@ export function EmptyCards() {
           stackBelow: 540,
         }}
       >
-        {(widget, bindings) => <EmptyCard title={widget.title} {...bindings} />}
+        {(widget, bindings) => <EmptyCard {...widget} {...bindings} />}
       </WidgetGrid>
     </div>
   );

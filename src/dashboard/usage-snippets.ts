@@ -1,31 +1,145 @@
-export const widgetGridUsage = `const sampleWidgets = [
-  { title: 'Total revenue', value: '$128,400' },
-  { title: 'Orders', value: '846' },
+export const widgetGridUsage = `const kpi = { width: 3, height: 2 };
+const report = { width: 8, height: 4 };
+const breakdown = { width: 4, height: 4 };
+
+const sampleWidgets = [
+  { title: 'Total revenue', ...kpi, content: <strong>$2,618,000</strong> },
+  { title: 'Gross margin', ...kpi, content: <strong>43.4%</strong> },
+  { title: 'Orders', ...kpi, content: <strong>17,608</strong> },
+  { title: 'Average order value', ...kpi, content: <strong>$149</strong> },
+  { title: 'Revenue vs. budget', ...report, content: <RevenueBudget /> },
+  { title: 'Revenue by channel', ...breakdown, content: <RevenueChannels /> },
+  { title: 'Product performance', ...report, content: <ProductPerformance /> },
+  { title: 'Regional targets', ...breakdown, content: <RegionalTargets /> },
 ];
 
-function ReportWidgets() {
+export function ReportWidgets() {
   const [layout, setLayout] = useState(sampleWidgets);
-
   return (
-    <WidgetGrid layout={layout} onLayoutChange={setLayout} options={{ columns: 8 }}>
+    <WidgetGrid layout={layout} onLayoutChange={setLayout}>
       {(widget, { root, move, resize }) => (
-        <article {...root} data-rv-card>
+        <article
+          {...root}
+          data-rv-card
+          aria-label={widget.title}
+          style={{ overflow: 'auto' }}
+        >
           <Button {...move}>{widget.title}</Button>
-          <strong>{widget.value}</strong>
-          <Button {...resize}>Resize</Button>
+          <div>{widget.content}</div>
+          <Button {...resize} aria-label={'Resize ' + widget.title}>
+            Resize
+          </Button>
         </article>
       )}
     </WidgetGrid>
   );
+}
+
+function RevenueBudget() {
+  const months = [
+    { month: 'Jan', actual: 143, budget: 159 },
+    { month: 'Feb', actual: 182, budget: 166 },
+    { month: 'Mar', actual: 156, budget: 191 },
+  ];
+  return (
+    <BarChart
+      ariaLabel="Revenue vs. budget in thousands of dollars"
+      height={120}
+      showLabels
+      data={months.map(({ month, actual }) => ({
+        key: month,
+        value: actual,
+        tooltip: { title: month },
+      }))}
+      series={[
+        {
+          key: 'actual',
+          label: 'Actual',
+          values: months.map((row) => row.actual),
+        },
+        {
+          key: 'budget',
+          label: 'Budget',
+          values: months.map((row) => row.budget),
+        },
+      ]}
+    />
+  );
+}
+
+function RevenueChannels() {
+  const shares = { Direct: 45, Partners: 30, Marketplace: 17, Retail: 8 };
+  return (
+    <DonutChart
+      ariaLabel="Revenue by channel, $2.62M total"
+      centerLabel="$2.62M"
+      height={112}
+      data={Object.entries(shares).map(([title, value]) => ({
+        key: title,
+        value,
+        tooltip: { title, details: [value + '%'] },
+      }))}
+    />
+  );
+}
+
+function ProductPerformance() {
+  const columns = ['Product', 'Orders', 'Revenue', 'Margin', 'YoY'];
+  const products = [
+    ['Workspace Pro', '4,930', '$890,120', '46.0%', '+27.9%'],
+    ['Cloud Storage', '4,226', '$497,420', '45.7%', '−7.7%'],
+  ];
+  return (
+    <table aria-label="Product performance">
+      <thead>
+        <tr>
+          {columns.map((column) => (
+            <th key={column} scope="col">
+              {column}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {products.map(([name, ...values]) => (
+          <tr key={name}>
+            <th scope="row">{name}</th>
+            {values.map((value, index) => (
+              <td key={columns[index + 1]}>{value}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function RegionalTargets() {
+  const regions = [
+    { name: 'North America', revenue: '$1,021,020', percent: 117 },
+    { name: 'Europe', revenue: '$706,860', percent: 98 },
+    { name: 'Asia Pacific', revenue: '$549,780', percent: 116 },
+    { name: 'Latin America', revenue: '$340,340', percent: 80 },
+  ];
+  return regions.map(({ name, revenue, percent }) => (
+    <div key={name}>
+      {name} · {revenue} · {percent}%
+      <ProgressBar
+        value={percent}
+        max={125}
+        ariaLabel={name + ' percent of target'}
+      />
+    </div>
+  ));
 }`;
 
 export const emptyCardsUsage = `const sampleWidgets = [
-  { title: 'Card 1', x: 0, y: 0 },
-  { title: 'Card 2', x: 8, y: 0 },
-  { title: 'Card 3', y: 4 },
-  { title: 'Card 4', y: 4 },
-  { title: 'Card 5', y: 4 },
-].map((widget) => ({ ...widget, width: 4, height: 2 }));
+  { title: 'Card 1', x: 0, y: 0, width: 4, height: 2 },
+  { title: 'Card 2', x: 8, y: 0, width: 4 },
+  { title: 'Card 3', x: 0, y: 4, height: 2 },
+  { title: 'Card 4', x: 4, y: 4, width: 4, height: 2 },
+  { title: 'Card 5', x: 8, y: 4, width: 4, height: 2 },
+];
 
 function EmptyCards() {
   const [layout, setLayout] = useState(sampleWidgets);

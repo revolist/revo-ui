@@ -4,6 +4,8 @@ import {
   type DashboardWidget,
 } from './layout';
 
+import { automaticSize, type AutomaticWidgetSize } from './geometry';
+
 const horizontal = {
   start: 'x',
   span: 'width',
@@ -83,6 +85,52 @@ function stretch<T extends DashboardWidget>(
   };
 }
 
+function canStretch(
+  item: DashboardWidget,
+  mode: DashboardGapFill,
+  direction: 'horizontal' | 'vertical',
+) {
+  const fill = item.gapFill ?? mode;
+  return (
+    !item.locked && !item.noResize && (fill === direction || fill === 'both')
+  );
+}
+
+function hasAutomaticSpan(item: DashboardWidget, axis: Axis) {
+  if (axis.span === 'height' && item.sizeToContent) {
+    return false;
+  }
+  return (item as AutomaticWidgetSize)[automaticSize]?.[axis.span];
+}
+
+function matchPeers<T extends DashboardWidget>(
+  widgets: T[],
+  axis: Axis,
+  followers: ReadonlySet<string>,
+  boundary: number,
+) {
+  const { start, span, max } = axis;
+  const ends = new Map<number, number>();
+  for (const widget of widgets) {
+    if (!followers.has(widget.id)) {
+      const end = widget[start] + widget[span];
+      ends.set(widget[start], Math.max(end, ends.get(widget[start]) ?? 0));
+    }
+  }
+  for (const [index, widget] of widgets.entries()) {
+    if (!followers.has(widget.id)) {
+      continue;
+    }
+    const { upper } = axisLimits(widget, widgets, axis, boundary);
+    const end = Math.min(ends.get(widget[start])!, upper);
+    const size = Math.max(
+      widget[span],
+      Math.min(end - widget[start], widget[max] ?? Infinity),
+    );
+    widgets[index] = { ...widget, [span]: size };
+  }
+}
+
 function stretchAxis<T extends DashboardWidget>(
   widgets: T[],
   mode: DashboardGapFill,
@@ -90,22 +138,35 @@ function stretchAxis<T extends DashboardWidget>(
   boundary: number,
 ) {
   const axis = direction === 'horizontal' ? horizontal : vertical;
+  const manualLines = new Set(
+    widgets
+      .filter((item) => !hasAutomaticSpan(item, axis))
+      .map((item) => item[axis.start]),
+  );
+  const followers = new Set(
+    widgets
+      .filter(
+        (item) =>
+          manualLines.has(item[axis.start]) &&
+          hasAutomaticSpan(item, axis) &&
+          canStretch(item, mode, direction),
+      )
+      .map((item) => item.id),
+  );
   const indices = widgets.map((_, index) => index);
-  // Leading widgets claim trailing space first. The reverse pass fills any
-  // space left before the first widget in a row or column.
+  // Leading widgets claim trailing space first. Automatic peers share the
+  // resulting edge before neighbors can stretch back into the remaining room.
   indices.sort((a, b) => widgets[a][axis.start] - widgets[b][axis.start]);
   for (const towardEnd of [true, false]) {
     for (const index of indices) {
       const item = widgets[index];
-      const fill = item.gapFill ?? mode;
-      if (
-        !item.locked &&
-        !item.noResize &&
-        (fill === direction || fill === 'both')
-      ) {
+      if (!followers.has(item.id) && canStretch(item, mode, direction)) {
         const limits = axisLimits(item, widgets, axis, boundary);
         widgets[index] = stretch(item, axis, limits, towardEnd);
       }
+    }
+    if (towardEnd && followers.size) {
+      matchPeers(widgets, axis, followers, boundary);
     }
     indices.reverse();
   }

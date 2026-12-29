@@ -68,12 +68,17 @@ test('resizes shared edges while gap fill gives adjacent cards the remaining spa
   const original = (await first.boundingBox())!;
   const right = (await second.boundingBox())!;
   const bottom = (await third.boundingBox())!;
+  await expect(second).toContainText('4 cols · Auto height');
+  await expect(third).toContainText('Auto width · 2 rows');
 
-  await second
-    .getByRole('button', { name: 'Resize left edge of Card 2' })
-    .press('ArrowLeft');
+  const leftEdge = second.getByRole('button', {
+    name: 'Resize left edge of Card 2',
+  });
+  await expect(leftEdge).toHaveCSS('inset-inline-start', '1px');
+  await leftEdge.press('ArrowLeft');
   expect((await second.boundingBox())!.width).toBeGreaterThan(right.width);
   expect((await first.boundingBox())!.width).toBeLessThan(original.width);
+  await expect(second).toContainText('5 cols · Auto height');
 
   const handle = first.getByRole('button', { name: 'Resize Card 1' });
   await handle.scrollIntoViewIfNeeded();
@@ -88,7 +93,27 @@ test('resizes shared edges while gap fill gives adjacent cards the remaining spa
     .toBeLessThan(original.height);
   await page.mouse.up();
   expect((await first.boundingBox())!.height).toBeLessThan(original.height);
+  expect((await second.boundingBox())!.height).toBeCloseTo(
+    (await first.boundingBox())!.height,
+    0,
+  );
   expect((await third.boundingBox())!.height).toBeGreaterThan(bottom.height);
+  await handle.press('ArrowUp');
+  await handle.press('ArrowUp');
+  await expect(first).toContainText('1 row');
+  expect((await second.boundingBox())!.height).toBeCloseTo(
+    (await first.boundingBox())!.height,
+    0,
+  );
+  for (let step = 0; step < 4; step++) {
+    await handle.press('ArrowLeft');
+  }
+  await expect(first).toContainText('3 cols · 1 row');
+  expect((await third.boundingBox())!.width).toBeCloseTo(
+    (await first.boundingBox())!.width,
+    0,
+  );
+  await expect(third).toContainText('Auto width · 2 rows');
   await expect(
     example.getByRole('combobox', { name: 'Fill gaps' }),
   ).toContainText('Both');

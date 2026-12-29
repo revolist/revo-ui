@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { resolveWidgetLayout } from './default-layout';
+import { automaticSize } from './geometry';
 import { isDashboardLayout } from './layout';
 
 it('reserves explicit positions before placing the remaining cards in reading order', () => {
@@ -38,4 +39,24 @@ it('honors row and column anchors and applies the size limits to defaults', () =
   expect(() => resolveWidgetLayout([{ id: 'bad', x: 5, width: 2 }], 6)).toThrow(
     RangeError,
   );
+});
+
+it('reserves a smaller automatic span beside an explicitly sized peer', () => {
+  const layout = resolveWidgetLayout(
+    [
+      { id: 'short', x: 0, y: 0, width: 4, height: 1 },
+      {
+        id: 'auto',
+        x: 4,
+        y: 0,
+        width: 4,
+        gapFill: 'vertical' as const,
+        [automaticSize]: { width: false, height: true },
+      },
+      { id: 'next', x: 4, y: 1, width: 4, height: 2 },
+    ],
+    8,
+  );
+  expect(layout[1]).toMatchObject({ height: 1, x: 4, y: 0 });
+  expect(isDashboardLayout(layout, 8)).toBe(true);
 });

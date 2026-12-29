@@ -10,6 +10,7 @@ import type {
   DashboardWidget,
 } from './layout';
 import { fillAxes, fillMode } from './gap-fill';
+import { automaticSize, type AutomaticWidgetSize } from './geometry';
 import type { DashboardBreakpoint } from './breakpoints';
 import type { DashboardPalette } from './palette';
 import {
@@ -67,11 +68,12 @@ export interface WidgetGridProps<T extends object = WidgetGridItem> {
   className?: string;
 }
 
-type Draft<T> = WidgetGridItem & {
-  id: string;
-  item: GridInput<T>;
-  initialFill?: DashboardGapFill;
-};
+type Draft<T> = WidgetGridItem &
+  AutomaticWidgetSize & {
+    id: string;
+    item: GridInput<T>;
+    initialFill?: DashboardGapFill;
+  };
 type Keyed<T> = Draft<T> & DashboardWidget;
 
 function automaticFill(item: WidgetGridItem, inherited: DashboardGapFill) {
@@ -102,16 +104,27 @@ function createKeys<T extends object>() {
         keys.set(item, id);
       }
       const gapFill = automaticFill(item, inherited);
-      return { ...item, id, item, gapFill, initialFill: gapFill };
+      return {
+        ...item,
+        id,
+        item,
+        gapFill,
+        initialFill: gapFill,
+        [automaticSize]: {
+          width: item.width === undefined,
+          height: item.height === undefined,
+        },
+      };
     }
-    function restore(widget: Keyed<T>, resized = false): GridOutput<T> {
+    function restore(widget: Keyed<T>): GridOutput<T> {
       const { id, item, x, y, width, height, gapFill, initialFill } = widget;
+      const automatic = widget[automaticSize];
       const result = {
         ...item,
         x,
         y,
-        ...(resized || item.width !== undefined ? { width } : {}),
-        ...(resized || item.height !== undefined ? { height } : {}),
+        ...(automatic?.width ? {} : { width }),
+        ...(automatic?.height ? {} : { height }),
         ...(gapFill !== initialFill ? { gapFill } : {}),
       };
       keys.set(result, id);
@@ -176,9 +189,7 @@ export function WidgetGrid<T extends object>({
       ...nativeOptions(identify, options),
       widgets,
       onChange(next, id, action, breakpoint) {
-        const updated = next.map((widget) =>
-          restore(widget, action === 'resize' && widget.id === id),
-        );
+        const updated = next.map(restore);
         const index = next.findIndex((widget) => widget.id === id);
         const removed =
           index === -1 && widgets.find((widget) => widget.id === id);
