@@ -1018,16 +1018,24 @@ body {
   gap: 24px;
   min-width: 0;
 }
-.home-widget {
-  border: 1px solid var(--rv-ui-border);
-  border-radius: 24px;
-  padding: 30px;
+:is(.home-widget, .gallery-panel) {
+  color: var(--rv-ui-text);
   background: var(--rv-ui-surface);
+  border: 1px solid var(--gallery-outline, var(--rv-ui-border));
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px #00000005,
+    0 4px 12px #00000002;
+}
+.home-widget {
+  padding: 28px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   min-width: 0;
-  box-shadow: 0 2px 3px #00000005;
+}
+:is(.widget-caption, .gallery-panel-heading) {
+  border-block-end: 1px solid var(--rv-ui-border);
 }
 .widget-caption {
   display: flex;
@@ -1270,9 +1278,6 @@ body {
   }
   .catalog-content {
     padding: 32px 24px;
-  }
-  .home-widget {
-    padding: 24px;
   }
   .widget-between {
     flex-wrap: wrap;
@@ -1816,7 +1821,7 @@ body {
   align-self: flex-start;
 }
 /* Final gallery presentation: consistent edges, readable labels and balanced density. */
-.gallery-home {
+:is(.gallery-home, .sales-board) {
   --gallery-outline: color-mix(
     in srgb,
     var(--rv-ui-text) 13%,
@@ -1853,19 +1858,9 @@ body {
 .home-showcase-heading > span {
   font-size: 12px;
 }
-.home-widget {
-  padding: 28px;
-  gap: 22px;
-  border-color: var(--gallery-outline);
-  border-radius: 18px;
-  box-shadow:
-    0 1px 2px #00000005,
-    0 4px 12px #00000002;
-}
 .widget-caption {
   font-size: 12px;
   padding-bottom: 18px;
-  border-bottom: 1px solid var(--rv-ui-border);
 }
 .widget-caption > span {
   font-size: 10px;
@@ -1983,9 +1978,11 @@ body {
   .home-hero {
     padding: 54px 0;
   }
+  :is(.home-widget, .gallery-panel) {
+    border-radius: 16px;
+  }
   .home-widget {
     padding: 22px;
-    border-radius: 16px;
     gap: 20px;
   }
   .home-meta {

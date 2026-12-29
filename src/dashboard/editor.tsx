@@ -201,14 +201,14 @@ export function WidgetLibrary({ panel, add, close, report }: LibraryProps) {
       ref={panel}
       role="dialog"
       aria-label="Widget library"
-      class="sales-library"
+      class="sales-library gallery-panel"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.defaultPrevented) {
           dismiss();
         }
       }}
     >
-      <header>
+      <header class="gallery-panel-heading">
         <strong>Widget library</strong>
         <Action name="remove" label="Close library" run={dismiss} />
       </header>
@@ -249,7 +249,7 @@ function WidgetHeader({
   const kind = kindOf(widget);
   const name = definitions[kind][0];
   return (
-    <header>
+    <header class="gallery-panel-heading">
       {!widget.locked ? (
         <Button
           unstyled
@@ -314,7 +314,7 @@ export function WidgetGrid({
             <article
               key={w.id}
               data-rv-widget={w.id}
-              data-rv-card=""
+              class="gallery-panel"
               data-kind={kind}
               data-locked={!!w.locked}
               aria-label={definitions[kind][0]}

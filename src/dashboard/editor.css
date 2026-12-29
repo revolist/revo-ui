@@ -197,15 +197,13 @@
   flex-direction: column;
   grid-column: 2;
   grid-row: 1;
-  background: var(--paper);
-  border: 1px solid var(--line);
   padding: 16px;
-  border-radius: 12px;
   max-height: calc(100dvh - 192px);
   min-height: 340px;
-  box-shadow: 0 4px 16px #00000008;
 }
 .sales-library header {
+  padding-block-end: 8px;
+  margin-block-end: 8px;
   justify-content: space-between;
   font-size: 16px;
   letter-spacing: -0.02em;

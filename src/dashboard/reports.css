@@ -25,7 +25,6 @@
   color: var(--sub);
 }
 .sales-metric > .rv-distribution-chart {
-  --rv-distribution-accent: var(--ink);
   position: absolute;
   inset-inline-end: 0;
   bottom: 1px;
@@ -35,15 +34,11 @@
 .sales-metric .rv-distribution-chart__region {
   width: 100%;
 }
-.sales-delta {
-  display: inline-flex;
-  align-items: center;
+.sales-board .sales-delta,
+.sales-dialog .sales-delta {
+  --rv-ui-text-muted: var(--gain);
   gap: 2px;
-  border-radius: 5px;
-  padding: 2px 5px;
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  font-weight: 540;
-  color: var(--gain);
+  padding-inline: 5px;
   white-space: nowrap;
 }
 .sales-delta svg {
@@ -51,8 +46,8 @@
   height: 13px;
   stroke-width: 2.5;
 }
-.sales-delta[data-loss='true'] {
-  color: var(--loss);
+:is(.sales-board, .sales-dialog) .sales-delta.is-loss {
+  --rv-ui-text-muted: var(--loss);
 }
 @container (max-width:213px) {
   .sales-metric > .rv-distribution-chart {
@@ -97,7 +92,7 @@
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: var(--ink);
+  background: var(--rv-ui-accent);
 }
 .sales-key i + i {
   background: repeating-linear-gradient(
@@ -157,7 +152,7 @@
 .sales-bar i {
   width: 31%;
   max-width: 34px;
-  background: var(--ink);
+  background: var(--rv-ui-accent);
   border-radius: 4px 4px 0 0;
 }
 .sales-bar i + i {
@@ -270,7 +265,7 @@
 }
 .sales-track i {
   display: block;
-  background: var(--ink);
+  background: var(--rv-ui-accent);
   height: 100%;
   border-radius: 4px;
 }

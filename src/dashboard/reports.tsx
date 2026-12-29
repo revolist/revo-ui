@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { useState } from 'preact/hooks';
-import { AreaChart, DonutChart } from '@revolist/ui/preact';
+import { AreaChart, Badge, DonutChart } from '@revolist/ui/preact';
 import { ButtonControl as Button } from '@revolist/ui/native-control';
 import {
   type Kind,
@@ -13,7 +13,7 @@ import {
 import { Icon } from './icons';
 
 const colors = [
-  'var(--ink)',
+  'var(--rv-ui-accent)',
   'var(--shade-2)',
   'var(--shade-3)',
   'var(--shade-4)',
@@ -27,12 +27,16 @@ function Delta({
   points?: boolean;
   inverse?: boolean;
 }) {
+  const loss = inverse ? value > 0 : value < 0;
   return (
-    <span class="sales-delta" data-loss={inverse ? value > 0 : value < 0}>
+    <Badge
+      variant="neutral"
+      className={loss ? 'sales-delta is-loss' : 'sales-delta'}
+    >
       <Icon name={value >= 0 ? 'up' : 'down'} />
       {Math.abs(value).toFixed(1)}
       {points ? ' pp' : '%'}
-    </span>
+    </Badge>
   );
 }
 function Metric({
