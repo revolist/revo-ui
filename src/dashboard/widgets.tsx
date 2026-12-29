@@ -79,11 +79,11 @@ function WidgetHeader({
             aria-description="Use arrow keys to move"
           >
             <Icon name="drag" />
-            {name}
+            <span class="sales-widget-title">{name}</span>
           </Button>
         </HandleTooltip>
       ) : (
-        <span>{name}</span>
+        <span class="sales-widget-title">{name}</span>
       )}
       <div class="sales-widget-tools">
         <Action name="focus" label={'Expand ' + name} run={expand} />
@@ -116,7 +116,9 @@ export function WidgetFrame({
   remove,
   toggle,
   expand,
+  headerActions = 'hover',
 }: Omit<Parameters<typeof WidgetHeader>[0], 'move'> & {
+  headerActions?: 'hover' | 'always';
   bindings: WidgetGridBindings;
   children: ComponentChildren;
 }) {
@@ -125,6 +127,7 @@ export function WidgetFrame({
       {...bindings.root}
       class="gallery-panel"
       data-locked={!!widget.locked}
+      data-header-actions={headerActions}
       aria-label={name}
     >
       <WidgetHeader

@@ -9,6 +9,11 @@ const historyButton = (page: Page, name: 'Undo' | 'Redo') =>
     .getByRole('button', { name: new RegExp('^' + name + '\\b') });
 const widget = (page: Page, name: string) =>
   page.getByRole('article', { name, exact: true });
+async function clickWidgetAction(action: Locator) {
+  await action.locator('xpath=ancestor::article[1]').hover();
+  await action.click();
+}
+
 async function drag(
   page: Page,
   handle: Locator,
@@ -27,6 +32,44 @@ async function drag(
   }
   await page.mouse.up();
 }
+test('reveals card actions without changing the header or card height', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(dashboard);
+  const card = widget(page, 'Average order value');
+  const header = card.locator('header');
+  const tools = header.locator('.sales-widget-tools');
+  const title = header.getByText('Average order value', { exact: true });
+  const action = header.getByRole('button', {
+    name: 'Expand Average order value',
+  });
+
+  await expect(tools).toHaveCSS('opacity', '0');
+  const before = (await card.boundingBox())!;
+  const headerBefore = (await header.boundingBox())!;
+  const titleBefore = (await title.boundingBox())!;
+  await card.hover();
+  await expect(tools).toHaveCSS('opacity', '1');
+  expect((await title.boundingBox())!.width).toBeLessThan(titleBefore.width);
+  expect((await header.boundingBox())!.height).toBe(headerBefore.height);
+  expect((await card.boundingBox())!.height).toBe(before.height);
+  const buttons = (await tools.boundingBox())!;
+  expect(buttons.x + buttons.width).toBeCloseTo(
+    headerBefore.x + headerBefore.width,
+    0,
+  );
+
+  await page.mouse.move(0, 0);
+  await expect(tools).toHaveCSS('opacity', '0');
+  await action.press('Tab');
+  await expect(tools).toHaveCSS('opacity', '1');
+  await expect(
+    header.getByRole('button', { name: 'Fix size of Average order value' }),
+  ).toBeFocused();
+});
+
 test('edits immediately, cancels a preview and starts fresh on reload', async ({
   page,
 }) => {
@@ -105,7 +148,7 @@ test('adds, resizes with the keyboard, removes, undoes, redoes and resets', asyn
   await resize.press('ArrowDown');
   await expect(resize).toBeFocused();
   expect((await orders.boundingBox())!.height).toBeGreaterThan(initial.height);
-  await button(page, 'Remove Monthly orders').click();
+  await clickWidgetAction(button(page, 'Remove Monthly orders'));
   await expect(orders).toHaveCount(0);
   await expect(historyButton(page, 'Undo')).toHaveAccessibleName('Undo 3');
   await historyButton(page, 'Undo').click();
@@ -114,7 +157,7 @@ test('adds, resizes with the keyboard, removes, undoes, redoes and resets', asyn
   await expect(historyButton(page, 'Redo')).toHaveAccessibleName('Redo 1');
   await historyButton(page, 'Redo').click();
   await expect(orders).toHaveCount(0);
-  await button(page, 'Remove Orders').click();
+  await clickWidgetAction(button(page, 'Remove Orders'));
   await expect(widget(page, 'Orders')).toHaveCount(0);
   await button(page, 'Reset layout').click();
   await expect(widget(page, 'Orders')).toBeVisible();
@@ -135,7 +178,7 @@ test('keeps content usable in the gallery and returns focus', async ({
   await widget(page, 'Product performance')
     .getByRole('button', { name: 'Orders' })
     .click();
-  await button(page, 'Expand Revenue vs. budget').click();
+  await clickWidgetAction(button(page, 'Expand Revenue vs. budget'));
   await expect(page.getByRole('dialog')).toContainText('Full year 2025');
   await page.keyboard.press('Escape');
   await expect(button(page, 'Expand Revenue vs. budget')).toBeFocused();
@@ -296,7 +339,7 @@ test('searches and inserts one widget at the preview, rejects locked drops and c
 }) => {
   await page.goto(dashboard);
   await button(page, 'Add widget').click();
-  await button(page, 'Lock Total revenue').click();
+  await clickWidgetAction(button(page, 'Lock Total revenue'));
   await page.getByRole('searchbox').fill('profit');
   const source = button(page, 'Gross profit');
   const target = widget(page, 'Total revenue');
@@ -347,8 +390,8 @@ test('round-trips an exported dashboard and rejects invalid imports without repl
   page,
 }) => {
   await page.goto(dashboard);
-  await button(page, 'Lock Total revenue').click();
-  await button(page, 'Fix size of Gross margin').click();
+  await clickWidgetAction(button(page, 'Lock Total revenue'));
+  await clickWidgetAction(button(page, 'Fix size of Gross margin'));
   await button(page, 'Layouts').click();
   const download = page.waitForEvent('download');
   await button(page, 'Export layout').click();
@@ -394,7 +437,7 @@ test('keeps intentional gaps and lets the user compact them on demand', async ({
   const chart = widget(page, 'Revenue vs. budget');
   const top = (await chart.boundingBox())!.y;
   for (const kind of ['Total revenue', 'Gross margin', 'Orders']) {
-    await button(page, 'Remove ' + kind).click();
+    await clickWidgetAction(button(page, 'Remove ' + kind));
   }
   expect((await chart.boundingBox())!.y).toBeCloseTo(top, 0);
   await button(page, 'Compact').click();
@@ -445,7 +488,7 @@ test('keeps fixed spans through dragging and packing while position remains edit
   const revenue = widget(page, 'Total revenue');
   const box = (await revenue.boundingBox())!;
   const fix = button(page, 'Fix size of Total revenue');
-  await fix.click();
+  await clickWidgetAction(fix);
   await expect(fix).toHaveAttribute('aria-pressed', 'true');
   await expect(revenue.locator('[data-rv-resize]')).toHaveCount(0);
   const neighbor = (await widget(page, 'Gross margin').boundingBox())!;
@@ -453,7 +496,7 @@ test('keeps fixed spans through dragging and packing while position remains edit
   await expect
     .poll(async () => (await revenue.boundingBox())!.x)
     .toBeCloseTo(neighbor.x, 0);
-  await button(page, 'Remove Gross margin').click();
+  await clickWidgetAction(button(page, 'Remove Gross margin'));
   await expect
     .poll(async () => (await revenue.boundingBox())!.x)
     .toBeCloseTo(box.x, 0);
@@ -462,7 +505,7 @@ test('keeps fixed spans through dragging and packing while position remains edit
   const restored = (await revenue.boundingBox())!;
   expect(restored.width).toBeCloseTo(box.width, 0);
   expect(restored.height).toBeCloseTo(box.height, 0);
-  await fix.click();
+  await clickWidgetAction(fix);
   await expect(button(page, 'Resize Total revenue')).toBeVisible();
   await button(page, 'Fix sizes').click();
   await expect(page.locator('[data-rv-resize]')).toHaveCount(0);
@@ -507,7 +550,7 @@ test('shrinks a removed widget and honors reduced motion', async ({ page }) => {
     .locator('.sales-board')
     .evaluate((node) => node.style.setProperty('--rv-ui-motion-exit', '500ms'));
   const revenue = widget(page, 'Total revenue');
-  await button(page, 'Remove Total revenue').click();
+  await clickWidgetAction(button(page, 'Remove Total revenue'));
   await expect(revenue).toHaveCount(0);
   const exit = page.locator('[data-sales-exit]');
   await expect(exit).toHaveAttribute('inert');
@@ -523,7 +566,7 @@ test('shrinks a removed widget and honors reduced motion', async ({ page }) => {
   await expect(revenue).toBeVisible();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await button(page, 'Remove Total revenue').click();
+  await clickWidgetAction(button(page, 'Remove Total revenue'));
   await expect(revenue).toHaveCount(0);
   await expect(exit).toHaveCount(0);
 });
@@ -536,7 +579,7 @@ test('fills vacant tracks on demand with dashboard and individual widget control
   const widgetFill = page.getByRole('combobox', { name: 'Widget stretch' });
   const boardFill = page.getByRole('combobox', { name: 'Fill gaps' });
   const orders = widget(page, 'Orders');
-  await button(page, 'Remove Average order value').click();
+  await clickWidgetAction(button(page, 'Remove Average order value'));
   const base = (await orders.boundingBox())!;
 
   async function pick(control: Locator, option: string) {
@@ -555,7 +598,14 @@ test('fills vacant tracks on demand with dashboard and individual widget control
     .poll(async () => (await orders.boundingBox())!.width)
     .toBeCloseTo(base.width, 0);
 
-  await button(page, 'Expand Orders').click();
+  await clickWidgetAction(button(page, 'Expand Orders'));
+  await expect(page.getByRole('dialog')).toContainText('Orders');
+  await expect(widgetFill).toHaveCount(0);
+  await button(page, 'Close').click();
+  await button(page, 'Layouts').click();
+  const selector = page.getByRole('combobox', { name: 'Widget', exact: true });
+  await selector.click();
+  await page.getByRole('option', { name: /^Orders ·/ }).click();
   await pick(widgetFill, 'Horizontal');
   await button(page, 'Close').click();
   await expect

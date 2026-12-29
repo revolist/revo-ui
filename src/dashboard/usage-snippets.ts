@@ -1,16 +1,47 @@
-export const widgetGridUsage = `const kpi = { width: 3, height: 2 };
-const report = { width: 8, height: 4 };
-const breakdown = { width: 4, height: 4 };
-
-const sampleWidgets = [
-  { title: 'Total revenue', ...kpi, content: <strong>$2,618,000</strong> },
-  { title: 'Gross margin', ...kpi, content: <strong>43.4%</strong> },
-  { title: 'Orders', ...kpi, content: <strong>17,608</strong> },
-  { title: 'Average order value', ...kpi, content: <strong>$149</strong> },
-  { title: 'Revenue vs. budget', ...report, content: <RevenueBudget /> },
-  { title: 'Revenue by channel', ...breakdown, content: <RevenueChannels /> },
-  { title: 'Product performance', ...report, content: <ProductPerformance /> },
-  { title: 'Regional targets', ...breakdown, content: <RegionalTargets /> },
+export const widgetGridUsage = `const sampleWidgets = [
+  {
+    title: 'Total revenue',
+    width: 3,
+    height: 2,
+    content: <strong>$2,618,000</strong>,
+  },
+  {
+    title: 'Gross margin',
+    width: 3,
+    height: 2,
+    content: <strong>43.4%</strong>,
+  },
+  { title: 'Orders', width: 3, height: 2, content: <strong>17,608</strong> },
+  {
+    title: 'Average order value',
+    width: 3,
+    height: 2,
+    content: <strong>$149</strong>,
+  },
+  {
+    title: 'Revenue vs. budget',
+    width: 8,
+    height: 4,
+    content: <RevenueBudget />,
+  },
+  {
+    title: 'Revenue by channel',
+    width: 4,
+    height: 4,
+    content: <RevenueChannels />,
+  },
+  {
+    title: 'Product performance',
+    width: 8,
+    height: 4,
+    content: <ProductPerformance />,
+  },
+  {
+    title: 'Regional targets',
+    width: 4,
+    height: 4,
+    content: <RegionalTargets />,
+  },
 ];
 
 export function ReportWidgets() {

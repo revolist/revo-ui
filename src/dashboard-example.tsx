@@ -2,14 +2,10 @@ import { h, type RefObject } from 'preact';
 import { useState, useRef, useLayoutEffect } from 'preact/hooks';
 import { useHistory } from './dashboard/board';
 import { useBoard } from './dashboard/workspace';
-import { GapFillControl } from './dashboard/gap-fill-control';
 import { useWidgetMotion } from './dashboard/motion';
 
 import { Dialog, WidgetGrid } from '@revolist/ui/preact';
-import {
-  type DashboardGapFill,
-  type DashboardWidget,
-} from '@revolist/ui/native';
+import type { DashboardWidget } from '@revolist/ui/native';
 import { Example } from './catalog';
 import { WidgetGridToolbar } from './dashboard/toolbar';
 import {
@@ -55,12 +51,6 @@ function ReportDialog({
   board: ReturnType<typeof useBoard>;
 }) {
   const kind = widget && kindOf(widget);
-  function setWidgetGapFill(value?: DashboardGapFill) {
-    const next = board.widgets.map((item) =>
-      item === widget ? { ...item, gapFill: value } : item,
-    );
-    board.change(next, 'Widget stretch updated');
-  }
   return (
     <Dialog
       open={picker || !!widget}
@@ -77,18 +67,10 @@ function ReportDialog({
           }}
         />
       ) : (
-        widget &&
         kind && (
-          <>
-            <GapFillControl
-              scope="widget"
-              value={widget.gapFill}
-              onChange={setWidgetGapFill}
-            />
-            <div class="sales-expanded">
-              <Report kind={kind} report={report} />
-            </div>
-          </>
+          <div class="sales-expanded">
+            <Report kind={kind} report={report} />
+          </div>
         )
       )}
     </Dialog>

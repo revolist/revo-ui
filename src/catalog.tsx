@@ -58,6 +58,9 @@ const families = pages.components;
 const familyLabel = (title: string) =>
   title === 'Formatting controls' ? 'Typography controls' : title;
 const nativeGalleryControls = [
+  ...examples
+    .filter((example) => example.family === 'Dashboard')
+    .map(({ title }) => ({ name: title, families: ['Dashboard'] })),
   { name: 'CalendarNavigator', families: ['Calendar and dates'] },
   { name: 'AppearanceConfigurator', families: ['Field configurators'] },
   { name: 'FieldGroup', families: ['Field configurators'] },
@@ -76,6 +79,7 @@ const groups = [
   'Overlays',
   'Feedback',
   'Layout & panels',
+  'Dashboard',
   'Data & charts',
   'Content & files',
   'Collaboration',

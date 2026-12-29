@@ -36,7 +36,7 @@
 }
 .sales-board .sales-delta,
 .sales-dialog .sales-delta {
-  --rv-ui-text-muted: var(--gain);
+  --rv-ui-text-muted: color-mix(in srgb, var(--gain) 72%, var(--ink));
   gap: 2px;
   padding-inline: 5px;
   white-space: nowrap;
@@ -47,7 +47,7 @@
   stroke-width: 2.5;
 }
 :is(.sales-board, .sales-dialog) .sales-delta.is-loss {
-  --rv-ui-text-muted: var(--loss);
+  --rv-ui-text-muted: color-mix(in srgb, var(--loss) 72%, var(--ink));
 }
 @container (max-width:213px) {
   .sales-metric > .rv-distribution-chart {
@@ -173,7 +173,7 @@
   gap: 12px;
   flex: 1;
 }
-.sales-channels .rv-distribution-chart__donut-plot circle[stroke-dasharray] {
+.sales-channels .rv-distribution-chart__donut-plot circle {
   stroke-width: 14;
 }
 .sales-share {

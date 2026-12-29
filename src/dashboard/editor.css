@@ -17,8 +17,8 @@
 .sales-board article[data-locked='true'] {
   outline: 1px solid var(--sub);
 }
-.sales-board article:hover {
-  outline: 1px solid var(--sub);
+.sales-board article:hover:where(:not([data-locked='true'])) {
+  outline: 1px solid color-mix(in srgb, var(--sub) 55%, var(--line));
 }
 .sales-board article[data-rv-dragging] {
   box-shadow: 0 16px 38px #0002;
@@ -58,16 +58,91 @@
   font-weight: 520;
   pointer-events: none;
 }
+.sales-board article .gallery-panel-heading {
+  --sales-header-control-width: 26px;
+  --sales-header-control-height: 28px;
+  --sales-header-actions: 4;
+  --sales-title-fade-direction: to right;
+  flex: none;
+  box-sizing: content-box;
+  block-size: var(--sales-header-control-height);
+  min-inline-size: 0;
+  gap: 0;
+}
+.sales-board article[data-locked='true'] .gallery-panel-heading {
+  --sales-header-actions: 2;
+}
+.sales-board .gallery-panel-heading:dir(rtl) {
+  --sales-title-fade-direction: to left;
+}
+.sales-widget-title {
+  flex: 1;
+  min-inline-size: 0;
+  align-self: center;
+  white-space: nowrap;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    var(--sales-title-fade-direction),
+    #000 calc(100% - min(24px, 35%)),
+    transparent
+  );
+}
+.sales-board article [data-rv-move] {
+  min-inline-size: 0;
+  gap: 0;
+}
+.sales-board article [data-rv-move] svg {
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-end: 6px;
+}
 .sales-widget-tools {
   display: flex;
-  gap: 0;
+  flex: none;
+  justify-content: flex-end;
   align-items: center;
-  margin-inline-start: auto;
+  max-inline-size: min(
+    100%,
+    calc(var(--sales-header-actions) * var(--sales-header-control-width))
+  );
+  overflow: clip;
+  overflow-clip-margin: 4px;
 }
 .sales-board article .sales-widget-tools .sales-action {
+  flex: none;
   margin: 0;
-  min-width: 26px;
-  min-height: 28px;
+  min-inline-size: var(--sales-header-control-width);
+  min-block-size: var(--sales-header-control-height);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sales-board
+    [data-header-actions='hover']:not(:hover, :focus-within, [data-rv-dragging])
+    .sales-widget-tools {
+    max-inline-size: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sales-board
+    [data-header-actions='hover']:not(:hover, :focus-within, [data-rv-dragging])
+    [data-rv-move]
+    svg {
+    inline-size: 0;
+    margin-inline-end: 0;
+    opacity: 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .sales-board [data-header-actions='hover'] .sales-widget-tools {
+    transition:
+      max-inline-size 160ms ease-out,
+      opacity 120ms ease-out;
+  }
+  .sales-board [data-header-actions='hover'] [data-rv-move] svg {
+    transition:
+      inline-size 160ms ease-out,
+      margin-inline-end 160ms ease-out,
+      opacity 120ms ease-out;
+  }
 }
 .sales-layout-actions,
 .sales-trash,
@@ -287,12 +362,11 @@
   display: none;
 }
 @container (max-width:214px) {
-  .sales-board article .sales-widget-tools {
-    gap: 0;
-  }
   .sales-board article [data-rv-move] {
-    gap: 2px;
     font-size: 13px;
+  }
+  .sales-board article [data-rv-move] svg {
+    margin-inline-end: 4px;
   }
 }
 .sales-layouts p {
@@ -346,9 +420,9 @@
   color: var(--loss);
 }
 @container sales-board (max-width:540px) {
-  .sales-board article .sales-widget-tools .sales-action {
-    min-width: 32px;
-    min-height: 32px;
+  .sales-board article .gallery-panel-heading {
+    --sales-header-control-width: 32px;
+    --sales-header-control-height: 32px;
   }
 }
 
@@ -364,25 +438,7 @@
   opacity: 1;
   background: var(--muted);
 }
-.sales-board article [data-rv-move] {
-  min-width: 0;
-  overflow-wrap: normal;
-}
 @container (max-width:220px) {
-  .sales-board article header:has(.sales-widget-tools) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-    margin-top: -8px;
-  }
-  .sales-board article .sales-widget-tools {
-    margin-inline-start: 0;
-    gap: 4px;
-  }
-  .sales-board article [data-rv-move] {
-    min-height: 23px;
-    align-items: center;
-  }
   .sales-board .sales-metric {
     gap: 4px;
   }

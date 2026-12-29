@@ -2,11 +2,19 @@ import { h } from 'preact';
 import { useState, useRef } from 'preact/hooks';
 import { ButtonControl as Button, Input } from '@revolist/ui/native-control';
 import { Button as StyledButton, Dialog } from '@revolist/ui/preact';
-import type { DashboardWidget } from '@revolist/ui/native';
+import { Select } from '@revolist/ui/select';
+import { GapFillControl } from './gap-fill-control';
+import type { DashboardGapFill, DashboardWidget } from '@revolist/ui/native';
 import { parseLayout } from './board';
 import type { useBoard } from './workspace';
 import { Icon } from './icons';
-import { createWidget, sampleLayout, type Kind } from './data';
+import {
+  createWidget,
+  definitions,
+  kindOf,
+  sampleLayout,
+  type Kind,
+} from './data';
 
 function template(items: [Kind, number, number, number][]) {
   return items.map(([kind, x, y, width]) => ({
@@ -110,6 +118,49 @@ function useLayoutFiles(board: ReturnType<typeof useBoard>) {
   }
   return { open, setOpen, file, close, apply, restore, error };
 }
+function WidgetStretch({ board }: { board: ReturnType<typeof useBoard> }) {
+  const [selected, setSelected] = useState<string>();
+  const editable = board.widgets.filter(
+    (item) => !item.locked && !item.noResize,
+  );
+  const widget = editable.find((item) => item.id === selected) ?? editable[0];
+  if (!widget) {
+    return null;
+  }
+
+  function setStretch(gapFill?: DashboardGapFill) {
+    const next = board.widgets.map((item) =>
+      item === widget ? { ...item, gapFill, pinnedAxis: undefined } : item,
+    );
+    board.change(next, 'Widget stretch updated');
+  }
+
+  return (
+    <section aria-label="Individual widget layout">
+      <div class="sales-gap-fill">
+        <span>Widget</span>
+        <Select
+          aria-label="Widget"
+          value={widget.id}
+          onValueChange={setSelected}
+        >
+          {editable.map((item) => (
+            <option key={item.id} value={item.id}>
+              {definitions[kindOf(item)][0]} · row {item.y + 1}, col{' '}
+              {item.x + 1}
+            </option>
+          ))}
+        </Select>
+      </div>{' '}
+      <GapFillControl
+        scope="widget"
+        value={widget.gapFill}
+        onChange={setStretch}
+      />
+    </section>
+  );
+}
+
 export function LayoutFiles({ board }: { board: ReturnType<typeof useBoard> }) {
   const { open, setOpen, file, close, apply, restore, error } =
     useLayoutFiles(board);
@@ -164,6 +215,7 @@ export function LayoutFiles({ board }: { board: ReturnType<typeof useBoard> }) {
             </p>
           )}
         </div>
+        <WidgetStretch board={board} />
       </Dialog>
     </>
   );

@@ -241,8 +241,15 @@ function Regions({ report }: { report: Sales }) {
               <Tooltip text={'Target ' + money(target)} delay={350}>
                 <div
                   class="sales-track"
+                  role="img"
                   tabIndex={0}
-                  aria-label={name + ' target'}
+                  aria-label={
+                    name +
+                    ' target ' +
+                    money(target) +
+                    ', actual ' +
+                    money(actual)
+                  }
                 >
                   <i style={{ width: (actual / target) * 80 + '%' }} />
                 </div>

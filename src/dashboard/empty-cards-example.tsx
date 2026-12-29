@@ -57,8 +57,8 @@ function SizeButton({
         variant="ghost"
         aria-label={
           automatic
-            ? `${title} uses automatic ${dimension}`
-            : `Set ${dimension} to Auto for ${title}`
+            ? `${label}. ${title} uses automatic ${dimension}`
+            : `${label}. Set ${dimension} to Auto for ${title}`
         }
         aria-disabled={automatic}
         onClick={() => {

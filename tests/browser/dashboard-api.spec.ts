@@ -48,3 +48,27 @@ test('opens the shared API reference and copies an expanded example', async ({
   await expect(preactCode).toContainText('const sampleWidgets');
   await expect(preactCode).toContainText('function OrderCard');
 });
+
+test('navigates dashboard examples from their own sidebar section', async ({
+  page,
+}) => {
+  await page.goto('/components/dashboard/');
+  const nav = page.getByRole('navigation', { name: 'Component sections' });
+  await expect(
+    nav.getByRole('button', { name: 'Dashboard', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'true');
+  for (const name of [
+    'Resize and fill gaps',
+    'Customize widget cards',
+    'Widget grid',
+  ]) {
+    const link = nav.getByRole('link', { name, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'location');
+    const fragment =
+      name === 'Widget grid'
+        ? ''
+        : '#example-' + name.toLowerCase().replaceAll(' ', '-');
+    await expect(page).toHaveURL('/components/dashboard/' + fragment);
+  }
+});
