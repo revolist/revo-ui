@@ -56,7 +56,7 @@ test('fills gaps between five empty cards and restores the resized spans', async
   );
 });
 
-test('resizes shared edges while gap fill gives adjacent cards the remaining space', async ({
+test('uses the corner to set sizes and redistribute fill without moving the saved origin', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -65,22 +65,41 @@ test('resizes shared edges while gap fill gives adjacent cards the remaining spa
   const first = example.getByRole('article', { name: 'Card 1' });
   const second = example.getByRole('article', { name: 'Card 2' });
   const third = example.getByRole('article', { name: 'Card 3' });
+  const fill = example.getByRole('combobox', { name: 'Fill gaps' });
+  const leftEdge = first.locator('[data-rv-resize="w"]');
+  const topEdge = first.locator('[data-rv-resize="n"]');
+  await fill.click();
+  await page.getByRole('option', { name: 'Off', exact: true }).click();
+  await expect(leftEdge).toBeVisible();
+  await expect(leftEdge).toHaveCSS('inset-inline-start', '1px');
+  await expect(topEdge).toHaveCSS('inset-block-start', '1px');
+  await fill.click();
+  await page.getByRole('option', { name: 'Both', exact: true }).click();
+  await expect(leftEdge).toBeHidden();
+  await expect(topEdge).toBeHidden();
+
   const original = (await first.boundingBox())!;
   const right = (await second.boundingBox())!;
   const bottom = (await third.boundingBox())!;
   await expect(second).toContainText('4 cols · Auto height');
   await expect(third).toContainText('Auto width · 2 rows');
-
-  const leftEdge = second.getByRole('button', {
-    name: 'Resize left edge of Card 2',
-  });
-  await expect(leftEdge).toHaveCSS('inset-inline-start', '1px');
-  await leftEdge.press('ArrowLeft');
-  expect((await second.boundingBox())!.width).toBeGreaterThan(right.width);
-  expect((await first.boundingBox())!.width).toBeLessThan(original.width);
-  await expect(second).toContainText('5 cols · Auto height');
+  await leftEdge.dispatchEvent('keydown', { key: 'ArrowRight' });
+  await topEdge.dispatchEvent('keydown', { key: 'ArrowDown' });
+  expect(await first.boundingBox()).toEqual(original);
 
   const handle = first.getByRole('button', { name: 'Resize Card 1' });
+  await handle.press('ArrowLeft');
+  expect((await first.boundingBox())!.width).toBeLessThan(original.width);
+  expect((await second.boundingBox())!.width).toBeGreaterThan(right.width);
+  await expect(first).toContainText('7 cols');
+  await expect(second).toContainText('4 cols · Auto height');
+
+  await second
+    .getByRole('button', { name: 'Resize Card 2' })
+    .press('ArrowLeft');
+  await expect(second).toContainText('3 cols · Auto height');
+  expect((await second.boundingBox())!.x).toBeCloseTo(right.x, 0);
+
   await handle.scrollIntoViewIfNeeded();
   const grip = (await handle.boundingBox())!;
   const x = grip.x + grip.width / 2;

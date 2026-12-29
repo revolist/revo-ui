@@ -1,5 +1,10 @@
 import { isUiMotionEnabled } from '../core/motion';
-import { dashboardOrder, type DashboardWidget } from './layout';
+import {
+  dashboardOrder,
+  type DashboardGapFill,
+  type DashboardWidget,
+} from './layout';
+import { cornerResizeOnly } from './gap-fill';
 
 export function widgetNodes(host: HTMLElement) {
   return new Map(
@@ -8,6 +13,33 @@ export function widgetNodes(host: HTMLElement) {
       (node) => [node.dataset.rvWidget!, node],
     ),
   );
+}
+
+export function reflectResizeHandles(
+  host: HTMLElement,
+  widgets: readonly DashboardWidget[],
+  mode?: DashboardGapFill,
+) {
+  const cornerOnly = widgets.filter((widget) => cornerResizeOnly(widget, mode));
+  const nodes = cornerOnly.length ? widgetNodes(host) : undefined;
+  const hidden: HTMLElement[] = [];
+  for (const widget of cornerOnly) {
+    const node = nodes?.get(widget.id);
+    const edges =
+      node?.querySelectorAll<HTMLElement>(
+        '[data-rv-resize]:not([data-rv-resize="se"], [data-rv-resize=""])',
+      ) ?? [];
+    for (const edge of edges) {
+      if (edge.closest('[data-rv-widget]') === node) {
+        edge.setAttribute('data-rv-resize-edge-hidden', '');
+        hidden.push(edge);
+      }
+    }
+  }
+  return () =>
+    hidden.forEach((edge) =>
+      edge.removeAttribute('data-rv-resize-edge-hidden'),
+    );
 }
 
 export function paint(

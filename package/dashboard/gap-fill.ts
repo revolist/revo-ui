@@ -39,6 +39,13 @@ export function fillMode(
   return vertical ? 'vertical' : 'off';
 }
 
+export function cornerResizeOnly(
+  item: DashboardWidget,
+  mode: DashboardGapFill = 'off',
+) {
+  return mode !== 'off' || (item.gapFill ?? 'off') !== 'off';
+}
+
 function axisLimits(
   item: DashboardWidget,
   widgets: readonly DashboardWidget[],

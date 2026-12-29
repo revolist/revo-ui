@@ -1,6 +1,12 @@
 import { contentSizing, keepManualHeights } from './content-size';
 import type { Board } from './drag';
-import { fillAxes, fillGaps, fillMode, keepManualSpans } from './gap-fill';
+import {
+  cornerResizeOnly,
+  fillAxes,
+  fillGaps,
+  fillMode,
+  keepManualSpans,
+} from './gap-fill';
 import {
   place,
   resizeWidget,
@@ -11,6 +17,22 @@ import {
 import { paint } from './presentation';
 import { changedSize, markManualSize } from './geometry';
 
+function anchoredResize<T extends DashboardWidget>(
+  manual: T,
+  requested: T,
+  delta: DashboardDelta,
+  columns: number,
+  { horizontal, vertical }: ReturnType<typeof changedSize>,
+) {
+  const dx = horizontal
+    ? requested.x + requested.width - (manual.x + manual.width)
+    : 0;
+  const dy = vertical
+    ? requested.y + requested.height - (manual.y + manual.height)
+    : 0;
+  return resizeWidget(manual, { ...delta, dx, dy }, columns);
+}
+
 function resizeTarget<T extends DashboardWidget>(
   manual: T,
   visible: T,
@@ -18,11 +40,15 @@ function resizeTarget<T extends DashboardWidget>(
   columns: number,
   mode: DashboardGapFill,
 ): T | undefined {
-  const box = resizeWidget(visible, delta, columns);
-  const { horizontal, vertical } = changedSize(visible, box);
+  const requested = resizeWidget(visible, delta, columns);
+  const axes = changedSize(visible, requested);
+  const { horizontal, vertical } = axes;
   if (!horizontal && !vertical) {
     return;
   }
+  const box = cornerResizeOnly(manual, mode)
+    ? anchoredResize(manual, requested, delta, columns, axes)
+    : requested;
   const fill = fillAxes(manual.gapFill ?? mode);
   const remaining = fillMode(
     fill.horizontal && !horizontal,
@@ -30,7 +56,7 @@ function resizeTarget<T extends DashboardWidget>(
   );
   const effective = manual.gapFill ?? mode;
   const gapFill = remaining === effective ? manual.gapFill : remaining;
-  // Edited edges use the visible box. Peers and the other axis keep their saved spans.
+  // In fill mode the corner sets spans without moving the saved origin.
   return markManualSize(
     {
       ...manual,

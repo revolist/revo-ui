@@ -30,6 +30,9 @@
   [data-rv-resize] {
     cursor: nwse-resize;
   }
+  [data-rv-resize][data-rv-resize-edge-hidden] {
+    display: none;
+  }
   [data-rv-resize]:dir(rtl) {
     cursor: nesw-resize;
   }

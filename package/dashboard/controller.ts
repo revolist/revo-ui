@@ -13,7 +13,8 @@ import {
   type DashboardWidget,
   type DashboardAction,
 } from './layout';
-import { widgetNodes } from './presentation';
+import { reflectResizeHandles, widgetNodes } from './presentation';
+import { cornerResizeOnly } from './gap-fill';
 import { layoutPainter } from './projection';
 import { prepareBreakpoints, type DashboardBreakpoint } from './breakpoints';
 
@@ -24,7 +25,7 @@ export interface DashboardLayoutOptions<
   widgets: readonly T[];
   /** Preserve empty rows when moving or resizing other widgets. */
   float?: boolean;
-  /** Stretch widgets into unused cells. Defaults to off and keeps track gaps. */
+  /** Stretch widgets into unused cells. While filling, resize from the lower corner. Defaults to off. */
   gapFill?: DashboardGapFill;
   /** Optional external drag sources. Keep click-to-add available for keyboard users. */
   palette?: DashboardPalette<T>;
@@ -49,10 +50,26 @@ export interface DashboardLayoutOptions<
   ) => void;
 }
 
+function allowsHandle<T extends DashboardWidget>(
+  item: T | undefined,
+  action: Handle<T>['action'],
+  edge: string,
+  gapFill?: DashboardGapFill,
+): item is T {
+  if (!item || item.locked) {
+    return false;
+  }
+  if (action === 'move') {
+    return !item.noMove;
+  }
+  return !item.noResize && (edge === 'se' || !cornerResizeOnly(item, gapFill));
+}
+
 function readHandle<T extends DashboardWidget>(
   host: HTMLElement,
   event: Event,
   widgets: readonly T[],
+  gapFill?: DashboardGapFill,
 ): Handle<T> | undefined {
   const control = (event.target as Element).closest<HTMLElement>(
     '[data-rv-move],[data-rv-resize]',
@@ -67,20 +84,11 @@ function readHandle<T extends DashboardWidget>(
   }
   const item = widgets.find((w) => w.id === node.dataset.rvWidget);
   const action = control.hasAttribute('data-rv-resize') ? 'resize' : 'move';
-  if (
-    !item ||
-    item.locked ||
-    (action === 'move' ? item.noMove : item.noResize)
-  ) {
+  const edge = control.dataset.rvResize || 'se';
+  if (!allowsHandle(item, action, edge, gapFill)) {
     return;
   }
-  return {
-    node,
-    control,
-    item,
-    action,
-    edge: control.dataset.rvResize || 'se',
-  };
+  return { node, control, item, action, edge };
 }
 
 const keys: Record<string, [number, number]> = {
@@ -210,7 +218,7 @@ function keyboardEdit<T extends DashboardWidget>(
   event: KeyboardEvent,
 ) {
   const { host, widgets } = board;
-  const handle = readHandle(host, event, widgets);
+  const handle = readHandle(host, event, widgets, board.gapFill);
   if (!handle || !Object.hasOwn(keys, event.key)) {
     return;
   }
@@ -230,7 +238,7 @@ function pointerEdit<T extends DashboardWidget>(
     const entry = paletteEntry(board, event);
     return entry && dragFromPalette(board, event, entry, release);
   }
-  const handle = readHandle(board.host, event, board.widgets);
+  const handle = readHandle(board.host, event, board.widgets, board.gapFill);
   if (!handle) {
     return;
   }
@@ -241,6 +249,11 @@ function pointerEdit<T extends DashboardWidget>(
 function bindBoard<T extends DashboardWidget>(board: Board<T>) {
   const { host } = board;
   const { paintLayout, observe } = layoutPainter(board);
+  const releaseHandles = reflectResizeHandles(
+    host,
+    board.widgets,
+    board.gapFill,
+  );
   let cancel: (() => void) | undefined;
   let contentPending = false;
   function paintContent() {
@@ -283,6 +296,7 @@ function bindBoard<T extends DashboardWidget>(board: Board<T>) {
   host.addEventListener('pointerdown', pointer);
   function dispose() {
     disconnectContent();
+    releaseHandles();
     contentPending = false;
     cancel?.();
     host.removeEventListener('keydown', keyboard);

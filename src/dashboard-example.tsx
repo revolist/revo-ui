@@ -262,11 +262,11 @@ export function WidgetGridExample() {
         }}
       >
         <p class="widget-example-notes">
-          Drag a card by its name or resize it from an edge or corner. You can
-          use the arrow keys on either handle. On wider layouts,{' '}
-          <strong>Fill gaps</strong> starts on <strong>Both</strong>. Choose{' '}
-          <strong>Off</strong> to see open tracks. The labels show each card’s
-          saved sizes and which dimensions are automatic.
+          Drag a card by its name or use its lower corner to set the size. Arrow
+          keys work on either handle. <strong>Fill gaps</strong> starts on{' '}
+          <strong>Both</strong> in wider layouts. Choose <strong>Off</strong> to
+          see open tracks and resize from the edges. Card labels show the saved
+          sizes and which dimensions are automatic.
         </p>
         <EmptyCards />
       </Example>

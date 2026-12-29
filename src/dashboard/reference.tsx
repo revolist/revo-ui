@@ -246,9 +246,9 @@ function GapFillReference() {
       </p>
       <p>
         Resizing fixes the edited axis for that widget. Other widgets can still
-        stretch into the space that remains. Use a shared edge to resize into
-        space a neighbor gained from fill, or change the widget’s stretch
-        setting to let it fill that axis again.
+        stretch into the space that remains. While fill is active, use the lower
+        corner to set the width or height without moving the card’s starting row
+        and column. The widget’s stretch setting lets it fill that axis again.
       </p>
     </>
   );
