@@ -221,6 +221,7 @@ test('round-trips an exported dashboard and rejects invalid imports without repl
   await page.goto(dashboard);
   await button(page, 'Edit layout').click();
   await button(page, 'Lock Total revenue').click();
+  await button(page, 'Fix size of Gross margin').click();
   await button(page, 'Layouts').click();
   const download = page.waitForEvent('download');
   await button(page, 'Export layout').click();
@@ -237,6 +238,10 @@ test('round-trips an exported dashboard and rejects invalid imports without repl
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(widget(page, 'Monthly orders')).toBeVisible();
   await file.setInputFiles(path);
+  await expect(button(page, 'Fix size of Gross margin')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(button(page, 'Unlock Total revenue')).toBeVisible();
   await expect(widget(page, 'Monthly orders')).toHaveCount(0);
 });
@@ -288,4 +293,56 @@ test('reaches the last reporting month on a narrow phone without scrolling the p
     320,
   );
   await page.close();
+});
+
+test('keeps fixed spans through dragging, packing and reload while position remains editable', async ({
+  page,
+}) => {
+  await page.goto(dashboard);
+  await button(page, 'Edit layout').click();
+  const revenue = widget(page, 'Total revenue');
+  const box = (await revenue.boundingBox())!;
+  const fix = button(page, 'Fix size of Total revenue');
+  await fix.click();
+  await expect(fix).toHaveAttribute('aria-pressed', 'true');
+  await expect(revenue.locator('[data-rv-resize]')).toHaveCount(0);
+  const neighbor = (await widget(page, 'Gross margin').boundingBox())!;
+  await drag(page, button(page, 'Move Total revenue'), neighbor.x - box.x, 0);
+  await expect
+    .poll(async () => (await revenue.boundingBox())!.x)
+    .toBeCloseTo(neighbor.x, 0);
+  await button(page, 'Remove Gross margin').click();
+  await expect
+    .poll(async () => (await revenue.boundingBox())!.x)
+    .toBeCloseTo(box.x, 0);
+  await button(page, 'Compact').click();
+  await page.reload();
+  await button(page, 'Edit layout').click();
+  await expect(fix).toHaveAttribute('aria-pressed', 'true');
+  const restored = (await revenue.boundingBox())!;
+  expect(restored.width).toBeCloseTo(box.width, 0);
+  expect(restored.height).toBeCloseTo(box.height, 0);
+  await fix.click();
+  await expect(button(page, 'Resize Total revenue')).toBeVisible();
+  await button(page, 'Fix sizes').click();
+  await expect(page.locator('[data-rv-resize]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Move / })).toHaveCount(7);
+  await button(page, 'Undo').click();
+  await expect(button(page, 'Resize Total revenue')).toBeVisible();
+});
+
+test('retains the selected gallery scheme and the active layout across reload', async ({
+  page,
+}) => {
+  await page.goto(dashboard);
+  await button(page, 'Dark theme').click();
+  await page.reload();
+  await expect(button(page, 'Light theme')).toBeVisible();
+  await button(page, 'Add widget').click();
+  await button(page, 'Gross profit').click();
+  await button(page, 'Light theme').click();
+  await expect(widget(page, 'Gross profit')).toBeVisible();
+  await page.reload();
+  await expect(button(page, 'Dark theme')).toBeVisible();
+  await expect(widget(page, 'Gross profit')).toBeVisible();
 });

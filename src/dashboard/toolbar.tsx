@@ -10,12 +10,14 @@ export function Action({
   run,
   text = false,
   primary = false,
+  pressed,
 }: {
   name: IconName;
   label: string;
   run?: () => void;
   text?: boolean;
   primary?: boolean;
+  pressed?: boolean;
 }) {
   return (
     <Button
@@ -26,6 +28,7 @@ export function Action({
         (primary ? ' is-primary' : '')
       }
       title={label}
+      aria-pressed={pressed}
       aria-label={label}
       disabled={!run}
       onClick={run}
@@ -69,6 +72,11 @@ function WorkspaceToggle({ standalone }: { standalone: boolean }) {
     const scheme = dark ? 'light' : 'dark';
     document.documentElement.dataset.rvColorScheme = scheme;
     document.documentElement.dataset.theme = scheme;
+    try {
+      localStorage.setItem('revo-ui-theme', scheme);
+    } catch {
+      // The active scheme still works when storage is disabled.
+    }
     setDark(!dark);
   };
   return standalone ? (
@@ -124,6 +132,7 @@ export function Toolbar({
       <div class="sales-actions">
         <WorkspaceToggle standalone={standalone} />
         <div class="sales-period">
+          <Icon name="calendar" />
           <Select aria-label="Period" value={period} onValueChange={setPeriod}>
             {periods.map((p) => (
               <option key={p}>{p}</option>

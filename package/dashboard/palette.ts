@@ -3,11 +3,11 @@ import { isDashboardLayout, place, type DashboardWidget } from './layout';
 import { paint } from './presentation';
 import type { Board } from './drag';
 
-export interface DashboardPalette {
+export interface DashboardPalette<T extends DashboardWidget = DashboardWidget> {
   /** Container with focusable data-rv-add="type" controls. */
   element: HTMLElement;
   /** Create a unique instance for each drag. Return nothing to reject it. */
-  create: (type: string) => Omit<DashboardWidget, 'x' | 'y'> | undefined;
+  create: (type: string) => Omit<T, 'x' | 'y'> | undefined;
 }
 
 export function containsPoint(el: Element, event: PointerEvent) {
@@ -21,7 +21,11 @@ export function containsPoint(el: Element, event: PointerEvent) {
   );
 }
 
-function locate(board: Board, event: PointerEvent, item: DashboardWidget) {
+function locate<T extends DashboardWidget>(
+  board: Board<T>,
+  event: PointerEvent,
+  item: T,
+) {
   const { host, gap, rowHeight, columns } = board;
   const bounds = host.getBoundingClientRect();
   const rtl =
@@ -54,7 +58,7 @@ function locate(board: Board, event: PointerEvent, item: DashboardWidget) {
   return { ...item, x, y };
 }
 
-function preview(board: Board, item: DashboardWidget) {
+function preview<T extends DashboardWidget>(board: Board<T>, item: T) {
   const { host, widgets } = board;
   let previous: DashboardWidget | undefined;
   let next = widgets;
@@ -96,10 +100,10 @@ function suppressClick(source: HTMLElement) {
   );
 }
 
-export function dragFromPalette(
-  board: Board,
+export function dragFromPalette<T extends DashboardWidget>(
+  board: Board<T>,
   event: PointerEvent,
-  { source, item }: { source: HTMLElement; item: DashboardWidget },
+  { source, item }: { source: HTMLElement; item: T },
   release: () => void,
 ) {
   const { host, widgets } = board;
@@ -135,7 +139,10 @@ export function dragFromPalette(
   });
 }
 
-export function paletteEntry(board: Board, event: PointerEvent) {
+export function paletteEntry<T extends DashboardWidget>(
+  board: Board<T>,
+  event: PointerEvent,
+) {
   const source = (event.target as Element).closest<HTMLElement>(
     '[data-rv-add]',
   );
@@ -146,7 +153,7 @@ export function paletteEntry(board: Board, event: PointerEvent) {
   if (!entry) {
     return;
   }
-  const item = { ...entry, x: 0, y: 0 };
+  const item = { ...entry, x: 0, y: 0 } as T;
   if (
     !isDashboardLayout([item], board.columns) ||
     board.widgets.some((w) => w.id === item.id)

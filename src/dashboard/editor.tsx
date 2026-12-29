@@ -12,7 +12,7 @@ import {
 import { Icon } from './icons';
 import { Action } from './toolbar';
 import type { useBoard } from '../dashboard-example';
-import type { DashboardWidget } from '@revolist/ui/native';
+import { arrangeDashboard, type DashboardWidget } from '@revolist/ui/native';
 import { Report } from './reports';
 import { LayoutFiles } from './layouts';
 
@@ -42,29 +42,56 @@ function ResizeHandles({ name }: { name: string }) {
 
 export function EditorBar({ board }: { board: ReturnType<typeof useBoard> }) {
   const reset = () => board.change(defaultLayout(), 'Default layout restored');
-  const { floating, setFloating, compact } = board;
+  const { floating, setFloating, widgets, change } = board;
+  const fixed = widgets.length > 0 && widgets.every((w) => w.noResize);
+  function fixSizes() {
+    change(
+      widgets.map((w) => ({ ...w, noResize: !fixed })),
+      fixed ? 'Resizing enabled' : 'All widget sizes fixed',
+    );
+  }
+  const compact = () => change(arrangeDashboard(widgets), 'Widgets arranged');
   return (
     <div class="sales-hint">
-      <span>
-        Drag a title to move or an edge to resize. Use arrow keys on a handle.
-      </span>
+      <span>Drag titles to move. Resize from any edge or use arrow keys.</span>
       <div>
         <Button
           unstyled
           aria-pressed={!floating}
-          onClick={() => setFloating(!floating)}
+          onClick={() => {
+            if (floating) {
+              compact();
+            }
+            setFloating(!floating);
+          }}
         >
           <i />
           Auto-pack
         </Button>
-        <Button unstyled onClick={compact}>
+        <Button
+          unstyled
+          aria-pressed={fixed}
+          onClick={fixSizes}
+          disabled={!widgets.length}
+          title="Keep current widget sizes while moving"
+        >
+          <Icon name={fixed ? 'fixed' : 'size'} />
+          Fix sizes
+        </Button>
+        <Button
+          unstyled
+          onClick={compact}
+          title="Arrange widgets into open spaces"
+        >
           <Icon name="compact" />
           Compact
         </Button>
         <LayoutFiles board={board} />
-        <Button unstyled onClick={reset}>
+        <Button unstyled onClick={reset} aria-label="Reset layout">
           <Icon name="reset" />
-          Reset layout
+          <span>
+            Reset<span class="sales-reset-suffix"> layout</span>
+          </span>
         </Button>
       </div>
     </div>
@@ -213,13 +240,13 @@ function WidgetHeader({
   widget,
   editing,
   remove,
-  lock,
+  toggle,
   expand,
 }: {
   widget: DashboardWidget;
   editing: boolean;
   remove: () => void;
-  lock: () => void;
+  toggle: ReturnType<typeof useBoard>['toggle'];
   expand: () => void;
 }) {
   const kind = kindOf(widget);
@@ -241,10 +268,18 @@ function WidgetHeader({
       )}
       {editing ? (
         <div class="sales-widget-tools">
+          {!widget.locked && (
+            <Action
+              name={widget.noResize ? 'fixed' : 'size'}
+              pressed={!!widget.noResize}
+              label={'Fix size of ' + name}
+              run={() => toggle(widget, 'noResize')}
+            />
+          )}
           <Action
             name={widget.locked ? 'locked' : 'unlock'}
             label={(widget.locked ? 'Unlock ' : 'Lock ') + name}
-            run={lock}
+            run={() => toggle(widget, 'locked')}
           />
           {!widget.locked && (
             <Action name="remove" label={'Remove ' + name} run={remove} />
@@ -287,6 +322,7 @@ export function WidgetGrid({
             <article
               key={w.id}
               data-rv-widget={w.id}
+              data-rv-card=""
               data-kind={kind}
               data-locked={!!w.locked}
               aria-label={definitions[kind][0]}
@@ -294,12 +330,12 @@ export function WidgetGrid({
               <WidgetHeader
                 widget={w}
                 editing={editing}
-                lock={() => board.lock(w)}
+                toggle={board.toggle}
                 remove={() => remove(w)}
                 expand={() => open(kind)}
               />
               <Report kind={kind} report={report} />
-              {editing && !w.locked && (
+              {editing && !w.locked && !w.noResize && (
                 <ResizeHandles name={definitions[kind][0]} />
               )}
             </article>

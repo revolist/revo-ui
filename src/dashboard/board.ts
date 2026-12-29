@@ -20,6 +20,7 @@ export function parseLayout(text: string) {
       width: w.width,
       height: w.height,
       locked: w.locked,
+      noResize: w.noResize,
     };
     if (!isDashboardLayout([item])) {
       throw new Error('Invalid size');

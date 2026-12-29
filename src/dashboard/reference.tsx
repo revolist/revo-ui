@@ -1,4 +1,5 @@
 import { h } from 'preact';
+import { DashboardIntegrations } from './integrations';
 import { Highlight } from '../example-source';
 
 const usage = `import { attachDashboardLayout } from '@revolist/ui/native';
@@ -24,12 +25,12 @@ function bind() {
 let dispose = bind();
 // Call dispose() when the dashboard unmounts.`;
 const markup = `<section id="reports" aria-label="Reports">
-  <article data-rv-widget="sales">
+  <article data-rv-card data-rv-widget="sales">
     <button data-rv-move>Sales</button>
     <!-- Mount your chart or grid here. -->
     <button data-rv-resize="se">Resize sales</button>
   </article>
-  <article data-rv-widget="orders">
+  <article data-rv-card data-rv-widget="orders">
     <button data-rv-move>Orders</button>
     <button data-rv-resize="se">Resize orders</button>
   </article>
@@ -89,9 +90,13 @@ export function DashboardReference() {
         allowing neighboring widgets to push that item.
       </p>
       <p>
-        With <code>float: true</code>, moving a widget leaves open spaces in
-        place. Use Compact in the example to close gaps once, or enable
-        Auto-pack to close gaps around each edit.
+        Choose Fix sizes to keep all current spans, or toggle Fix size in a
+        single widget header. A fixed widget still moves. Its width and height
+        are measured in grid tracks and adapt to the container. Lock also pins
+        its position. Compact fills available spaces across columns without
+        changing spans. Auto-pack closes vertical gaps during edits and packs
+        the remaining widgets after removal. Turn it off to keep gaps (
+        <code>float: true</code>).
       </p>
       <p>
         Below <code>stackBelow</code> (640px by default), vertical moves edit
@@ -99,6 +104,7 @@ export function DashboardReference() {
         all columns.
       </p>
       <LibraryReference />
+      <DashboardIntegrations />
     </section>
   );
 }

@@ -12,7 +12,12 @@ import {
 } from './data';
 import { Icon } from './icons';
 
-const colors = ['var(--sea)', 'var(--deep)', '#ffb55d', '#8aaaf0'];
+const colors = [
+  'var(--ink)',
+  'var(--shade-2)',
+  'var(--shade-3)',
+  'var(--shade-4)',
+];
 function Delta({
   value,
   points = false,

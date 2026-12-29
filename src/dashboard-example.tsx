@@ -6,7 +6,7 @@ import { Dialog } from '@revolist/ui/preact';
 import {
   addDashboardWidget,
   attachDashboardLayout,
-  compactDashboard,
+  arrangeDashboard,
   type DashboardWidget,
 } from '@revolist/ui/native';
 import { Example } from './catalog';
@@ -66,14 +66,17 @@ function useLayoutBinding(
             }
           : undefined,
       removeTarget: trash.current ?? undefined,
-      rowHeight: 65,
+      rowHeight: 62,
       gap: 16,
       stackBelow: 720,
       onChange(next, id, action) {
         if (action === 'remove') {
           const removed = widgets.find((w) => w.id === id)!;
           focus.current = next[0]?.id;
-          change(next, definitions[kindOf(removed)][0] + ' removed');
+          change(
+            floating ? next : arrangeDashboard(next),
+            definitions[kindOf(removed)][0] + ' removed',
+          );
           return;
         }
         const w = next.find((item) => item.id === id)!;
@@ -118,28 +121,28 @@ export function useBoard(
   }
   function remove(w: DashboardWidget) {
     const rest = widgets.filter((item) => item !== w);
-    const next = floating ? rest : compactDashboard(rest);
+    const next = floating ? rest : arrangeDashboard(rest);
     focus.current = next[Math.min(widgets.indexOf(w), next.length - 1)]?.id;
     change(next, definitions[kindOf(w)][0] + ' removed');
   }
-  function lock(w: DashboardWidget) {
+  function toggle(w: DashboardWidget, key: 'locked' | 'noResize') {
     focus.current = w.id;
-    change(
-      widgets.map((item) => (item === w ? { ...w, locked: !w.locked } : item)),
-      definitions[kindOf(w)][0] + (w.locked ? ' unlocked' : ' locked'),
+    const label = key === 'locked' ? 'Position lock' : 'Fixed size';
+    const updated = widgets.map((item) =>
+      item === w ? { ...w, [key]: !w[key] } : item,
     );
-  }
-  function compact() {
-    change(compactDashboard(widgets), 'Gaps closed');
+    change(
+      updated,
+      definitions[kindOf(w)][0] + ', ' + label + (w[key] ? ' off' : ' on'),
+    );
   }
   return {
     grid,
     add,
     remove,
-    lock,
+    toggle,
     palette,
     trash,
-    compact,
     floating,
     setFloating,
     widgets,

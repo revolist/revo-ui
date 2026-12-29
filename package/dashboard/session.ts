@@ -13,8 +13,8 @@ interface Session {
 }
 
 /** One capture and animation loop for internal and incoming widget drags. */
-export function track(
-  board: Board,
+export function track<T extends DashboardWidget>(
+  board: Board<T>,
   control: HTMLElement,
   event: PointerEvent,
   session: Session,

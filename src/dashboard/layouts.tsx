@@ -129,8 +129,8 @@ export function LayoutFiles({ board }: { board: ReturnType<typeof useBoard> }) {
         <div class="sales-layouts">
           <LayoutChoices apply={apply} />
           <p>
-            Transfer widget positions, sizes and locks as JSON. Report data
-            stays here.
+            Transfer widget positions, fixed sizes and locks as JSON. Report
+            data stays here.
           </p>
           <Button
             unstyled

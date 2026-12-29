@@ -10,3 +10,8 @@ export {
   type DashboardAction,
 } from './layout';
 export type { DashboardPalette } from './palette';
+export {
+  arrangeDashboard,
+  editDashboardWidget,
+  type DashboardEdit,
+} from './arrange';

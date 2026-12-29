@@ -13,6 +13,7 @@ export interface DashboardWidget {
   locked?: boolean;
   /** Disable direct manipulation without preventing automatic displacement. */
   noMove?: boolean;
+  /** Keep grid spans fixed while allowing moves, collision resolution and packing. */
   noResize?: boolean;
 }
 
@@ -173,7 +174,11 @@ interface Delta {
   onBlocked?: (widget: DashboardWidget) => void;
 }
 
-function resize(item: DashboardWidget, delta: Delta, columns: number) {
+function resize<T extends DashboardWidget>(
+  item: T,
+  delta: Delta,
+  columns: number,
+) {
   const { dx, dy, edge = 'se' } = delta;
   const left = edge.includes('w');
   const top = edge.includes('n');
@@ -201,9 +206,9 @@ function sameBox(a: DashboardWidget, b: DashboardWidget) {
 }
 
 /** Place a new or edited rectangle, preserving stationary widgets first. */
-export function place(
-  widgets: readonly DashboardWidget[],
-  target: DashboardWidget,
+export function place<T extends DashboardWidget>(
+  widgets: readonly T[],
+  target: T,
   floating = false,
   onBlocked?: Delta['onBlocked'],
 ) {
@@ -225,9 +230,9 @@ export function place(
   return placed.sort(dashboardOrder);
 }
 
-export function changeLayout(
-  widgets: readonly DashboardWidget[],
-  item: DashboardWidget,
+export function changeLayout<T extends DashboardWidget>(
+  widgets: readonly T[],
+  item: T,
   action: DashboardGesture,
   delta: Delta,
   columns: number,
@@ -263,9 +268,9 @@ export function changeLayout(
 }
 
 /** A phone edits reading order while retaining each desktop span. */
-export function changeStack(
-  widgets: readonly DashboardWidget[],
-  item: DashboardWidget,
+export function changeStack<T extends DashboardWidget>(
+  widgets: readonly T[],
+  item: T,
   action: DashboardGesture,
   movement: Pick<Delta, 'dy' | 'float' | 'edge' | 'onBlocked'>,
   columns: number,

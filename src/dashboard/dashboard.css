@@ -1,40 +1,48 @@
 .sales-board,
 .sales-dialog {
-  --sea: #008e83;
-  --deep: #214958;
-  --mist: #b7e7dd;
-  --ink: #142d37;
-  --sub: #5b7079;
-  --paper: var(--rv-ui-surface);
-  --line: #dae4e7;
-  --back: #f2f6f7;
-  --gain: #077a60;
-  --loss: #bd4532;
-  --rv-ui-focus: var(--sea);
+  --ink: #09090b;
+  --sub: #63636c;
+  --paper: #fff;
+  --line: #e4e4e7;
+  --back: #fafafa;
+  --muted: #f4f4f5;
+  --gain: #047857;
+  --loss: #be123c;
+  --shade-2: #55555d;
+  --shade-3: #93939c;
+  --shade-4: #d4d4d8;
+  --rv-ui-focus: var(--ink);
+  --rv-dashboard-surface: var(--paper);
+  --rv-dashboard-foreground: var(--ink);
+  --rv-dashboard-border: var(--line);
+  --rv-dashboard-shadow: 0 1px 2px #09090b08, 0 2px 6px #09090b03;
   font:
-    14px/1.35 'Instrument Sans',
+    14px/1.45 'Geist',
     system-ui,
     sans-serif;
   color: var(--ink);
   text-align: start;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
 }
 [data-rv-color-scheme='dark'] :is(.sales-board, .sales-dialog) {
-  --ink: #ecf5f6;
-  --paper: #18262f;
-  --back: #0e1920;
-  --line: #2c3e47;
-  --sub: #b0c1c9;
-  --deep: #7495af;
-  --sea: #35cebc;
-  --mist: #366660;
-  --gain: #6bdfbd;
-  --loss: #ff997e;
+  --ink: #fafafa;
+  --paper: #151515;
+  --back: #090909;
+  --muted: #222;
+  --line: #303030;
+  --sub: #acacb0;
+  --shade-2: #b6b6bd;
+  --shade-3: #777780;
+  --shade-4: #454549;
+  --gain: #6ee7b7;
+  --loss: #fda4af;
+  color-scheme: dark;
 }
 .sales-board {
   width: 100%;
-  container-type: inline-size;
+  container: sales-board / inline-size;
   background: var(--back);
   border-radius: 14px;
 }
@@ -48,7 +56,7 @@
   padding: 16px;
 }
 .is-workspace .sales-frame {
-  padding: clamp(16px, 3vw, 48px);
+  padding: clamp(16px, 2vw, 32px) clamp(16px, 2.35vw, 36px);
 }
 :is(.sales-board, .sales-dialog) button {
   color: inherit;
@@ -59,7 +67,7 @@
   cursor: pointer;
 }
 :is(.sales-board, .sales-dialog) button:focus-visible {
-  outline: 2px solid var(--sea);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 :is(
@@ -91,19 +99,20 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 .sales-toolbar .ts-title {
-  font-size: clamp(25px, 2.4vw, 36px);
+  font-family: inherit;
+  font-size: clamp(24px, 2.15vw, 30px);
   line-height: 1.15;
-  font-weight: 600;
+  font-weight: 620;
   letter-spacing: -0.035em;
   color: inherit;
   margin: 0;
 }
 .sales-toolbar p {
   color: var(--sub);
-  margin: 7px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
 }
 .sales-actions {
@@ -111,10 +120,19 @@
   gap: 8px;
 }
 .sales-period {
-  width: 152px;
+  position: relative;
+  width: 176px;
   min-width: 0;
   display: flex;
   align-items: center;
+}
+.sales-period > svg {
+  position: absolute;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  inset-inline-start: 10px;
+  pointer-events: none;
 }
 .sales-period .rv-select-control {
   width: 100%;
@@ -124,18 +142,30 @@
   font: inherit;
   color: inherit;
 }
+.sales-board
+  .sales-period
+  .dropdown-container.rv-select-control
+  .dropdown-trigger {
+  padding-inline-start: 34px;
+  font: inherit;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  height: 100%;
+}
 .sales-period:focus-within {
-  outline: 2px solid var(--sea);
+  outline: 2px solid var(--ink);
 }
 .sales-board .sales-action,
 .sales-period {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 9px;
-  min-height: 38px;
-  min-width: 38px;
+  border-radius: 8px;
+  min-height: 36px;
+  min-width: 36px;
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 500;
   justify-content: center;
   color: inherit;
 }
@@ -143,20 +173,20 @@
   padding: 0 14px;
 }
 .sales-board .sales-action.is-primary {
-  background: #086f67;
-  color: #fff;
-  border-color: #086f67;
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
 }
 .sales-board .sales-action:hover:not(:disabled),
 .sales-picker button:hover,
 .sales-hint button:hover {
   background: var(--back);
-  color: var(--sea);
-  border-color: var(--sea);
+  color: var(--ink);
+  border-color: var(--ink);
 }
-.sales-board .sales-action.is-primary:hover {
-  background: #005750;
-  color: white;
+.sales-board .sales-action.is-primary:hover:not(:disabled) {
+  background: var(--shade-2);
+  color: var(--paper);
 }
 .sales-board .sales-action:disabled {
   opacity: 0.42;
@@ -169,8 +199,8 @@
   gap: 8px;
 }
 .sales-hint button {
-  font-weight: 600;
-  color: var(--gain);
+  font-weight: 500;
+  color: var(--ink);
 }
 .sales-live {
   position: absolute;
@@ -183,18 +213,16 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  background: var(--paper);
-  border-radius: 15px;
-  border: 1px solid var(--line);
-  padding: 17px 20px 19px;
-  box-shadow: 0 2px 3px #153d4805;
+
+  padding: 16px 20px;
+
   container-type: inline-size;
 }
 .sales-board article header {
   justify-content: space-between;
   min-height: 24px;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 570;
   letter-spacing: -0.015em;
 }
 .sales-board article .sales-action {
@@ -203,7 +231,7 @@
   background: transparent;
   border: none;
   color: inherit;
-  opacity: 0.58;
+  opacity: 0.7;
   margin: -2px -6px -2px 0;
 }
 .sales-board article .sales-action svg {
@@ -259,7 +287,7 @@
   font-weight: 600;
 }
 .sales-picker button svg:first-child {
-  color: var(--sea);
+  color: var(--ink);
   width: 22px;
   height: 22px;
   margin-inline-end: 6px;
@@ -289,6 +317,13 @@
   }
 }
 @container (max-width:540px) {
+  .sales-board .sales-actions .sales-action,
+  .sales-period .rv-select-control {
+    min-height: 40px;
+  }
+  .sales-board .sales-actions .sales-action {
+    min-width: 40px;
+  }
   .sales-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -299,6 +334,15 @@
     width: 100%;
     grid-row: 1;
     grid-column: 1/-1;
+  }
+  .sales-board[data-editing='true'] .sales-actions {
+    display: flex;
+  }
+  .sales-board[data-editing='true'] .sales-period {
+    flex: 1 1 60%;
+  }
+  .sales-board[data-editing='true'] .sales-actions .with-label {
+    flex: 1 1 43%;
   }
   .sales-actions > .sales-action:first-child {
     position: absolute;
@@ -348,7 +392,7 @@
     gap: 4px;
   }
   .sales-toolbar .ts-title {
-    font-size: 22px;
+    font-size: 23px;
   }
   .sales-board article {
     padding-inline: 10px;

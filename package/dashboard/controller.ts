@@ -13,12 +13,14 @@ import {
 } from './layout';
 import { paint, widgetNodes } from './presentation';
 
-export interface DashboardLayoutOptions {
-  widgets: readonly DashboardWidget[];
+export interface DashboardLayoutOptions<
+  T extends DashboardWidget = DashboardWidget,
+> {
+  widgets: readonly T[];
   /** Preserve empty rows when moving or resizing other widgets. */
   float?: boolean;
   /** Optional external drag sources. Keep click-to-add available for keyboard users. */
-  palette?: DashboardPalette;
+  palette?: DashboardPalette<T>;
   /** Dropping a move handle here proposes removal through onChange. */
   removeTarget?: HTMLElement;
   /** Defaults to 12 columns, 72px rows and 12px gaps. */
@@ -27,18 +29,14 @@ export interface DashboardLayoutOptions {
   gap?: number;
   /** Stack in reading order below this container width. Set to 0 to disable. */
   stackBelow?: number;
-  onChange: (
-    widgets: DashboardWidget[],
-    id: string,
-    action: DashboardAction,
-  ) => void;
+  onChange: (widgets: T[], id: string, action: DashboardAction) => void;
 }
 
-function readHandle(
+function readHandle<T extends DashboardWidget>(
   host: HTMLElement,
   event: Event,
-  widgets: readonly DashboardWidget[],
-): Handle | undefined {
+  widgets: readonly T[],
+): Handle<T> | undefined {
   const control = (event.target as Element).closest<HTMLElement>(
     '[data-rv-move],[data-rv-resize]',
   );
@@ -94,7 +92,10 @@ function watchWidth(host: HTMLElement, refresh: () => void) {
     view.cancelAnimationFrame(resizeFrame);
   };
 }
-function configure(host: HTMLElement, options: DashboardLayoutOptions): Board {
+function configure<T extends DashboardWidget>(
+  host: HTMLElement,
+  options: DashboardLayoutOptions<T>,
+): Board<T> {
   const {
     widgets,
     columns = 12,
@@ -132,11 +133,11 @@ function configure(host: HTMLElement, options: DashboardLayoutOptions): Board {
   };
 }
 
-function proposal(board: Board) {
+function proposal<T extends DashboardWidget>(board: Board<T>) {
   const { host, widgets, columns, stacked, float } = board;
   const view = host.ownerDocument.defaultView!;
   return (
-    { item, action, edge }: Handle,
+    { item, action, edge }: Handle<T>,
     dx: number,
     dy: number,
     onBlocked?: (widget: DashboardWidget) => void,
@@ -178,9 +179,9 @@ function clearGrid(host: HTMLElement) {
 }
 
 /** Bind an existing widget tree. Rebind after rendering a new controlled layout. */
-export function attachDashboardLayout(
+export function attachDashboardLayout<T extends DashboardWidget>(
   host: HTMLElement,
-  options: DashboardLayoutOptions,
+  options: DashboardLayoutOptions<T>,
 ) {
   const board = configure(host, options);
   const { widgets, stacked, onChange } = board;

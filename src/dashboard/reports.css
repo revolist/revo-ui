@@ -1,22 +1,7 @@
 .sales-board article:has(.sales-metric) header {
   font-size: 14px;
-  font-weight: 520;
+  font-weight: 500;
   color: var(--sub);
-}
-.sales-board article[data-kind='revenue'] {
-  background: #10474c;
-  color: #fff;
-  border-color: #10474c;
-  --sub: #d0e7e6;
-  --sea: #6aead1;
-  --gain: #87f1cb;
-  --loss: #ffb198;
-}
-.sales-board article[data-kind='orders'] {
-  --sea: #5085d4;
-}
-.sales-board article[data-kind='average'] {
-  --sea: #e79338;
 }
 .sales-metric {
   flex: 1;
@@ -27,10 +12,10 @@
   position: relative;
 }
 .sales-metric strong {
-  font-size: clamp(26px, 11cqi, 36px);
-  font-weight: 600;
+  font-size: clamp(24px, 11cqi, 32px);
+  font-weight: 580;
   letter-spacing: -0.035em;
-  line-height: 1.12;
+  line-height: 1.18;
 }
 .sales-metric > div {
   display: flex;
@@ -40,11 +25,11 @@
   color: var(--sub);
 }
 .sales-metric > .rv-distribution-chart {
-  --rv-distribution-accent: var(--sea);
+  --rv-distribution-accent: var(--ink);
   position: absolute;
   inset-inline-end: 0;
   bottom: 1px;
-  width: 38%;
+  width: 34%;
   max-width: 190px;
 }
 .sales-metric .rv-distribution-chart__region {
@@ -54,7 +39,10 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-weight: 600;
+  border-radius: 5px;
+  padding: 2px 5px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-weight: 540;
   color: var(--gain);
   white-space: nowrap;
 }
@@ -70,7 +58,7 @@
   .sales-metric > .rv-distribution-chart {
     width: 30%;
     bottom: -6px;
-    max-width: calc(100% - 112px);
+    max-width: calc(100% - 118px);
   }
   .sales-board article header {
     font-size: 13px;
@@ -109,15 +97,19 @@
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: var(--sea);
+  background: var(--ink);
 }
 .sales-key i + i {
-  background: var(--mist);
+  background: repeating-linear-gradient(
+    130deg,
+    var(--shade-4) 0 2px,
+    var(--muted) 2px 3px
+  );
   margin-inline-start: 10px;
 }
 .sales-key strong {
   margin-inline-start: auto;
-  font-weight: 550;
+  font-weight: 510;
   color: var(--ink);
 }
 .sales-chart-scroll {
@@ -160,16 +152,20 @@
 }
 .sales-bar:hover,
 .sales-bar:focus-visible {
-  background: color-mix(in srgb, var(--sea) 6%, transparent) !important;
+  background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
 }
 .sales-bar i {
   width: 31%;
   max-width: 34px;
-  background: var(--sea);
+  background: var(--ink);
   border-radius: 4px 4px 0 0;
 }
 .sales-bar i + i {
-  background: var(--mist);
+  background: repeating-linear-gradient(
+    130deg,
+    var(--shade-4) 0 2px,
+    var(--muted) 2px 3px
+  );
 }
 .sales-bar span {
   position: absolute;
@@ -177,7 +173,7 @@
 }
 .sales-channels {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(136px, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(154px, 1fr);
   align-items: center;
   gap: 12px;
   flex: 1;
@@ -190,16 +186,16 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
-  margin: 14px 0;
+  font-size: 14px;
+  margin: 15px 0;
 }
 .sales-share b {
-  font-weight: 600;
+  font-weight: 540;
 }
 .sales-scroll {
   flex: 1;
   overflow: auto;
-  margin-top: 12px;
+  margin-top: 8px;
   scrollbar-width: thin;
 }
 .sales-scroll table {
@@ -211,12 +207,12 @@
   text-align: end;
 }
 .sales-scroll :is(td, th) {
-  padding: 6px 8px;
+  padding: 4px 8px;
   text-align: end;
 }
 .sales-scroll th {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   position: sticky;
   top: 0;
@@ -233,7 +229,7 @@
 }
 .sales-scroll :is(td, th):first-child {
   text-align: start;
-  font-weight: 550;
+  font-weight: 510;
   padding-inline-start: 0;
 }
 .sales-scroll :is(td, th):last-child {
@@ -253,12 +249,12 @@
 .sales-regions > div > div:first-child {
   display: flex;
   gap: 10px;
-  font-size: 13px;
+  font-size: 14px;
   align-items: center;
 }
 .sales-regions strong {
   margin-inline-start: auto;
-  font-weight: 550;
+  font-weight: 510;
 }
 .sales-regions span {
   min-width: 38px;
@@ -267,14 +263,14 @@
 }
 .sales-track {
   margin-top: 8px;
-  height: 9px;
-  background: var(--back);
+  height: 8px;
+  background: var(--muted);
   border-radius: 4px;
   position: relative;
 }
 .sales-track i {
   display: block;
-  background: var(--sea);
+  background: var(--ink);
   height: 100%;
   border-radius: 4px;
 }
@@ -284,9 +280,16 @@
   inset-inline-start: 80%;
   background: var(--ink);
   width: 2px;
+  box-shadow: 0 0 0 1.5px var(--paper);
   top: -3px;
   bottom: -3px;
   border-radius: 1px;
+}
+@container (max-width:365px) {
+  .sales-regions > div > div:first-child {
+    font-size: 13px;
+    gap: 6px;
+  }
 }
 @container (max-width:330px) {
   .sales-channels {
@@ -304,7 +307,7 @@
   }
   .sales-share {
     font-size: 12px;
-    margin: 6px 0;
+    margin: 4px 0;
     gap: 4px;
   }
 }
@@ -330,11 +333,12 @@
   }
 }
 @container (max-width:415px) {
-  .sales-scroll table {
+  .sales-scroll table,
+  .sales-scroll th {
     font-size: 12px;
   }
   .sales-scroll :is(th, td) {
-    padding: 6px 3px;
+    padding: 4px 3px;
   }
   .sales-scroll :is(th, td):first-child {
     white-space: normal;
@@ -348,7 +352,7 @@
     display: block;
   }
   .sales-share {
-    margin: 3px 0;
+    margin: 2px 0;
   }
   .sales-channels .rv-distribution-chart__region {
     max-width: 116px;
@@ -368,7 +372,7 @@
 }
 @container (max-width:168px) {
   .sales-metric strong {
-    font-size: 22px;
+    font-size: 20px;
   }
   .sales-metric > .rv-distribution-chart {
     display: none;
@@ -383,7 +387,11 @@
     inset-inline-start: 0;
     background: var(--paper);
     z-index: 1;
-    max-width: 76px;
+    max-width: 88px;
+    line-height: 1.15;
+  }
+  .sales-scroll th button {
+    min-height: 26px;
   }
   .sales-scroll th:first-child {
     z-index: 2;

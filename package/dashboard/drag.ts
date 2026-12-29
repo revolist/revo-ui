@@ -9,7 +9,9 @@ import {
 import { paint } from './presentation';
 import type { DashboardLayoutOptions } from './controller';
 
-export interface Board extends DashboardLayoutOptions {
+export interface Board<
+  T extends DashboardWidget,
+> extends DashboardLayoutOptions<T> {
   host: HTMLElement;
   columns: number;
   gap: number;
@@ -18,12 +20,12 @@ export interface Board extends DashboardLayoutOptions {
   stacked: () => boolean;
 }
 
-export interface Handle {
+export interface Handle<T extends DashboardWidget> {
   node: HTMLElement;
   control: HTMLElement;
   action: DashboardGesture;
   edge: string;
-  item: DashboardWidget;
+  item: T;
 }
 
 function stackDelta(
@@ -68,11 +70,11 @@ function positionWidget(
   node.style.translate = `${left - rect.left}px ${top - rect.top}px`;
 }
 
-function preview(
-  board: Board,
-  handle: Handle,
+function preview<T extends DashboardWidget>(
+  board: Board<T>,
+  handle: Handle<T>,
   event: PointerEvent,
-  propose: Propose,
+  propose: Propose<T>,
 ) {
   const { host, widgets, stacked, columns, rowHeight, gap } = board;
   const { node, action, item } = handle;
@@ -118,18 +120,18 @@ function preview(
   };
 }
 
-type Propose = (
-  handle: Handle,
+type Propose<T extends DashboardWidget> = (
+  handle: Handle<T>,
   x: number,
   y: number,
   mark: (widget: DashboardWidget) => void,
-) => readonly DashboardWidget[];
+) => readonly T[];
 
-export function startWidgetDrag(
-  board: Board,
+export function startWidgetDrag<T extends DashboardWidget>(
+  board: Board<T>,
   event: PointerEvent,
-  handle: Handle,
-  propose: Propose,
+  handle: Handle<T>,
+  propose: Propose<T>,
   release: () => void,
 ) {
   const { host, widgets, stacked, onChange } = board;
