@@ -3,7 +3,7 @@ import { ApiCodeExample } from '../api-disclosure';
 
 const custom = `import {
   arrangeDashboard, editDashboardWidget,
-  type DashboardLayoutOptions, type DashboardWidget,
+  type DashboardWidget,
 } from '@revolist/ui/native';
 
 type ReportTile = DashboardWidget & { report: string };
@@ -17,117 +17,19 @@ let tiles: readonly ReportTile[] = [
 tiles = editDashboardWidget(tiles, 'cash', {
   action: 'resize', width: 6, height: 3,
 });
-tiles = arrangeDashboard(tiles);
+tiles = arrangeDashboard(tiles);`;
 
-// Supply your framework's state setter. Render one keyed child per tile.
-function optionsFor(
-  widgets: readonly ReportTile[],
-  update: (next: ReportTile[]) => void,
-): DashboardLayoutOptions<ReportTile> {
-  return { widgets, onChange: update };
-}`;
-
+import React from '../../examples/widget-grid/react.tsx?raw';
+import Vue from '../../examples/widget-grid/vue.ts?raw';
+import Angular from '../../examples/widget-grid/angular.ts?raw';
+import SvelteGrid from '../../examples/widget-grid/ReportGrid.svelte?raw';
+import SvelteReports from '../../examples/widget-grid/Reports.svelte?raw';
 const bindings = {
-  React: `import { useLayoutEffect, useRef, useState } from 'react';
-
-// This component can also render by itself, outside the grid.
-function ReportWidget({ item }: { item: ReportTile }) {
-  return (
-    <article data-rv-widget={item.id}>
-      <header><button type="button" data-rv-move>{item.report}</button></header>
-      <ReportContent report={item.report} />
-      <button type="button" data-rv-resize="se">Resize</button>
-    </article>
-  );
-}
-
-function ReportGrid() {
-  const host = useRef<HTMLElement>(null);
-  const [items, setItems] = useState(tiles);
-  useLayoutEffect(() => {
-    if (!host.current) return;
-    return attachDashboardLayout(host.current, optionsFor(items, setItems));
-  }, [items]);
-  return (
-    <section ref={host}>
-      {items.map(item => <ReportWidget key={item.id} item={item} />)}
-    </section>
-  );
-}`,
-  Vue: `<!-- ReportGrid.vue -->
-<script setup lang="ts">
-import { shallowRef, watchPostEffect } from 'vue';
-import ReportWidget from './ReportWidget.vue';
-
-const host = shallowRef<HTMLElement>();
-const items = shallowRef(tiles);
-watchPostEffect((cleanup) => {
-  if (!host.value) return;
-  const options = optionsFor(items.value, next => items.value = next);
-  cleanup(attachDashboardLayout(host.value, options));
-});
-</script>
-
-<template>
-  <section ref="host">
-    <ReportWidget v-for="item in items" :key="item.id" :item="item" />
-  </section>
-</template>
-
-<!-- ReportWidget.vue template with an item prop -->
-<template>
-  <article :data-rv-widget="item.id">
-    <button type="button" data-rv-move>{{ item.report }}</button>
-    <ReportContent :report="item.report" />
-    <button type="button" data-rv-resize="se">Resize</button>
-  </article>
-</template>`,
-  Svelte: `<!-- ReportGrid.svelte -->
-<script lang="ts">
-  import ReportWidget from './ReportWidget.svelte';
-
-  let host: HTMLElement;
-  let items = $state.raw(tiles);
-  $effect(() => {
-    const options = optionsFor(items, next => items = next);
-    return attachDashboardLayout(host, options);
-  });
-</script>
-
-<section bind:this={host}>
-  {#each items as item (item.id)}
-    <ReportWidget {item} />
-  {/each}
-</section>
-
-<!-- ReportWidget.svelte with an item prop -->
-<article data-rv-widget={item.id}>
-  <button type="button" data-rv-move>{item.report}</button>
-  <ReportContent report={item.report} />
-  <button type="button" data-rv-resize="se">Resize</button>
-</article>`,
-  Angular: `// ReportGrid component template
-<section #host>
-  @for (item of items(); track item.id) {
-    <app-report-widget [item]="item" [attr.data-rv-widget]="item.id" />
-  }
-</section>
-
-// In the ReportGrid component class
-readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
-readonly items = signal(tiles);
-constructor() {
-  afterRenderEffect((cleanup) => {
-    const options = optionsFor(this.items(), next => this.items.set(next));
-    cleanup(attachDashboardLayout(this.host().nativeElement, options));
-  });
-}
-
-// In the separate ReportWidget component class, declare item = input.required<ReportTile>().
-// Place drag and resize handles inside the component.
-<button type="button" data-rv-move>{{ item().report }}</button>
-<app-report-content [report]="item().report" />
-<button type="button" data-rv-resize="se">Resize</button>`,
+  React,
+  Vue,
+  Angular,
+  'Svelte · ReportGrid.svelte': SvelteGrid,
+  'Svelte · Reports.svelte': SvelteReports,
 };
 
 export function DashboardIntegrations() {
@@ -148,28 +50,7 @@ export function DashboardIntegrations() {
         label="Custom layouts · TypeScript"
         code={custom}
       />
-      <h4>Independent widgets in each framework</h4>
-      <p>
-        Give each report its own component so it can manage its own data and
-        controls. The parent attaches <code>attachDashboardLayout</code> from{' '}
-        <code>@revolist/ui/native</code> after rendering and disposes it when
-        rebinding or unmounting. In Preact, <code>WidgetGrid</code> handles this
-        binding for you, as shown above.
-      </p>
-      <p>
-        Put <code>data-rv-widget</code> on each widget’s outer element. In
-        Angular, put it on the widget component host, which is the grid’s direct
-        child. Each widget can place the move and resize bindings on its own
-        focusable controls and render any report component inside.
-      </p>
-      {Object.entries(bindings).map(([name, code]) => (
-        <ApiCodeExample
-          key={name}
-          title={`Dashboard ${name} binding`}
-          label={name}
-          code={code}
-        />
-      ))}
+      <FrameworkSlots />
       <h4>Layout persistence and themes</h4>
       <p>
         Store widget geometry separately from report data. Validate saved
@@ -186,6 +67,38 @@ export function DashboardIntegrations() {
         or
         <code> --rv-dashboard-shadow</code> on its container.
       </p>
+    </>
+  );
+}
+
+function FrameworkSlots() {
+  return (
+    <>
+      {' '}
+      <h4>Independent widgets in each framework</h4>
+      <p>
+        Create one <code>createWidgetGrid()</code> instance per grid. Render
+        each keyed card with <code>bindings(item)</code>, then call{' '}
+        <code>attach</code>
+        after the framework commits its DOM. Return the cleanup function from
+        the framework effect. Keep the same item objects or pass a stable key
+        selector when recreating records. These examples use unique titles.
+      </p>
+      <p>
+        Use a React render prop, Vue scoped slot, Angular template or Svelte
+        snippet to supply the card body and controls. Replace the note input
+        with your own component. Move the root binding into the slot to replace
+        the entire card. Omit either handle to hide that control. Preact’s
+        WidgetGrid provides these same bindings to its child function.
+      </p>
+      {Object.entries(bindings).map(([name, code]) => (
+        <ApiCodeExample
+          key={name}
+          title={`Dashboard ${name} binding`}
+          label={name}
+          code={code}
+        />
+      ))}
     </>
   );
 }

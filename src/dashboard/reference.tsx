@@ -245,10 +245,13 @@ function GapFillReference() {
         already fill the width and keep their original row heights.
       </p>
       <p>
-        Resizing fixes the edited axis for that widget. Other widgets can still
-        stretch into the space that remains. While fill is active, use the lower
-        corner to set the width or height without moving the card’s starting row
-        and column. The widget’s stretch setting lets it fill that axis again.
+        Resizing a stretched card records <code>pinnedAxis</code> as width,
+        height or both. The unedited axis continues to follow the grid. Clear
+        the pin to restore stretching, or omit a dimension for Auto. Other
+        widgets can still stretch into the space that remains. While fill is
+        active, use the lower corner to set the width or height without moving
+        the card’s starting row and column. The widget’s stretch setting lets it
+        fill that axis again.
       </p>
     </>
   );

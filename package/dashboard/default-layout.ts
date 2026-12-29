@@ -1,3 +1,4 @@
+import { fitAnchor, reservations, rowWidths } from './auto-placement';
 import {
   automaticSize,
   firstFreePosition,
@@ -84,12 +85,16 @@ function alignedSize(
 
 function placeDraft<T extends Draft>(
   item: T,
-  placed: readonly DashboardWidget[],
+  placed: readonly WidgetRect[],
   lines: SizedLines,
   columns: number,
 ) {
   const { x = 0, y = 0 } = item;
-  let size = alignedSize(item, defaultSize(item, columns), lines, item);
+  let size = fitAnchor(
+    item,
+    alignedSize(item, defaultSize(item, columns), lines, item),
+    placed,
+  );
   if (!isDashboardLayout([{ ...item, ...size, x, y }], columns)) {
     throw new RangeError('Invalid widget position or size');
   }
@@ -124,9 +129,17 @@ export function resolveWidgetLayout<T extends Draft>(
   const lines: SizedLines = { columns: new Set(), rows: new Set() };
   items.forEach((item) => rememberSizedLines(lines, item));
   const placed: DashboardWidget[] = [];
+  const pending = reservations(items);
+  const widths = rowWidths(items, columns);
   const layout: (T & DashboardWidget)[] = new Array(items.length);
   for (const index of order) {
-    const widget = placeDraft(items[index], placed, lines, columns);
+    pending.delete(index);
+    const item = items[index];
+    const draft = widths.has(index)
+      ? { ...item, width: widths.get(index)! }
+      : item;
+    const occupied = pending.size ? [...placed, ...pending.values()] : placed;
+    const widget = placeDraft(draft, occupied, lines, columns);
     placed.push(widget);
     rememberSizedLines(lines, widget);
     layout[index] = widget;

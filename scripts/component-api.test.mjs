@@ -398,6 +398,7 @@ test('Dashboard has a gallery API for the public layout contract', async () => {
     dashboard.methods.map((method) => method.name),
     [
       'attachDashboardLayout',
+      'createWidgetGrid',
       'addDashboardWidget',
       'arrangeDashboard',
       'compactDashboard',

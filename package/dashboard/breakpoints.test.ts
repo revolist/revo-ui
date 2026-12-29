@@ -62,7 +62,7 @@ it('selects layouts by container width and reports edits against the active brea
     press('ArrowRight');
     expect(onChange).toHaveBeenLastCalledWith(
       expect.arrayContaining([
-        expect.objectContaining({ id: 'sales', x: 1, width: 3 }),
+        expect.objectContaining({ id: 'sales', x: 3, width: 3 }),
       ]),
       'sales',
       'move',

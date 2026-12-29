@@ -98,12 +98,6 @@ function LayoutControls({
 }) {
   const { floating, setFloating, widgets, change } = board;
   const fixed = widgets.length > 0 && widgets.every((w) => w.noResize);
-  function fixSizes() {
-    change(
-      widgets.map((w) => ({ ...w, noResize: !fixed })),
-      fixed ? 'Resizing enabled' : 'All widget sizes fixed',
-    );
-  }
   const compact = () => change(arrangeDashboard(widgets), 'Widgets arranged');
   return (
     <ToolbarGroup className="sales-layout-actions" label="Layout settings">
@@ -112,9 +106,6 @@ function LayoutControls({
         labelPosition="after"
         checked={!floating}
         onChange={(checked) => {
-          if (checked) {
-            compact();
-          }
           setFloating(!checked);
         }}
       />
@@ -123,7 +114,7 @@ function LayoutControls({
           variant="ghost"
           size="compact"
           aria-pressed={fixed}
-          onClick={fixSizes}
+          onClick={() => board.fixSizes(!fixed)}
           disabled={!widgets.length}
         >
           <Icon name={fixed ? 'fixed' : 'size'} />

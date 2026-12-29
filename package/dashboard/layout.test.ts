@@ -167,3 +167,31 @@ it('preserves gaps on request while still resolving collisions', () => {
     changeLayout(spaced, a, 'resize', { dx: 3, dy: 1, float: true }, 6)[1].y,
   ).toBe(4);
 });
+
+it('keeps partial horizontal drags in the row and advances keyboard edits immediately', () => {
+  for (const item of [a, b]) {
+    const sign = item === a ? 1 : -1;
+    const move = (tracks: number, preview = true) =>
+      changeLayout(
+        initial,
+        item,
+        'move',
+        { dx: tracks * sign, dy: 0, preview },
+        6,
+      );
+    expect(move(1)).toBe(initial);
+    for (const next of [move(2), move(3), move(1, false)]) {
+      expect(next).toEqual([{ ...b, x: 0 }, { ...a, x: 3 }, c]);
+    }
+  }
+});
+it('moves across unequal widths while preserving a gap and respecting a locked neighbor', () => {
+  const wide = { ...b, x: 4, width: 5 };
+  const row = [a, wide];
+  expect(changeLayout(row, a, 'move', { dx: 4, dy: 0 }, 9)).toEqual([
+    { ...wide, x: 1 },
+    { ...a, x: 6 },
+  ]);
+  const locked = [a, { ...wide, locked: true }];
+  expect(changeLayout(locked, a, 'move', { dx: 4, dy: 0 }, 9)).toBe(locked);
+});

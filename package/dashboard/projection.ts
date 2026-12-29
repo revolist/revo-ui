@@ -4,7 +4,6 @@ import {
   cornerResizeOnly,
   fillAxes,
   fillGaps,
-  fillMode,
   keepManualSpans,
 } from './gap-fill';
 import {
@@ -33,6 +32,23 @@ function anchoredResize<T extends DashboardWidget>(
   return resizeWidget(manual, { ...delta, dx, dy }, columns);
 }
 
+function resizePin(
+  manual: DashboardWidget,
+  mode: DashboardGapFill,
+  axes: ReturnType<typeof changedSize>,
+): DashboardWidget['pinnedAxis'] {
+  const fill = fillAxes(manual.gapFill ?? mode);
+  const pin = manual.pinnedAxis;
+  const width =
+    pin === 'width' || pin === 'both' || (fill.horizontal && axes.horizontal);
+  const height =
+    pin === 'height' || pin === 'both' || (fill.vertical && axes.vertical);
+  if (width) {
+    return height ? 'both' : 'width';
+  }
+  return height ? 'height' : undefined;
+}
+
 function resizeTarget<T extends DashboardWidget>(
   manual: T,
   visible: T,
@@ -49,20 +65,14 @@ function resizeTarget<T extends DashboardWidget>(
   const box = cornerResizeOnly(manual, mode)
     ? anchoredResize(manual, requested, delta, columns, axes)
     : requested;
-  const fill = fillAxes(manual.gapFill ?? mode);
-  const remaining = fillMode(
-    fill.horizontal && !horizontal,
-    fill.vertical && !vertical,
-  );
-  const effective = manual.gapFill ?? mode;
-  const gapFill = remaining === effective ? manual.gapFill : remaining;
+  const pinnedAxis = resizePin(manual, mode, axes);
   // In fill mode the corner sets spans without moving the saved origin.
   return markManualSize(
     {
       ...manual,
       ...(horizontal && { x: box.x, width: box.width }),
       ...(vertical && { y: box.y, height: box.height }),
-      gapFill,
+      ...(pinnedAxis && { pinnedAxis }),
     },
     horizontal,
     vertical,

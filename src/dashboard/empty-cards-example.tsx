@@ -1,5 +1,5 @@
 import { h } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   Button,
   SvgButton,
@@ -141,8 +141,29 @@ function EmptyCard({
   );
 }
 
+function useCardLayouts() {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [desktop, setDesktop] = useState(sampleWidgets);
+  const [phone, setPhone] = useState(sampleWidgets);
+  const [stack, setStack] = useState(false);
+  useLayoutEffect(() => {
+    const host = hostRef.current!;
+    const sync = () => setStack(host.clientWidth < 540);
+    const observer = new ResizeObserver(sync);
+    observer.observe(host);
+    sync();
+    return () => observer.disconnect();
+  }, []);
+  return {
+    hostRef,
+    layout: stack ? phone : desktop,
+    setLayout: stack ? setPhone : setDesktop,
+    stack,
+  };
+}
+
 export function EmptyCards() {
-  const [layout, setLayout] = useState(sampleWidgets);
+  const { hostRef, layout, setLayout, stack } = useCardLayouts();
   const [gapFill, setGapFill] = useState<DashboardGapFill>('both');
 
   function clearSize(widget: EmptyWidget, dimension: Dimension) {
@@ -174,17 +195,16 @@ export function EmptyCards() {
         </label>
       </Toolbar>
       <WidgetGrid
+        hostRef={hostRef}
         layout={layout}
         onLayoutChange={setLayout}
         getKey={widgetKey}
         options={{
           gapFill,
           float: true,
-          rowHeight: 48,
+          rowHeight: stack ? 56 : 48,
+          stackBelow: 540,
           gap: 12,
-          breakpoints: [
-            { id: 'phone', maxWidth: 540, mode: 'stack', rowHeight: 56 },
-          ],
         }}
       >
         {(widget, bindings) => (

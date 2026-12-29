@@ -165,7 +165,7 @@ function configure<T extends DashboardWidget>(
   };
 }
 
-function proposal<T extends DashboardWidget>(board: Board<T>) {
+function proposal<T extends DashboardWidget>(board: Board<T>, preview = false) {
   const { host, widgets, columns, stacked, float } = board;
   const view = host.ownerDocument.defaultView!;
   return (
@@ -177,7 +177,7 @@ function proposal<T extends DashboardWidget>(board: Board<T>) {
     const horizontal = action === 'move' || /[we]/.test(edge);
     const vertical = action === 'move' || /[ns]/.test(edge);
     const direction = view.getComputedStyle(host).direction === 'rtl' ? -1 : 1;
-    const movement = { dy: vertical ? dy : 0, edge, float, onBlocked };
+    const movement = { dy: vertical ? dy : 0, edge, float, onBlocked, preview };
     const delta = { ...movement, dx: horizontal ? dx * direction : 0 };
     if (action === 'resize' && board.resize) {
       return board.resize(item, stacked() ? { ...delta, dx: 0 } : delta);
@@ -243,7 +243,7 @@ function pointerEdit<T extends DashboardWidget>(
     return;
   }
   event.preventDefault();
-  return startWidgetDrag(board, event, handle, proposal(board), release);
+  return startWidgetDrag(board, event, handle, proposal(board, true), release);
 }
 
 function bindBoard<T extends DashboardWidget>(board: Board<T>) {

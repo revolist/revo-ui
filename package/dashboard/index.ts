@@ -17,3 +17,11 @@ export {
   type DashboardEdit,
 } from './arrange';
 export type { DashboardBreakpoint } from './breakpoints';
+export {
+  createWidgetGrid,
+  type WidgetGridConfig,
+  type WidgetGridBindings,
+  type WidgetGridChange,
+  type WidgetGridItem,
+  type WidgetGridOptions,
+} from './bindings';

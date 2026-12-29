@@ -20,6 +20,7 @@ function dashboardReference(exports, checker, graph) {
   const widgetFields = fields('DashboardWidget');
   const methods = [
     'attachDashboardLayout',
+    'createWidgetGrid',
     'addDashboardWidget',
     'arrangeDashboard',
     'compactDashboard',

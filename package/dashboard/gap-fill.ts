@@ -98,6 +98,13 @@ function canStretch(
   direction: 'horizontal' | 'vertical',
 ) {
   const fill = item.gapFill ?? mode;
+  const span = direction === 'horizontal' ? 'width' : 'height';
+  if (
+    (item.pinnedAxis === 'both' || item.pinnedAxis === span) &&
+    !hasAutomaticSpan(item, direction === 'horizontal' ? horizontal : vertical)
+  ) {
+    return false;
+  }
   return (
     !item.locked && !item.noResize && (fill === direction || fill === 'both')
   );

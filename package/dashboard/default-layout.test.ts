@@ -60,3 +60,38 @@ it('reserves a smaller automatic span beside an explicitly sized peer', () => {
   expect(layout[1]).toMatchObject({ height: 1, x: 4, y: 0 });
   expect(isDashboardLayout(layout, 8)).toBe(true);
 });
+
+it('reserves neighboring anchors independently of order when clearing a span', () => {
+  const cards = [
+    { id: 'one', x: 0, y: 0, height: 2, minWidth: 3 },
+    { id: 'two', x: 3, y: 0, width: 4, minWidth: 3 },
+  ];
+  for (const input of [cards, [...cards].reverse()]) {
+    const layout = resolveWidgetLayout(input, 12);
+    expect(layout.find((w) => w.id === 'one')?.width).toBe(3);
+    expect(isDashboardLayout(layout)).toBe(true);
+  }
+  expect(
+    resolveWidgetLayout(
+      [
+        { id: 'a', x: 0, y: 0 },
+        { id: 'b', x: 0, y: 1 },
+      ],
+      12,
+    )[0].height,
+  ).toBe(1);
+});
+
+it('shares a requested row within limits and rejects impossible constraints', () => {
+  const items = ['a', 'b', 'c', 'd'].map((id) => ({ id, y: 0 }));
+  expect(resolveWidgetLayout(items, 12).map((w) => w.width)).toEqual([
+    3, 3, 3, 3,
+  ]);
+  expect(
+    resolveWidgetLayout(
+      [{ ...items[0], maxWidth: 1 }, ...items.slice(1)],
+      12,
+    ).map((w) => w.width),
+  ).toEqual([1, 4, 4, 3]);
+  expect(() => resolveWidgetLayout(items, 3)).toThrow(RangeError);
+});

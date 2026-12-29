@@ -1,3 +1,4 @@
+import { placeBelowCrossed, reorderRow } from './reorder';
 import {
   changedSize,
   firstFreePosition,
@@ -31,6 +32,8 @@ export interface DashboardWidget extends WidgetRect {
   sizeToContent?: boolean;
   /** Override the dashboard gap-fill mode for this widget. */
   gapFill?: DashboardGapFill;
+  /** Keep a resized span while the other axis follows the board's fill setting. */
+  pinnedAxis?: 'width' | 'height' | 'both';
 }
 
 export type DashboardGesture = 'move' | 'resize';
@@ -56,6 +59,10 @@ function validFlags(item: DashboardWidget) {
     booleanFlags.every(
       (flag) => flag === undefined || typeof flag === 'boolean',
     ) &&
+    (item.pinnedAxis === undefined ||
+      item.pinnedAxis === 'width' ||
+      item.pinnedAxis === 'height' ||
+      item.pinnedAxis === 'both') &&
     (item.gapFill === undefined || isGapFill(item.gapFill))
   );
 }
@@ -194,6 +201,7 @@ export interface DashboardDelta {
   dx: number;
   dy: number;
   edge?: string;
+  preview?: boolean;
   float?: boolean;
   onBlocked?: (widget: DashboardWidget) => void;
 }
@@ -256,46 +264,6 @@ export function place<T extends DashboardWidget>(
   return placed.sort(dashboardOrder);
 }
 
-function placeBelowCrossed<T extends DashboardWidget>(
-  widgets: readonly T[],
-  from: T,
-  target: T,
-  delta: DashboardDelta,
-) {
-  if (target.y <= from.y) {
-    return;
-  }
-  const others = widgets.filter((widget) => widget.id !== from.id);
-  const hitsLock = (box: DashboardWidget) =>
-    others.some((widget) => widget.locked && intersects(widget, box));
-  if (hitsLock(target)) {
-    return;
-  }
-  let y = target.y;
-  let changed = false;
-  const lifted = others.map((widget) => {
-    const crossed = widget.y > from.y && widget.y <= target.y;
-    if (widget.locked || !crossed || !intersects(widget, target)) {
-      return widget;
-    }
-    const candidate = { ...widget, y: from.y };
-    // Promote only into free space in the row the dragged widget is vacating.
-    const occupied = others.some(
-      (other) => other !== widget && intersects(other, candidate),
-    );
-    if (occupied || !intersects(candidate, from)) {
-      return widget;
-    }
-    changed = true;
-    y = Math.max(y, candidate.y + candidate.height);
-    return candidate;
-  });
-  const below = { ...target, y };
-  if (changed && !hitsLock(below)) {
-    return place(lifted, below, delta.float, delta.onBlocked);
-  }
-}
-
 export function changeLayout<T extends DashboardWidget>(
   widgets: readonly T[],
   item: T,
@@ -321,8 +289,24 @@ export function changeLayout<T extends DashboardWidget>(
   if (sameBox(target, item)) {
     return widgets;
   }
+  if (action === 'resize') {
+    return place(widgets, target, delta.float, delta.onBlocked);
+  }
+  return moveWidget(widgets, item, target, delta);
+}
+
+function moveWidget<T extends DashboardWidget>(
+  widgets: readonly T[],
+  item: T,
+  target: T,
+  delta: DashboardDelta,
+) {
+  const row = reorderRow(widgets, item, target, delta);
+  if (row) {
+    return row;
+  }
   const swap = widgets.find((w) => sameBox(w, target));
-  if (action === 'move' && swap && !swap.locked) {
+  if (swap && !swap.locked) {
     const moved = { ...swap, x: item.x, y: item.y };
     return [
       ...widgets.filter((w) => w.id !== item.id && w.id !== swap.id),
@@ -330,9 +314,13 @@ export function changeLayout<T extends DashboardWidget>(
       target,
     ].sort(dashboardOrder);
   }
-  const reordered =
-    action === 'move' && placeBelowCrossed(widgets, item, target, delta);
-  return reordered || place(widgets, target, delta.float, delta.onBlocked);
+  const reordered = placeBelowCrossed(widgets, item, target);
+  return place(
+    reordered?.widgets ?? widgets,
+    reordered?.target ?? target,
+    delta.float,
+    delta.onBlocked,
+  );
 }
 
 /** A phone edits reading order while retaining each desktop span. */

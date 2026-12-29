@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect } from 'preact/hooks';
+import { useRef, useLayoutEffect } from 'preact/hooks';
 import type { RefObject } from 'preact';
 import {
   addDashboardWidget,
@@ -106,6 +106,38 @@ function useWidgetFocus(
   return focus;
 }
 
+function layoutSettings({
+  widgets,
+  update,
+  fixedBefore,
+}: ReturnType<typeof useHistory>) {
+  return {
+    setGapFill: (gapFill: DashboardGapFill) =>
+      update({ gapFill }, 'Fill gaps ' + gapFill),
+    fixSizes(fixed: boolean) {
+      const previous = fixed
+        ? widgets.filter((w) => w.noResize).map((w) => w.id)
+        : undefined;
+      const next = widgets.map((w) => ({
+        ...w,
+        noResize: fixed || !!fixedBefore?.includes(w.id),
+      }));
+      update(
+        { widgets: next, fixedBefore: previous },
+        fixed ? 'All widget sizes fixed' : 'Individual sizes restored',
+      );
+    },
+    setFloating: (floating: boolean) =>
+      update(
+        {
+          floating,
+          widgets: floating ? widgets : arrangeDashboard(widgets),
+        },
+        floating ? 'Auto-pack off' : 'Auto-pack on',
+      ),
+  };
+}
+
 export function useBoard(
   history: ReturnType<typeof useHistory>,
   library: boolean,
@@ -113,8 +145,7 @@ export function useBoard(
 ) {
   const palette = useRef<HTMLDivElement>(null);
   const trash = useRef<HTMLDivElement>(null);
-  const [floating, setFloating] = useState(false);
-  const [gapFill, setGapFill] = useState<DashboardGapFill>('off');
+  const { floating, gapFill } = history;
   const { widgets, change } = history;
   const focus = useWidgetFocus(motion, widgets);
   const onLayoutChange = layoutChange(history, focus, floating);
@@ -149,14 +180,13 @@ export function useBoard(
     options,
     onLayoutChange,
     gapFill,
-    setGapFill,
+    ...layoutSettings(history),
     add,
     remove,
     toggle,
     palette,
     trash,
     floating,
-    setFloating,
     widgets,
     change,
     reset: history.reset,

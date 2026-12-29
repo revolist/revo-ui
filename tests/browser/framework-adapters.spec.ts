@@ -586,3 +586,24 @@ test('reduced motion commits immediately without an animation-complete notificat
       .locator('.rv-segmented-switch-indicator'),
   ).toHaveCount(0);
 });
+
+test('widget grid slots preserve local state through reorder and resize', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/grid.html');
+  for (const framework of ['react', 'vue', 'svelte', 'angular']) {
+    const host = page.locator('#' + framework);
+    const item = host.locator('article').filter({ hasText: 'Income' });
+    const move = item.getByText('Income');
+    await item.getByLabel('Note').fill(framework);
+    await move.press('ArrowRight');
+    await expect(item).toHaveCSS('grid-column-start', '5');
+    await expect(item.getByLabel('Note')).toHaveValue(framework);
+    await item.getByText('Resize').press('ArrowDown');
+    await expect(item).toHaveCSS('grid-row-end', 'span 3');
+    await expect(item.getByLabel('Note')).toHaveValue(framework);
+  }
+  expect(errors).toEqual([]);
+});
