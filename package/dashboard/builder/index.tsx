@@ -1,19 +1,10 @@
 import { h } from 'preact';
-import {
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'preact/hooks';
+import { useId, useLayoutEffect, useMemo } from 'preact/hooks';
 import { Button, ToolbarGroup } from '../../controls';
 import { Dialog } from '../../pickers';
 import { WidgetGrid } from '../view';
-import {
-  createDashboard,
-  sameDashboardContents,
-  type DashboardModelWidget,
-} from '../model';
+import { sameDashboardContents, type DashboardModelWidget } from '../model';
+import { createDashboardStore } from '../model/store';
 import { sectionTabId, useBuilder } from './state';
 import { widgetTitle, type ApplyCommands } from './card';
 import { BuilderGrid } from './grid';
@@ -91,26 +82,19 @@ function NestedEditor({
 }) {
   const { dashboard: document, id } = widget;
   const dashboard = useMemo(
-    () => createDashboard(document, props.registry),
-    [id, props.registry],
-  );
-  const suppress = useRef(false);
-  useLayoutEffect(() => {
-    if (!sameDashboardContents(dashboard.getSnapshot(), document)) {
-      suppress.current = true;
-      dashboard.reset(document);
-      suppress.current = false;
-    }
-  }, [dashboard, document]);
-  useLayoutEffect(
     () =>
-      dashboard.subscribe((next) => {
-        if (editable && !suppress.current) {
-          apply([{ action: 'nested', id, dashboard: next }]);
+      createDashboardStore(document, props.registry, undefined, (next) => {
+        if (!editable || !apply([{ action: 'nested', id, dashboard: next }])) {
+          throw new RangeError('The parent dashboard rejected this edit.');
         }
       }),
-    [dashboard, id, apply, editable],
+    [id, document.id, props.registry, apply, editable],
   );
+  useLayoutEffect(() => {
+    if (!sameDashboardContents(dashboard.getSnapshot(), document)) {
+      dashboard.reset(document);
+    }
+  }, [dashboard, document]);
   return (
     <DashboardBuilder
       dashboard={dashboard}

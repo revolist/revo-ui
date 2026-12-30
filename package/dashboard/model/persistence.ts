@@ -63,13 +63,28 @@ export function confirmSave(
   return saved;
 }
 
+export function matchesRemoteContents(
+  remote: DashboardDocument | undefined,
+  local: DashboardDocument,
+): remote is DashboardDocument {
+  return (
+    !!remote &&
+    remote.revision >= local.revision &&
+    sameDashboardContents(local, remote)
+  );
+}
+
 export function remoteRefresh(
   remote: DashboardDocument | undefined,
   baseline: DashboardDocument | undefined,
   local: DashboardDocument,
   dirty: boolean,
+  unknownBaseline: boolean,
 ) {
-  if (remote && remote.revision < (baseline?.revision ?? 0)) {
+  if (unknownBaseline) {
+    return matchesRemoteContents(remote, local) ? 'accept' : 'conflict';
+  }
+  if (remote && baseline && remote.revision < baseline.revision) {
     return 'stale';
   }
   if (remote?.revision === baseline?.revision) {

@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { Button } from '../../controls';
 import { Input, Summary } from '../../native-control';
 import type { WidgetGridBindings } from '../bindings';
+import { resizeHandleAllowed } from '../handles';
 import type { DashboardCommand, DashboardModelWidget } from '../model';
 import type { InspectorTarget } from './inspector';
 import type { DashboardBuilderContext, DashboardBuilderProps } from './types';
@@ -59,7 +60,7 @@ function sectionActions(
     .filter((section) => section.id !== widget.sectionId)
     .map((section) => ({
       label: 'Move to ' + section.title,
-      disabled: widget.locked,
+      disabled: widget.locked || widget.noMove,
       run: () =>
         command({
           action: 'sendToSection',
@@ -230,22 +231,33 @@ function CardHeader(props: CardProps) {
   );
 }
 
+function resizeEdge(props: CardProps, resizable: boolean) {
+  if (!resizable) {
+    return;
+  }
+  const { widget, context, bindings } = props;
+  const handles = widget.resizeHandles ?? [bindings.resize['data-rv-resize']];
+  const gapFill = context.document.settings.gapFill;
+  return handles.find((edge) => resizeHandleAllowed(widget, edge, gapFill));
+}
+
 function CardHandles(props: CardProps) {
-  const { widget, bindings, registry, palette, inspect } = props;
+  const { widget, registry, palette, inspect } = props;
   const { id, type, locked, noResize } = widget;
   if (props.context.mode !== 'edit' || locked) {
     return null;
   }
   const title = widgetTitle(widget, registry);
   const capabilities = registry.get(type)?.capabilities;
+  const edge = resizeEdge(props, !noResize && capabilities?.resize !== false);
   return (
     <>
-      {!noResize && capabilities?.resize !== false && (
+      {edge && (
         <Button
           className="rv-dashboard-builder-resize"
           size="compact"
           variant="ghost"
-          {...bindings.resize}
+          data-rv-resize={edge}
           aria-label={`Resize ${title}`}
           title={`Resize ${title}`}
         >

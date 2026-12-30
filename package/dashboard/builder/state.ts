@@ -18,12 +18,12 @@ export function sectionTabId(panel: string, id?: string) {
 }
 
 function useDocument(dashboard: DashboardBuilderProps['dashboard']) {
-  const [document, setDocument] = useState(() => dashboard.getSnapshot());
+  const [, setSnapshot] = useState(() => dashboard.getSnapshot());
   useLayoutEffect(() => {
-    setDocument(dashboard.getSnapshot());
-    return dashboard.subscribe(setDocument);
+    setSnapshot(dashboard.getSnapshot());
+    return dashboard.subscribe(() => setSnapshot(dashboard.getSnapshot()));
   }, [dashboard]);
-  return document;
+  return dashboard.getSnapshot();
 }
 
 function returnFocus(target: Element | null, root: HTMLElement | null) {
@@ -114,6 +114,10 @@ export function useBuilder(props: DashboardBuilderProps) {
   );
   const dialogs = useWidgetDialogs(host, layout);
   const commands = useCommands(dashboard);
+  useLayoutEffect(() => {
+    selectSection();
+    dialogs.closeExpanded();
+  }, [dashboard, document.id]);
 
   function selectSection(id?: string) {
     setSectionId(id);

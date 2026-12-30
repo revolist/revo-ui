@@ -120,8 +120,10 @@
 .rv-dashboard[data-rv-target-blocked]::before {
   border-color: var(--rv-ui-danger, #b42318);
 }
-.rv-dashboard:not([data-rv-palette-drag]) [data-rv-replace] {
-  display: none;
+@scope (.rv-dashboard) to (.rv-dashboard) {
+  :scope:not([data-rv-palette-drag]) [data-rv-replace] {
+    display: none;
+  }
 }
 .rv-dashboard[data-rv-preview='replace']::before {
   content: none;

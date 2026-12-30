@@ -152,7 +152,9 @@ describe('dashboard documents and commands', () => {
     store.dispatch({
       action: 'layout',
       breakpoint: 'phone',
-      layout: [{ id: 'a', x: 3, y: 0, width: 3, height: 2 }],
+      layout: [
+        { id: 'a', x: 3, y: 0, width: 3, height: 2, pinnedAxis: 'width' },
+      ],
     });
     store.dispatch({
       action: 'layout',
@@ -165,7 +167,10 @@ describe('dashboard documents and commands', () => {
       registry,
     );
     expect(output.sections?.[0].collapsed).toBe(true);
-    expect(dashboardWidgets(output, { breakpoint: 'phone' })[0].x).toBe(3);
+    expect(dashboardWidgets(output, { breakpoint: 'phone' })[0]).toMatchObject({
+      x: 3,
+      pinnedAxis: 'width',
+    });
     expect(
       dashboardWidgets(output, { sectionId: 'reports', breakpoint: 'phone' })[0]
         .x,
@@ -252,6 +257,33 @@ describe('dashboard documents and commands', () => {
     await expect(
       generateDashboard(async () => valid, request, registry),
     ).resolves.toEqual(valid);
+    const proposal = {
+      ...valid,
+      filters: [{ id: 'filter', field: 'month', value: 1 }],
+    };
+    await expect(
+      generateDashboard(
+        async () => proposal,
+        {
+          ...request,
+          sources: [...request.sources, { id: 'custom' }],
+        },
+        registry,
+      ),
+    ).resolves.toEqual(proposal);
+    await expect(
+      generateDashboard(
+        async () => proposal,
+        {
+          ...request,
+          sources: [
+            ...request.sources,
+            { id: 'customers', fields: ['segment'] },
+          ],
+        },
+        registry,
+      ),
+    ).rejects.toThrow('unknown filter field');
     await expect(
       generateDashboard(
         async () => ({

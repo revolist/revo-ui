@@ -25,6 +25,7 @@ function memoryStorage() {
   return {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
   };
 }
 
@@ -216,3 +217,75 @@ it('preserves local edits and surfaces a conflict when the first save lacks the 
   expect(sync.getStatus()).toEqual({ phase: 'conflict', remote: original });
   sync.dispose();
 });
+
+it('protects edits made before connecting to an existing revision', async () => {
+  const local = createLocalDashboardPersistence(memoryStorage());
+  const original = await local.save(blank(), { expectedRevision: null });
+  const store = createDashboard(original);
+  store.dispatch({ action: 'settings', settings: { columns: 6 } });
+  const sync = createDashboardSync(store, local);
+  await expect(sync.load()).resolves.toBeUndefined();
+  expect(sync.getStatus()).toEqual({ phase: 'conflict', remote: original });
+  expect(store.getSnapshot().settings).toEqual({ columns: 6 });
+  expect(store.canUndo()).toBe(true);
+  await expect(sync.resolveConflict('local')).resolves.toMatchObject({
+    revision: 2,
+    settings: { columns: 6 },
+  });
+  sync.dispose();
+});
+
+it('settles a stale reload with the previous baseline and local draft', async () => {
+  const current = { ...blank(), revision: 3 };
+  const load = vi
+    .fn()
+    .mockResolvedValueOnce(current)
+    .mockResolvedValue({
+      ...blank(),
+      revision: 2,
+    });
+  const store = createDashboard(blank());
+  const sync = createDashboardSync(store, { load, save: vi.fn() });
+  await sync.load();
+  await expect(sync.load()).resolves.toEqual(current);
+  expect(sync.getStatus().phase).toBe('saved');
+  store.dispatch({ action: 'settings', settings: { columns: 6 } });
+  await expect(sync.load()).resolves.toEqual(current);
+  expect(sync.getStatus().phase).toBe('dirty');
+  expect(store.getSnapshot().settings).toEqual({ columns: 6 });
+  sync.dispose();
+});
+
+it('acknowledges a recreated document without clearing edits or their history', async () => {
+  const storage = memoryStorage();
+  const local = createLocalDashboardPersistence(storage, { prefix: 'test' });
+  await local.save(blank(), { expectedRevision: null });
+  await local.save(blank(), { expectedRevision: 1 });
+  const store = createDashboard(blank());
+  const sync = createDashboardSync(store, local);
+  await expect(sync.load()).resolves.toMatchObject({ revision: 2 });
+  storage.removeItem('test:report');
+  await expect(sync.load()).resolves.toBeUndefined();
+  store.dispatch({ action: 'settings', settings: { columns: 6 } });
+  await expect(sync.save()).resolves.toMatchObject({
+    revision: 1,
+    settings: { columns: 6 },
+  });
+  expect(sync.getStatus().phase).toBe('saved');
+  expect(store.undo()).toMatchObject({ revision: 1, settings: {} });
+  sync.dispose();
+});
+
+it.each(['.', '..'])(
+  'rejects REST dot segments before making requests for %s',
+  async (id) => {
+    const fetch = vi.fn();
+    const rest = createRestDashboardPersistence('/dashboards', { fetch });
+    await expect(rest.load(id)).rejects.toThrow(RangeError);
+    await expect(
+      rest.save({ ...blank(), id }, { expectedRevision: null }),
+    ).rejects.toThrow(RangeError);
+    await expect(rest.versions!(id)).rejects.toThrow(RangeError);
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);

@@ -157,18 +157,24 @@ function nativeOptions<T extends object>(
         palette.replace &&
         ((target: Keyed<T>, incoming: Keyed<T>) => {
           const input = palette.replace?.(target.item, incoming.item);
-          return (
-            input && {
-              ...target,
-              ...identify(input),
-              id: target.id,
-              x: target.x,
-              y: target.y,
-              width: target.width,
-              height: target.height,
-              [automaticSize]: target[automaticSize],
-            }
-          );
+          if (!input) {
+            return;
+          }
+          const item = {
+            ...input,
+            x: target.x,
+            y: target.y,
+            width: target.item.width === undefined ? undefined : target.width,
+            height:
+              target.item.height === undefined ? undefined : target.height,
+          };
+          return {
+            ...target,
+            ...identify(item),
+            id: target.id,
+            width: target.width,
+            height: target.height,
+          };
         }),
     },
   };

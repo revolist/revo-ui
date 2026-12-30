@@ -21,8 +21,13 @@ export interface DashboardStore {
   reset(document: DashboardDocument): DashboardDocument;
   /** Restore another version of this document in one undoable step. */
   restore(document: DashboardDocument): DashboardDocument;
-  /** Accept a persisted revision while retaining local contents and history. */
-  acknowledge(revision: number): DashboardDocument;
+  /** Accept a persisted revision while retaining local contents and history.
+   * Use recreated only after a successful create of a previously removed document.
+   */
+  acknowledge(
+    revision: number,
+    options?: { recreated?: boolean },
+  ): DashboardDocument;
   canUndo(): boolean;
   canRedo(): boolean;
   undo(): DashboardDocument;
@@ -32,7 +37,7 @@ export interface DashboardStore {
 }
 
 function equivalent(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) {
+  if (a === b) {
     return true;
   }
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') {
@@ -69,12 +74,21 @@ function atRevision(document: DashboardDocument, revision: number) {
   return Object.freeze({ ...document, revision });
 }
 
-// Store commands share the same history and publication boundary.
-// eslint-disable-next-line max-lines-per-function
 export function createDashboard(
   input: DashboardDocument,
   registry?: DashboardRegistry,
+  options?: DashboardStoreOptions,
+): DashboardStore {
+  return createDashboardStore(input, registry, options);
+}
+
+// Store commands share the same history and publication boundary.
+// eslint-disable-next-line max-lines-per-function
+export function createDashboardStore(
+  input: DashboardDocument,
+  registry?: DashboardRegistry,
   { historyLimit = 50 }: DashboardStoreOptions = {},
+  commit?: (document: DashboardDocument) => void,
 ): DashboardStore {
   if (!integer(historyLimit)) {
     throw new RangeError('Expected a non-negative dashboard history limit');
@@ -96,6 +110,7 @@ export function createDashboard(
     if (sameDashboardContents(next, current)) {
       return current;
     }
+    commit?.(next);
     if (historyLimit) {
       past.push(current);
       if (past.length > historyLimit) {
@@ -141,8 +156,8 @@ export function createDashboard(
       }
       return record(atRevision(next, current.revision));
     },
-    acknowledge(revision) {
-      if (!integer(revision, current.revision)) {
+    acknowledge(revision, { recreated = false } = {}) {
+      if (!integer(revision, recreated ? 0 : current.revision)) {
         throw new RangeError('Dashboard revision cannot go backwards');
       }
       return revision === current.revision
@@ -152,20 +167,26 @@ export function createDashboard(
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,
     undo() {
-      const next = past.pop();
-      if (!next) {
+      const entry = past.at(-1);
+      if (!entry) {
         return current;
       }
+      const next = atRevision(entry, current.revision);
+      commit?.(next);
+      past.pop();
       future.push(current);
-      return publish(atRevision(next, current.revision));
+      return publish(next);
     },
     redo() {
-      const next = future.pop();
-      if (!next) {
+      const entry = future.at(-1);
+      if (!entry) {
         return current;
       }
+      const next = atRevision(entry, current.revision);
+      commit?.(next);
+      future.pop();
       past.push(current);
-      return publish(atRevision(next, current.revision));
+      return publish(next);
     },
     canPlace: supports,
     canReplace(id, type, resize) {

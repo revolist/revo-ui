@@ -187,6 +187,7 @@ function validatedReorder<T extends DashboardWidget>(
 ) {
   const candidate = reordered.find((widget) => widget.id === current.id)!;
   if (
+    isDashboardLayout(reordered, columns) &&
     allowsPlacement(delta.constraints, {
       action: 'move',
       current,

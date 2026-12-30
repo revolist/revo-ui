@@ -2,6 +2,7 @@ import { validateDashboard } from './document';
 import {
   confirmSave,
   DashboardRevisionConflict,
+  matchesRemoteContents,
   persistedDashboard,
   remoteRefresh,
   type DashboardPersistence,
@@ -124,15 +125,17 @@ export function createDashboardSync(
     }
   }
 
-  function apply(remote?: DashboardDocument) {
-    state.accept(remote);
+  function apply(remote?: DashboardDocument, saved = false) {
     if (!remote) {
+      state.accept();
       return;
     }
     updating = true;
     try {
       const current = state.read();
-      if (
+      if (saved) {
+        store.acknowledge(remote.revision, { recreated: !state.baseline() });
+      } else if (
         sameDashboardContents(current, remote) &&
         current.revision <= remote.revision
       ) {
@@ -140,6 +143,7 @@ export function createDashboardSync(
       } else {
         store.reset(remote);
       }
+      state.accept(remote);
     } finally {
       updating = false;
     }
@@ -189,8 +193,17 @@ export function createDashboardSync(
   async function refreshRemote() {
     const remote = await state.fetch();
     const baseline = state.baseline();
-    const disposition = remoteRefresh(remote, baseline, state.read(), dirty());
+    const local = state.read();
+    const unknownBaseline = !state.loaded() && local.revision > 0;
+    const disposition = remoteRefresh(
+      remote,
+      baseline,
+      local,
+      dirty(),
+      unknownBaseline,
+    );
     if (disposition === 'stale') {
+      setStatus({ phase: dirty() ? 'dirty' : 'saved' });
       return baseline;
     }
     if (disposition === 'conflict') {
@@ -200,11 +213,8 @@ export function createDashboardSync(
     if (disposition === 'accept' || !state.loaded()) {
       apply(remote);
     }
-    let phase: DashboardSyncStatus['phase'] = remote ? 'saved' : 'idle';
-    if (dirty()) {
-      phase = 'dirty';
-    }
-    setStatus({ phase });
+    const settled = remote ? 'saved' : 'idle';
+    setStatus({ phase: dirty() ? 'dirty' : settled });
     return remote;
   }
 
@@ -225,10 +235,7 @@ export function createDashboardSync(
     }
     const matchesVersion =
       local.revision > 0 && remote?.revision === local.revision;
-    const matchesContent =
-      remote &&
-      remote.revision >= local.revision &&
-      sameDashboardContents(local, remote);
+    const matchesContent = matchesRemoteContents(remote, local);
     if (!matchesVersion && !matchesContent) {
       setStatus({ phase: 'conflict', remote });
       return false;
@@ -257,9 +264,7 @@ export function createDashboardSync(
     setStatus({ phase: 'saving' });
     try {
       const saved = await state.write(document);
-      state.read();
-      state.accept(saved);
-      store.acknowledge(saved.revision);
+      apply(saved, true);
       const pending = dirty();
       setStatus({ phase: pending ? 'dirty' : 'saved' });
       if (pending) {

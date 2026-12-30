@@ -99,16 +99,17 @@ function useDraft(props: InspectorProps) {
   const [settings, setSettings] = useState(() =>
     initialSettings(target.type, widget, registry),
   );
-  const [size, setSize] = useState({
-    width: widget.width,
-    height: widget.height,
-  });
+  const [size, setSize] = useState<{ width: number; height: number }>();
+  const [sizeBase, setSizeBase] = useState(widget);
   const [resize, allowResize] = useState(false);
   return {
     original,
     type,
     ...settings,
-    ...size,
+    width: size?.width ?? widget.width,
+    height: size?.height ?? widget.height,
+    sizeBase,
+    sizeEdited: size !== undefined,
     resize,
     allowResize,
     chooseType(next: string) {
@@ -123,7 +124,15 @@ function useDraft(props: InspectorProps) {
       setSettings((current) => ({ ...current, binding }));
     },
     setSize(width: number, height: number) {
-      setSize({ width, height });
+      if (!size) {
+        setSizeBase(widget);
+      }
+      const base = size ? sizeBase : widget;
+      setSize(
+        width === base.width && height === base.height
+          ? undefined
+          : { width, height },
+      );
     },
   };
 }
@@ -133,17 +142,16 @@ function validateDraft(
   draft: ReturnType<typeof useDraft>,
 ) {
   const { registry, widget, widgets, dataSources } = props;
-  const { original, type, config, binding, width, height } = draft;
+  const { original, type, config, binding, sizeBase, sizeEdited } = draft;
   const definition = registry.get(type);
   const invalidBinding =
     bindingError(dataSources, binding) ??
     widgets[type]?.validateBinding?.(binding);
   const invalidConfig =
     definition?.validateConfig && !definition.validateConfig(config);
-  const sizeEdited = width !== original.width || height !== original.height;
   const staleSize =
     sizeEdited &&
-    (widget.width !== original.width || widget.height !== original.height);
+    (widget.width !== sizeBase.width || widget.height !== sizeBase.height);
   const stale = staleSize || !sameSettings(widget, original);
   return {
     definition,

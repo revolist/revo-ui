@@ -1,6 +1,7 @@
 import { h } from 'preact';
 import { useState } from 'preact/hooks';
 import { Button } from '../../controls';
+import { Fieldset } from '../../native-control';
 import { Choice } from '../builder/fields';
 import {
   transferDashboardWidget,
@@ -114,7 +115,7 @@ export function DashboardTransfer(props: DashboardTransferProps) {
   } = useTransfer(props);
   return (
     <div aria-label="Transfer dashboard widget">
-      <fieldset disabled={!!pending}>
+      <Fieldset disabled={!!pending}>
         <Choice
           label="Widget"
           value={id}
@@ -141,7 +142,7 @@ export function DashboardTransfer(props: DashboardTransferProps) {
         <Button disabled={!!pending || !id || !destination} onClick={transfer}>
           Transfer widget
         </Button>
-      </fieldset>
+      </Fieldset>
       {pending === 'load' && <Button onClick={cancel}>Cancel transfer</Button>}
       {error && <p role="alert">{error}</p>}
     </div>

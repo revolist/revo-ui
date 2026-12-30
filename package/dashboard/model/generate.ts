@@ -31,7 +31,9 @@ function checkFilter(
   const id = filter.source ?? fallback;
   const known = id
     ? sources.has(id) && (sources.get(id)?.has(filter.field) ?? true)
-    : [...sources.values()].some((fields) => fields?.has(filter.field) ?? true);
+    : [...sources.values()].every(
+        (fields) => fields?.has(filter.field) ?? true,
+      );
   if (!known) {
     throw new RangeError('Generated dashboard uses an unknown filter field');
   }

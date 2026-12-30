@@ -1,5 +1,4 @@
 import { h } from 'preact';
-import { useId } from 'preact/hooks';
 import { Input, Select } from '../../native-control';
 import type { DashboardConfig, DashboardDataBinding } from '../model';
 import type {
@@ -21,11 +20,10 @@ export function Choice({
   change(value: string): void;
   placeholder?: string;
 }) {
-  const id = useId();
   return (
     <div class="rv-dashboard-builder-field">
-      <label id={id}>{label}</label>
-      <Select aria-labelledby={id} value={value} onValueChange={change}>
+      <span>{label}</span>
+      <Select aria-label={label} value={value} onValueChange={change}>
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {items.map((item) => (
           <option key={item.value} value={item.value}>
@@ -77,6 +75,7 @@ function EditorField({
       {field.label}
       <Input
         type={field.kind}
+        step={field.kind === 'number' ? 'any' : undefined}
         value={
           typeof value === 'string' || typeof value === 'number' ? value : ''
         }

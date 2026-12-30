@@ -239,6 +239,7 @@ export function BuilderGrid(props: GridProps) {
       context.dashboard,
       context.mode,
       props.registry,
+      props.widgets,
       props.stackBelow,
       props.announce,
       layout,

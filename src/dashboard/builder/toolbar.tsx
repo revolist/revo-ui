@@ -79,41 +79,56 @@ function statusText(status: DashboardSyncStatus, message: string) {
       ? status.error.message
       : String(status.error);
   }
-  return message || messages[status.phase];
+  return status.phase === 'conflict'
+    ? messages.conflict
+    : message || messages[status.phase];
 }
 
 function useSavedDashboard(dashboard: DashboardBuilderContext['dashboard']) {
   const connection = useConnection(dashboard);
   const { sync, status, setStatus } = connection;
   const versions = useVersions(connection, dashboard.getSnapshot().revision);
-  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState<{
+    status: DashboardSyncStatus;
+    message: string;
+  }>();
   async function restore(revision?: number) {
+    const current = sync.current;
+    if (!current) {
+      return;
+    }
     try {
-      const saved = (await sync.current?.versions()) ?? [];
+      const saved = await current.versions();
       const next =
         revision === undefined
           ? saved[0]
           : saved.find((item) => item.revision === revision);
-      if (next) {
-        await sync.current?.recover(next.revision);
+      const restored = next && (await current.recover(next.revision));
+      if (sync.current === current) {
+        setFeedback({
+          status: current.getStatus(),
+          message: restored
+            ? 'Restored saved dashboard'
+            : 'No saved dashboard in this browser',
+        });
       }
-      setMessage(
-        next
-          ? 'Restored saved dashboard'
-          : 'No saved dashboard in this browser',
-      );
     } catch (error) {
-      setStatus({ phase: 'error', error });
+      if (sync.current === current) {
+        setStatus({ phase: 'error', error });
+      }
     }
   }
   return {
     sync,
     status,
     versions,
-    message: statusText(status, message),
+    message: statusText(
+      status,
+      feedback?.status === status ? feedback.message : '',
+    ),
     restore,
     save() {
-      setMessage('');
+      setFeedback(undefined);
       void sync.current?.save();
     },
   };

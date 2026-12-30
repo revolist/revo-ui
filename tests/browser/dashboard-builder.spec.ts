@@ -152,3 +152,26 @@ test('previews a palette replacement, cancels cleanly and supports a dark theme'
   await expect(inspector).toHaveCount(0);
   await expect(chart.getByRole('table')).toHaveCount(0);
 });
+
+test('shows unsaved changes after a restore finds no saved dashboard', async ({
+  page,
+}) => {
+  await page.goto(route);
+  const dash = dashboard(page);
+  await dash
+    .getByRole('button', { name: 'Restore dashboard', exact: true })
+    .click();
+  await expect(
+    dash.getByText('No saved dashboard in this browser'),
+  ).toBeVisible();
+
+  await action(card(dash, 'Total revenue'), 'Configure');
+  const inspector = dash.getByRole('complementary', {
+    name: 'Configure widget',
+  });
+  await inspector
+    .getByRole('textbox', { name: 'Widget title' })
+    .fill('Revenue');
+  await inspector.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(dash.getByText('Unsaved changes')).toBeVisible();
+});

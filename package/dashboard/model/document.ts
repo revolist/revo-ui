@@ -191,6 +191,7 @@ export function dashboardWidgets(
           y: layout.y,
           width: layout.width,
           height: layout.height,
+          pinnedAxis: layout.pinnedAxis,
         }
       : widget;
   });
@@ -375,6 +376,6 @@ export function dashboardWidgetFilters(
 }
 
 export function widgetGeometry(widget: DashboardWidget): DashboardWidget {
-  const { id, x, y, width, height } = widget;
-  return { id, x, y, width, height };
+  const { id, x, y, width, height, pinnedAxis } = widget;
+  return { id, x, y, width, height, ...(pinnedAxis && { pinnedAxis }) };
 }

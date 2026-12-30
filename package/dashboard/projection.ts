@@ -98,8 +98,10 @@ export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
   const sizing = contentSizing(board);
   let base = manual;
 
-  const project = (layout: readonly T[], stack: boolean) =>
+  const fit = (layout: readonly T[], stack: boolean) =>
     sizing.active ? sizing.fit(layout, stack) : layout;
+  const project = (layout: readonly T[], stack = stacked()) =>
+    fit(stack ? layout : fillGaps(layout, mode, columns), stack);
 
   if (expanded !== manual || sizing.active) {
     board.resize = (visible, delta) => {
@@ -120,11 +122,7 @@ export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
       if (edited === manual) {
         return;
       }
-      const stack = stacked();
-      const shown = project(
-        stack ? edited : fillGaps(edited, mode, columns),
-        stack,
-      );
+      const shown = project(edited);
       return {
         widgets: shown,
         commit: () => commitResize(board, onChange, edited, shown, visible.id),
@@ -133,14 +131,15 @@ export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
   }
 
   board.onChange = (next, id, action) => {
-    announceChange(board, next, id, action);
     const resizedId = action === 'resize' ? id : undefined;
     const spans = keepManualSpans(manual, base, next, resizedId);
-    onChange(
-      sizing.active ? keepManualHeights(manual, spans, resizedId) : spans,
-      id,
-      action,
-    );
+    const edited = sizing.active
+      ? keepManualHeights(manual, spans, resizedId)
+      : spans;
+    if (board.announce) {
+      announceChange(board, project(edited), id, action);
+    }
+    onChange(edited, id, action);
   };
 
   return {
@@ -148,7 +147,7 @@ export function layoutPainter<T extends DashboardWidget>(board: Board<T>) {
       const stack = stacked();
       base = stack ? manual : expanded;
       paint(host, base, stack);
-      board.widgets = project(base, stack);
+      board.widgets = fit(base, stack);
       if (base !== board.widgets) {
         paint(host, board.widgets, stack);
       }

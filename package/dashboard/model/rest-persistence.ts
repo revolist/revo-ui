@@ -40,8 +40,12 @@ export function createRestDashboardPersistence(
   options: DashboardRequestOptions = {},
 ): DashboardPersistence {
   const request = options.fetch ?? globalThis.fetch;
-  const endpoint = (id: string) =>
-    `${url.replace(/\/$/, '')}/${encodeURIComponent(id)}`;
+  const endpoint = (id: string) => {
+    if (id === '.' || id === '..') {
+      throw new RangeError('Dashboard ID cannot be a URL dot segment');
+    }
+    return `${url.replace(/\/$/, '')}/${encodeURIComponent(id)}`;
+  };
   return {
     async load(id, signal) {
       const response = await request(endpoint(id), {
