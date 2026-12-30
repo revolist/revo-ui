@@ -1,7 +1,7 @@
 import { isDashboardLayout, type DashboardWidget } from './layout-model';
 import { placeCandidate } from './placement';
 import { allowsPlacement } from './policies';
-import { containsPoint, paint } from './presentation';
+import { paint } from './presentation';
 import type { Board } from './drag';
 
 function locate<T extends DashboardWidget>(
@@ -86,24 +86,65 @@ function readZones<T extends DashboardWidget>(board: Board<T>) {
   return zones;
 }
 
+function currentBounds(host: HTMLElement, entry: ReplacementZone) {
+  const { zone, id } = entry;
+  const widget = zone.closest<HTMLElement>('[data-rv-widget]');
+  if (
+    !zone.isConnected ||
+    widget?.parentElement !== host ||
+    widget.dataset.rvWidget !== id
+  ) {
+    return;
+  }
+  const bounds = zone.getBoundingClientRect();
+  if (bounds.width <= 0 || bounds.height <= 0) {
+    return;
+  }
+  return bounds;
+}
+
+function visible(zone: HTMLElement) {
+  const visibility =
+    zone.ownerDocument.defaultView?.getComputedStyle(zone).visibility;
+  return visibility !== 'hidden' && visibility !== 'collapse';
+}
+
+function inside(
+  {
+    left,
+    top,
+    right,
+    bottom,
+  }: Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>,
+  x: number,
+  y: number,
+) {
+  return x >= left && x <= right && y >= top && y <= bottom;
+}
+
 function replacementZone(
   host: HTMLElement,
   zones: readonly ReplacementZone[],
   event: PointerEvent,
 ) {
-  const available = zones.filter(({ zone }) => zone.isConnected);
-  const live = available.find(({ zone }) => containsPoint(zone, event));
-  if (live) {
-    return live;
-  }
-  // An insertion preview may push a visible replacement target away from the pointer.
   const origin = host.getBoundingClientRect();
   const x = event.clientX - origin.left + host.scrollLeft;
   const y = event.clientY - origin.top + host.scrollTop;
-  return available.find(
-    ({ left, top, right, bottom }) =>
-      x >= left && x <= right && y >= top && y <= bottom,
-  );
+  let previous: ReplacementZone | undefined;
+  for (const zone of zones) {
+    const bounds = currentBounds(host, zone);
+    if (!bounds) {
+      continue;
+    }
+    if (inside(bounds, event.clientX, event.clientY) && visible(zone.zone)) {
+      return zone;
+    }
+    if (!previous && inside(zone, x, y) && visible(zone.zone)) {
+      previous = zone;
+    }
+  }
+  // An insertion preview may push a visible replacement target away from the pointer.
+  return previous;
 }
 
 function replace<T extends DashboardWidget>(
@@ -216,7 +257,7 @@ export function palettePreview<T extends DashboardWidget>(
   const initial: PalettePreview<T> = { widgets, id: item.id, action: 'add' };
   let key = '';
   let next = initial;
-  let zone: HTMLElement | undefined;
+  let current: ReplacementZone | undefined;
   let zones: readonly ReplacementZone[] | undefined;
   return {
     show(event: PointerEvent, mark: (item?: DashboardWidget) => void) {
@@ -224,22 +265,33 @@ export function palettePreview<T extends DashboardWidget>(
       const replacement = replacementZone(board.host, zones, event);
       const target = replacement ? undefined : locate(board, event, item);
       const destination = previewKey(replacement, target);
-      if (destination !== key || replacement?.zone !== zone) {
+      if (destination !== key || replacement?.zone !== current?.zone) {
         key = destination;
-        zone?.removeAttribute('data-rv-hover');
-        zone = replacement?.zone;
+        current?.zone.removeAttribute('data-rv-hover');
+        current = replacement;
         if (replacement) {
           next = replace(board, replacement.id, item);
         } else {
           next = target ? add(board, target) : initial;
         }
         mark(next.blocker);
-        showPreview(board, next, zone);
+        showPreview(board, next, current?.zone);
       }
       return next;
     },
+    canDrop(event: PointerEvent) {
+      if (!current) {
+        return true;
+      }
+      const bounds = currentBounds(board.host, current);
+      return (
+        !!bounds &&
+        inside(bounds, event.clientX, event.clientY) &&
+        visible(current.zone)
+      );
+    },
     clear() {
-      zone?.removeAttribute('data-rv-hover');
+      current?.zone.removeAttribute('data-rv-hover');
     },
   };
 }

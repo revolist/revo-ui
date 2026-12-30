@@ -9,6 +9,7 @@ interface Session {
     move: PointerEvent,
     mark: (item?: DashboardWidget) => void,
   ) => boolean;
+  canDrop?: (event: PointerEvent) => boolean;
   finish: (commit: boolean) => void;
 }
 
@@ -20,6 +21,28 @@ function clearPreview(host: HTMLElement) {
   delete host.dataset.rvPaletteDrag;
   host.style.removeProperty('--rv-dashboard-column');
   host.style.removeProperty('--rv-dashboard-row');
+}
+
+function preventNativeScroll(control: HTMLElement, start: PointerEvent) {
+  function block(move: TouchEvent) {
+    if (!move.cancelable || move.touches.length !== 1) {
+      return;
+    }
+    const touch = move.touches[0];
+    const distance = Math.hypot(
+      touch.clientX - start.clientX,
+      touch.clientY - start.clientY,
+    );
+    // Chromium can suppress the next tap after a native scroll gesture. Keep
+    // this drag out of native scrolling while preserving a short palette tap.
+    if (distance >= 5) {
+      move.preventDefault();
+    }
+  }
+  if (start.pointerType === 'touch') {
+    control.addEventListener('touchmove', block, { passive: false });
+  }
+  return () => control.removeEventListener('touchmove', block);
 }
 
 /** One capture and animation loop for internal and incoming widget drags. */
@@ -38,10 +61,7 @@ export function track<T extends DashboardWidget>(
   function mark(item?: DashboardWidget) {
     blocked?.removeAttribute('data-rv-blocked');
     host.toggleAttribute('data-rv-target-blocked', Boolean(item));
-    if (!item) {
-      return;
-    }
-    blocked = widgetNodes(host).get(item.id);
+    blocked = item ? widgetNodes(host).get(item.id) : undefined;
     blocked?.setAttribute('data-rv-blocked', '');
   }
   function update() {
@@ -49,8 +69,12 @@ export function track<T extends DashboardWidget>(
       frame = view.requestAnimationFrame(update);
     }
   }
-  function finish(commit: boolean) {
+  const releaseTouch = preventNativeScroll(control, event);
+  function finish(commit: boolean, drop?: PointerEvent) {
     view.cancelAnimationFrame(frame);
+    releaseTouch();
+    const accepted =
+      commit && (!session.canDrop || session.canDrop(drop ?? last));
     session.release();
     if (control.hasPointerCapture?.(event.pointerId)) {
       control.releasePointerCapture(event.pointerId);
@@ -59,7 +83,7 @@ export function track<T extends DashboardWidget>(
     clearPreview(host);
     // Let controlled hosts capture the preview positions before restoring an unaccepted edit.
     try {
-      session.finish(commit);
+      session.finish(accepted);
     } finally {
       if (!board.disposed) {
         paint(host, widgets, stacked());

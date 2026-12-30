@@ -79,6 +79,7 @@ export function dragFromPalette<T extends DashboardWidget>(
       next = previewer.show(move, mark);
       return true;
     },
+    canDrop: previewer.canDrop,
     finish(commit) {
       if (!dragging) {
         return;

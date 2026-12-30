@@ -1,7 +1,7 @@
 import { acceptsEscape } from '../option-list/navigation';
 
 export interface DragSessionOptions {
-  readonly onFinish?: (committed: boolean) => void;
+  readonly onFinish?: (committed: boolean, event?: PointerEvent) => void;
   readonly onMove: (event: PointerEvent) => void;
 }
 
@@ -24,7 +24,7 @@ export function startDragSession(
   function end(event: PointerEvent) {
     if (event.pointerId === pointerId) {
       release();
-      onFinish?.(event.type === 'pointerup');
+      onFinish?.(event.type === 'pointerup', event);
     }
   }
 
