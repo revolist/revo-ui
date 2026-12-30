@@ -41,10 +41,24 @@ it('closes the inspector when the store or its document changes', () => {
     mount = mountDashboardBuilder(root, first);
   });
   configure();
+  const width = root.querySelector<HTMLInputElement>(
+    '[aria-label="Configure widget"] input[type=number]',
+  )!;
+  act(() => {
+    width.value = '5';
+    width.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const before = second.dashboard.getSnapshot();
   act(() => mount!.update(second));
   expect(root.querySelector('[aria-label="Configure widget"]')).toBeNull();
+  expect(second.dashboard.getSnapshot()).toBe(before);
 
   configure();
+  expect(
+    root.querySelector<HTMLInputElement>(
+      '[aria-label="Configure widget"] input[type=number]',
+    )!.value,
+  ).toBe('3');
   act(() => {
     second.dashboard.reset(first.dashboard.getSnapshot());
   });

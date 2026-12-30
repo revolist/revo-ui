@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createDashboardStore } from './store';
 import {
   createDashboard,
   createDashboardRegistry,
@@ -364,4 +365,43 @@ it('requires explicit removal of nested content before changing widget type', ()
     }),
   ).toThrow('Remove the nested dashboard');
   expect(store.getSnapshot().widgets[0].dashboard?.id).toBe('child');
+});
+
+it('does not publish a child transaction or change its history when a parent rejects it', () => {
+  const parent = createDashboard(blank('parent'), registry);
+  parent.dispatch({ action: 'add', id: 'target', type: 'table' });
+  parent.dispatch({
+    action: 'nested',
+    id: 'target',
+    dashboard: blank('child'),
+  });
+  const child = createDashboardStore(
+    blank('child'),
+    registry,
+    undefined,
+    (next) => {
+      parent.dispatch({ action: 'nested', id: 'target', dashboard: next });
+    },
+  );
+  const listener = vi.fn();
+  child.subscribe(listener);
+  child.dispatch({ action: 'settings', settings: { columns: 6 } });
+  expect(parent.getSnapshot().widgets[0].dashboard).toEqual(
+    child.getSnapshot(),
+  );
+
+  // A stale child editor must not publish after its parent widget disappears.
+  parent.dispatch({ action: 'remove', id: 'target' });
+  const accepted = child.getSnapshot();
+  const parentBefore = parent.getSnapshot();
+  listener.mockClear();
+  expect(() =>
+    child.dispatch({ action: 'settings', settings: { columns: 8 } }),
+  ).toThrow();
+  expect(() => child.undo()).toThrow();
+  expect(child.getSnapshot()).toBe(accepted);
+  expect(parent.getSnapshot()).toBe(parentBefore);
+  expect(child.canUndo()).toBe(true);
+  expect(child.canRedo()).toBe(false);
+  expect(listener).not.toHaveBeenCalled();
 });

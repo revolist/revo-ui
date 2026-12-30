@@ -289,3 +289,41 @@ it.each(['.', '..'])(
     expect(fetch).not.toHaveBeenCalled();
   },
 );
+
+it.each([0, 50])(
+  'protects revision-zero edits made before connecting when a remote exists (history limit %i)',
+  async (historyLimit) => {
+    const local = createLocalDashboardPersistence(memoryStorage());
+    const remote = await local.save(blank(), { expectedRevision: null });
+    const store = createDashboard(blank(), undefined, { historyLimit });
+    store.dispatch({ action: 'settings', settings: { columns: 6 } });
+    const sync = createDashboardSync(store, local);
+    try {
+      await expect(sync.load()).resolves.toBeUndefined();
+      expect(sync.getStatus()).toEqual({ phase: 'conflict', remote });
+      expect(store.getSnapshot().settings).toEqual({ columns: 6 });
+      expect(store.canUndo()).toBe(historyLimit > 0);
+    } finally {
+      sync.dispose();
+    }
+  },
+);
+
+it('reports an existing revision-zero draft as dirty even when there is no remote', async () => {
+  const local = createLocalDashboardPersistence(memoryStorage());
+  const store = createDashboard(blank(), undefined, { historyLimit: 0 });
+  store.dispatch({ action: 'settings', settings: { columns: 6 } });
+  const sync = createDashboardSync(store, local);
+  try {
+    await sync.load();
+    expect(sync.getStatus()).toEqual({ phase: 'dirty' });
+    expect(store.getSnapshot().settings).toEqual({ columns: 6 });
+    await expect(sync.save()).resolves.toMatchObject({
+      revision: 1,
+      settings: { columns: 6 },
+    });
+    expect(sync.getStatus()).toEqual({ phase: 'saved' });
+  } finally {
+    sync.dispose();
+  }
+});

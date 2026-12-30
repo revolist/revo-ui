@@ -48,7 +48,9 @@ export type WidgetGridOptions<T extends object = WidgetGridItem> = Omit<
       key: string,
       columns?: number,
     ) => Omit<GridInput<T>, 'x' | 'y'> | undefined;
-    /** Return the replacement item with the original item's application key. */
+    /** Return the replacement item with the original application key.
+     * The validated slot is emitted with explicit dimensions.
+     */
     replace?: (
       target: GridInput<T>,
       incoming: GridInput<T>,
@@ -164,9 +166,11 @@ function nativeOptions<T extends object>(
             ...input,
             x: target.x,
             y: target.y,
-            width: target.item.width === undefined ? undefined : target.width,
-            height:
-              target.item.height === undefined ? undefined : target.height,
+            // Replacement commits the validated slot even when the previous
+            // widget used automatic sizing. New constraints can change auto spans.
+            width: target.width,
+            height: target.height,
+            pinnedAxis: target.pinnedAxis,
           };
           return {
             ...target,
