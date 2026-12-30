@@ -1,4 +1,4 @@
-import { h } from 'preact';
+import { Fragment, h } from 'preact';
 import { Input, Select } from '../../native-control';
 import type { DashboardConfig, DashboardDataBinding } from '../model';
 import type {
