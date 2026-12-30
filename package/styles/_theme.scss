@@ -15,6 +15,7 @@
 }
 
 @mixin rv-ui-dark-segmented-tokens {
+  --rv-segmented-theme-bg: initial;
   --rv-segmented-theme-active-bg: var(--rv-ui-surface-elevated);
   --rv-segmented-theme-active-border: transparent;
   --rv-segmented-theme-focus-outline: var(--rv-ui-surface-elevated);
@@ -22,6 +23,7 @@
 
 @mixin rv-ui-light-tokens($apply-color-scheme: true) {
   --rv-ui-color-scheme: light;
+  --rv-segmented-theme-bg: rgb(0 0 0 / 4%);
   --rv-segmented-theme-active-bg: initial;
   --rv-segmented-theme-active-border: initial;
   --rv-segmented-theme-focus-outline: initial;
