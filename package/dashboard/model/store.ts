@@ -74,6 +74,16 @@ function atRevision(document: DashboardDocument, revision: number) {
   return Object.freeze({ ...document, revision });
 }
 
+const initialSnapshots = new WeakMap<DashboardStore, DashboardDocument>();
+
+/** Internal sync baseline for edits made before a connection is opened. */
+export function initialDashboardSnapshot(store: DashboardStore) {
+  const current = store.getSnapshot();
+  return current.revision === 0
+    ? (initialSnapshots.get(store) ?? current)
+    : current;
+}
+
 export function createDashboard(
   input: DashboardDocument,
   registry?: DashboardRegistry,
@@ -134,7 +144,7 @@ export function createDashboardStore(
     }
   }
 
-  return {
+  const store: DashboardStore = {
     registry,
     getSnapshot: () => current,
     subscribe(listener) {
@@ -147,6 +157,11 @@ export function createDashboardStore(
       const next = validateDashboard(document, registry);
       past.length = 0;
       future.length = 0;
+      if (next.revision === 0) {
+        initialSnapshots.set(store, next);
+      } else {
+        initialSnapshots.delete(store);
+      }
       return publish(next);
     },
     restore(document) {
@@ -159,6 +174,9 @@ export function createDashboardStore(
     acknowledge(revision, { recreated = false } = {}) {
       if (!integer(revision, recreated ? 0 : current.revision)) {
         throw new RangeError('Dashboard revision cannot go backwards');
+      }
+      if (revision > 0) {
+        initialSnapshots.delete(store);
       }
       return revision === current.revision
         ? current
@@ -193,4 +211,8 @@ export function createDashboardStore(
       return supports({ action: 'replace', id, type, resize });
     },
   };
+  if (current.revision === 0) {
+    initialSnapshots.set(store, current);
+  }
+  return store;
 }

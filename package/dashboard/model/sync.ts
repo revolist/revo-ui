@@ -7,7 +7,8 @@ import {
   remoteRefresh,
   type DashboardPersistence,
 } from './persistence';
-import { sameDashboardContents, type DashboardStore } from './store';
+import { initialDashboardSnapshot, sameDashboardContents } from './store';
+import type { DashboardStore } from './store';
 import type { DashboardDocument } from './types';
 
 export type DashboardSyncStatus =
@@ -47,7 +48,7 @@ function readDelay(value: DashboardSyncOptions['autoSave']) {
 }
 
 function readState(store: DashboardStore, persistence: DashboardPersistence) {
-  const opening = store.getSnapshot();
+  const opening = initialDashboardSnapshot(store);
   const { id } = opening;
   const abort = new AbortController();
   const signal = abort.signal;
@@ -194,7 +195,8 @@ export function createDashboardSync(
     const remote = await state.fetch();
     const baseline = state.baseline();
     const local = state.read();
-    const unknownBaseline = !state.loaded() && local.revision > 0;
+    const unknownBaseline =
+      !state.loaded() && (local.revision > 0 || (!!remote && store.canUndo()));
     const disposition = remoteRefresh(
       remote,
       baseline,
