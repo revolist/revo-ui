@@ -55,8 +55,10 @@ function copyRecord(value: Record<string, unknown>, depth: number) {
 
 /** Clone and freeze a serializable input without invoking accessors or toJSON. */
 export function copyJson(value: unknown, depth = 0): DashboardJson {
+  if (value === null) {
+    return null;
+  }
   if (
-    value === null ||
     typeof value === 'string' ||
     typeof value === 'boolean' ||
     (typeof value === 'number' && Number.isFinite(value))
