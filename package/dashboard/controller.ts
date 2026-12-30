@@ -14,17 +14,22 @@ import {
   type DashboardAction,
 } from './layout';
 import { reflectResizeHandles, widgetNodes } from './presentation';
-import { cornerResizeOnly } from './gap-fill';
+import { readHandle } from './handles';
 import { layoutPainter } from './projection';
+import { announceRejected, type DashboardAnnouncement } from './feedback';
+import type { WidgetRect } from './geometry';
+import { usesFloat, type DashboardPolicy } from './policies';
 import { prepareBreakpoints, type DashboardBreakpoint } from './breakpoints';
 
 export interface DashboardLayoutOptions<
   T extends DashboardWidget = DashboardWidget,
-> {
+> extends DashboardPolicy {
   /** Controlled layout, with an ID matching each direct widget element. */
   widgets: readonly T[];
-  /** Preserve empty rows when moving or resizing other widgets. */
-  float?: boolean;
+  /** Localize and deliver changes to a host-owned live region. */
+  announce?: (announcement: DashboardAnnouncement) => void;
+  /** Format the visible dimensions while resizing. */
+  formatSize?: (box: Readonly<WidgetRect>, stacked: boolean) => string;
   /** Stretch widgets into unused cells. While filling, resize from the lower corner. Defaults to off. */
   gapFill?: DashboardGapFill;
   /** Optional external drag sources. Keep click-to-add available for keyboard users. */
@@ -48,47 +53,6 @@ export interface DashboardLayoutOptions<
     action: DashboardAction,
     breakpoint?: string,
   ) => void;
-}
-
-function allowsHandle<T extends DashboardWidget>(
-  item: T | undefined,
-  action: Handle<T>['action'],
-  edge: string,
-  gapFill?: DashboardGapFill,
-): item is T {
-  if (!item || item.locked) {
-    return false;
-  }
-  if (action === 'move') {
-    return !item.noMove;
-  }
-  return !item.noResize && (edge === 'se' || !cornerResizeOnly(item, gapFill));
-}
-
-function readHandle<T extends DashboardWidget>(
-  host: HTMLElement,
-  event: Event,
-  widgets: readonly T[],
-  gapFill?: DashboardGapFill,
-): Handle<T> | undefined {
-  const control = (event.target as Element).closest<HTMLElement>(
-    '[data-rv-move],[data-rv-resize]',
-  );
-  const node = control?.closest<HTMLElement>('[data-rv-widget]');
-  if (
-    !control ||
-    node?.parentElement !== host ||
-    control.matches(':disabled')
-  ) {
-    return;
-  }
-  const item = widgets.find((w) => w.id === node.dataset.rvWidget);
-  const action = control.hasAttribute('data-rv-resize') ? 'resize' : 'move';
-  const edge = control.dataset.rvResize || 'se';
-  if (!allowsHandle(item, action, edge, gapFill)) {
-    return;
-  }
-  return { node, control, item, action, edge };
 }
 
 const keys: Record<string, [number, number]> = {
@@ -153,11 +117,16 @@ function configure<T extends DashboardWidget>(
   return {
     host,
     widgets,
+    savedWidgets: widgets,
     columns,
     gap,
     gapFill,
     rowHeight,
-    float: options.float ?? false,
+    float: usesFloat(options),
+    collision: options.collision,
+    constraints: options.constraints,
+    announce: options.announce,
+    formatSize: options.formatSize,
     palette: options.palette,
     removeTarget: options.removeTarget,
     stacked: () => (mode ? mode === 'stack' : host.clientWidth < stackBelow),
@@ -177,7 +146,15 @@ function proposal<T extends DashboardWidget>(board: Board<T>, preview = false) {
     const horizontal = action === 'move' || /[we]/.test(edge);
     const vertical = action === 'move' || /[ns]/.test(edge);
     const direction = view.getComputedStyle(host).direction === 'rtl' ? -1 : 1;
-    const movement = { dy: vertical ? dy : 0, edge, float, onBlocked, preview };
+    const movement = {
+      dy: vertical ? dy : 0,
+      edge,
+      float,
+      onBlocked,
+      preview,
+      collision: board.collision,
+      constraints: board.constraints,
+    };
     const delta = { ...movement, dx: horizontal ? dx * direction : 0 };
     if (action === 'resize' && board.resize) {
       return board.resize(item, stacked() ? { ...delta, dx: 0 } : delta);
@@ -223,7 +200,9 @@ function keyboardEdit<T extends DashboardWidget>(
     return;
   }
   event.preventDefault();
-  proposal(board)(handle, ...keys[event.key])?.commit();
+  proposal(board)(handle, ...keys[event.key], (blocker) =>
+    announceRejected(board, handle.action, handle.item.id, blocker),
+  )?.commit();
 }
 
 function pointerEdit<T extends DashboardWidget>(
@@ -320,6 +299,9 @@ function breakpointOptions<T extends DashboardWidget>(
     gap: point.gap ?? options.gap,
     onChange: (widgets, id, action) =>
       options.onChange(widgets, id, action, point.id),
+    announce:
+      options.announce &&
+      ((event) => options.announce?.({ ...event, breakpoint: point.id })),
   };
 }
 

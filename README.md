@@ -69,6 +69,8 @@ Use [`WidgetGrid` in Preact](src/dashboard/widget-grid-usage.tsx) or use
 Angular or Svelte. Both APIs support optional positions and dimensions.
 Use `attachDashboardLayout` for existing, fully positioned DOM elements.
 
+For widget configuration, replacement, shared filters and versioned saves, see the [dashboard builder guide](docs/dashboard-builder.md).
+
 ## Coding agents
 
 Follow the [AI Skills guide](https://ui.rv-grid.com/frameworks/ai-skills/) to install the skills, verify activation and try a review. Run this in your application directory.

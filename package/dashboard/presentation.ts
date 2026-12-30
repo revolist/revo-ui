@@ -1,3 +1,4 @@
+import { resizeHandleAllowed } from './handles';
 import { isUiMotionEnabled } from '../core/motion';
 import {
   dashboardOrder,
@@ -20,17 +21,19 @@ export function reflectResizeHandles(
   widgets: readonly DashboardWidget[],
   mode?: DashboardGapFill,
 ) {
-  const cornerOnly = widgets.filter((widget) => cornerResizeOnly(widget, mode));
-  const nodes = cornerOnly.length ? widgetNodes(host) : undefined;
+  const limited = widgets.filter(
+    (widget) => widget.resizeHandles || cornerResizeOnly(widget, mode),
+  );
+  const nodes = limited.length ? widgetNodes(host) : undefined;
   const hidden: HTMLElement[] = [];
-  for (const widget of cornerOnly) {
+  for (const widget of limited) {
     const node = nodes?.get(widget.id);
-    const edges =
-      node?.querySelectorAll<HTMLElement>(
-        '[data-rv-resize]:not([data-rv-resize="se"], [data-rv-resize=""])',
-      ) ?? [];
+    const edges = node?.querySelectorAll<HTMLElement>('[data-rv-resize]') ?? [];
     for (const edge of edges) {
-      if (edge.closest('[data-rv-widget]') === node) {
+      if (edge.closest('[data-rv-widget]') !== node) {
+        continue;
+      }
+      if (!resizeHandleAllowed(widget, edge.dataset.rvResize || 'se', mode)) {
         edge.setAttribute('data-rv-resize-edge-hidden', '');
         hidden.push(edge);
       }
@@ -93,6 +96,17 @@ function animateSiblings(old: Map<HTMLElement, DOMRect>) {
       }
     }
   }
+}
+
+export function containsPoint(el: Element, event: PointerEvent) {
+  const { clientX, clientY } = event;
+  const bounds = el.getBoundingClientRect();
+  return (
+    clientX >= bounds.left &&
+    clientX <= bounds.right &&
+    clientY >= bounds.top &&
+    clientY <= bounds.bottom
+  );
 }
 
 export function scrollParent(host: HTMLElement) {

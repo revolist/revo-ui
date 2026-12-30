@@ -45,11 +45,7 @@
   box-shadow: inset 0 0 0 4px var(--paper);
   font-size: 16px;
 }
-.sales-grid [data-rv-size]::after {
-  content: attr(data-rv-size);
-  position: absolute;
-  inset-inline-end: 12px;
-  bottom: 12px;
+.sales-grid[data-rv-size-preview]::after {
   padding: 4px 10px;
   border-radius: 6px;
   color: var(--paper);

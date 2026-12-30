@@ -7,6 +7,7 @@ shamefullyHoist: true
 allowBuilds:
   esbuild: true
   '@parcel/watcher': true
+  core-js: false
 
 overrides:
   '@babel/core': '^7.29.7'

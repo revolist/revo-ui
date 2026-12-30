@@ -1,121 +1,16 @@
-import { placeBelowCrossed, reorderRow, snapVertical } from './reorder';
 import {
-  changedSize,
-  firstFreePosition,
-  intersects,
-  markManualSize,
-  type WidgetRect,
-} from './geometry';
+  dashboardOrder,
+  isDashboardLayout,
+  type DashboardGesture,
+  type DashboardWidget,
+} from './layout-model';
+import { placeCandidate } from './placement';
+export * from './layout-model';
+export { compactDashboard, place, placeCandidate } from './placement';
 
-/** Dashboard or per-widget axes for filling vacant grid cells. */
-export type DashboardGapFill = 'off' | 'horizontal' | 'vertical' | 'both';
-
-/** Zero-based column and row. Width and height are spans in grid tracks. */
-export interface DashboardWidget extends WidgetRect {
-  /** Unique key matching data-rv-widget. */
-  id: string;
-  /** Minimum width in columns. */
-  minWidth?: number;
-  /** Minimum height in rows. */
-  minHeight?: number;
-  /** Maximum width in columns. */
-  maxWidth?: number;
-  /** Maximum height in rows. */
-  maxHeight?: number;
-  /** Fix the rectangle during direct edits, compaction and collision resolution. */
-  locked?: boolean;
-  /** Disable direct manipulation without preventing automatic displacement. */
-  noMove?: boolean;
-  /** Keep grid spans fixed while allowing moves, collision resolution and packing. */
-  noResize?: boolean;
-  /** Grow to fit the natural height of the widget’s data-rv-content element. */
-  sizeToContent?: boolean;
-  /** Override the dashboard gap-fill mode for this widget. */
-  gapFill?: DashboardGapFill;
-  /** Keep a resized span while the other axis follows the board's fill setting. */
-  pinnedAxis?: 'width' | 'height' | 'both';
-}
-
-export type DashboardGesture = 'move' | 'resize';
-export type DashboardAction = DashboardGesture | 'add' | 'remove';
-
-export function isGapFill(value: unknown): value is DashboardGapFill {
-  return (
-    value === 'off' ||
-    value === 'horizontal' ||
-    value === 'vertical' ||
-    value === 'both'
-  );
-}
-
-function validFlags(item: DashboardWidget) {
-  const booleanFlags = [
-    item.locked,
-    item.noMove,
-    item.noResize,
-    item.sizeToContent,
-  ];
-  return (
-    booleanFlags.every(
-      (flag) => flag === undefined || typeof flag === 'boolean',
-    ) &&
-    (item.pinnedAxis === undefined ||
-      item.pinnedAxis === 'width' ||
-      item.pinnedAxis === 'height' ||
-      item.pinnedAxis === 'both') &&
-    (item.gapFill === undefined || isGapFill(item.gapFill))
-  );
-}
-
-export function dashboardOrder(a: DashboardWidget, b: DashboardWidget) {
-  return a.y - b.y || a.x - b.x;
-}
-
-function validRange(value: number, min = 1, max = Number.MAX_SAFE_INTEGER) {
-  return (
-    [min, value, max].every(Number.isSafeInteger) &&
-    min >= 1 &&
-    value >= min &&
-    value <= max
-  );
-}
-
-function fits(item: DashboardWidget, columns: number) {
-  return (
-    validRange(item.width, item.minWidth, item.maxWidth) &&
-    validRange(item.height, item.minHeight, item.maxHeight) &&
-    Number.isSafeInteger(item.x) &&
-    item.x >= 0 &&
-    item.x + item.width <= columns &&
-    Number.isSafeInteger(item.y) &&
-    item.y >= 0
-  );
-}
-
-/** Check saved geometry before binding it to a dashboard. */
-export function isDashboardLayout(
-  widgets: unknown,
-  columns = 12,
-): widgets is DashboardWidget[] {
-  if (!Array.isArray(widgets) || !validRange(columns)) {
-    return false;
-  }
-  const seen: DashboardWidget[] = [];
-  for (const item of widgets) {
-    if (
-      !item ||
-      typeof item.id !== 'string' ||
-      !item.id ||
-      !validFlags(item) ||
-      !fits(item, columns) ||
-      seen.some((w) => w.id === item.id || intersects(w, item))
-    ) {
-      return false;
-    }
-    seen.push(item);
-  }
-  return true;
-}
+import { allowsPlacement, usesFloat, type DashboardPolicy } from './policies';
+import { placeBelowCrossed, reorderRow, snapVertical } from './reorder';
+import { changedSize, firstFreePosition, markManualSize } from './geometry';
 
 /** Find the first free rectangle in reading order, including gaps above the last row. */
 export function addDashboardWidget(
@@ -153,56 +48,15 @@ export function addDashboardWidget<T extends DashboardWidget>(
   return [...widgets, { ...item, ...position }].sort(dashboardOrder);
 }
 
-function settle<T extends DashboardWidget>(
-  item: T,
-  placed: T[],
-  floating = false,
-) {
-  // Push through occupied rows, then stop directly above the first obstruction.
-  let y = item.y;
-  for (const other of [...placed].sort(dashboardOrder)) {
-    if (intersects({ ...item, y }, other)) {
-      y = other.y + other.height;
-    }
-  }
-  if (floating) {
-    return { ...item, y };
-  }
-  let top = 0;
-  for (const other of placed) {
-    if (
-      other.y + other.height <= y &&
-      intersects({ ...item, y: other.y }, other)
-    ) {
-      top = Math.max(top, other.y + other.height);
-    }
-  }
-  return { ...item, y: top };
-}
-
-/** Close vertical gaps without changing columns, for example after removal. */
-export function compactDashboard<T extends DashboardWidget>(
-  widgets: readonly T[],
-) {
-  const result = widgets.filter((item) => item.locked);
-  for (const item of [...widgets].sort(dashboardOrder)) {
-    if (!item.locked) {
-      result.push(settle(item, result));
-    }
-  }
-  return result.sort(dashboardOrder);
-}
-
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(value, max));
 }
 
-export interface DashboardDelta {
+export interface DashboardDelta extends DashboardPolicy {
   dx: number;
   dy: number;
   edge?: string;
   preview?: boolean;
-  float?: boolean;
   onBlocked?: (widget: DashboardWidget) => void;
 }
 
@@ -239,31 +93,6 @@ function sameBox(a: DashboardWidget, b: DashboardWidget) {
   );
 }
 
-/** Place a new or edited rectangle, preserving stationary widgets first. */
-export function place<T extends DashboardWidget>(
-  widgets: readonly T[],
-  target: T,
-  floating = false,
-  onBlocked?: DashboardDelta['onBlocked'],
-) {
-  const ordered = widgets
-    .filter((w) => w.id !== target.id)
-    .sort(dashboardOrder);
-  const fixed = ordered.filter((w) => w.locked);
-  const blocked = fixed.find((w) => intersects(target, w));
-  if (blocked) {
-    onBlocked?.(blocked);
-    return widgets;
-  }
-  const placed = [...fixed, target];
-  for (const other of ordered) {
-    if (!other.locked) {
-      placed.push(settle(other, placed, floating));
-    }
-  }
-  return placed.sort(dashboardOrder);
-}
-
 export function changeLayout<T extends DashboardWidget>(
   widgets: readonly T[],
   item: T,
@@ -282,17 +111,24 @@ export function changeLayout<T extends DashboardWidget>(
   const y = clamp(
     item.y + delta.dy,
     0,
-    delta.float ? Number.MAX_SAFE_INTEGER : Math.max(item.y, bottom),
+    usesFloat(delta)
+      ? Number.MAX_SAFE_INTEGER - item.height
+      : Math.max(item.y, bottom),
   );
   const target =
     action === 'move' ? { ...item, x, y } : resizeWidget(item, delta, columns);
   if (sameBox(target, item)) {
     return widgets;
   }
-  if (action === 'resize') {
-    return place(widgets, target, delta.float, delta.onBlocked);
+  if (
+    action === 'move' &&
+    (delta.collision === undefined ||
+      delta.collision === 'auto' ||
+      delta.collision === 'reorder')
+  ) {
+    return moveWidget(widgets, item, target, delta, columns);
   }
-  return moveWidget(widgets, item, target, delta);
+  return placeCandidate(widgets, target, columns, action, delta);
 }
 
 function moveWidget<T extends DashboardWidget>(
@@ -300,8 +136,9 @@ function moveWidget<T extends DashboardWidget>(
   item: T,
   target: T,
   delta: DashboardDelta,
+  columns: number,
 ) {
-  if (delta.preview && !delta.float) {
+  if (delta.preview && !usesFloat(delta)) {
     target = snapVertical(widgets, item, target);
     if (target === item) {
       return widgets;
@@ -309,24 +146,59 @@ function moveWidget<T extends DashboardWidget>(
   }
   const row = reorderRow(widgets, item, target, delta);
   if (row) {
-    return row;
+    return validatedReorder(widgets, row, item, delta, columns);
   }
-  const swap = widgets.find((w) => sameBox(w, target));
-  if (swap && !swap.locked) {
-    const moved = { ...swap, x: item.x, y: item.y };
-    return [
-      ...widgets.filter((w) => w.id !== item.id && w.id !== swap.id),
-      moved,
-      target,
-    ].sort(dashboardOrder);
+  const swap = widgets.find((w) => !w.locked && sameBox(w, target));
+  if (swap && delta.collision !== 'reorder') {
+    const next = widgets.map((widget) => {
+      if (widget === item) {
+        return target;
+      }
+      return widget === swap ? { ...swap, x: item.x, y: item.y } : widget;
+    });
+    return validatedReorder(
+      widgets,
+      next.sort(dashboardOrder),
+      item,
+      delta,
+      columns,
+    );
   }
   const reordered = placeBelowCrossed(widgets, item, target);
-  return place(
-    reordered?.widgets ?? widgets,
-    reordered?.target ?? target,
-    delta.float,
-    delta.onBlocked,
+  if (!reordered) {
+    return placeCandidate(widgets, target, columns, 'move', delta);
+  }
+  const result = placeCandidate(
+    reordered.widgets,
+    reordered.target,
+    columns,
+    'move',
+    { ...delta, current: item },
   );
+  return result === reordered.widgets ? widgets : result;
+}
+
+function validatedReorder<T extends DashboardWidget>(
+  widgets: readonly T[],
+  reordered: readonly T[],
+  current: T,
+  delta: Omit<DashboardDelta, 'dx'>,
+  columns: number,
+) {
+  const candidate = reordered.find((widget) => widget.id === current.id)!;
+  if (
+    isDashboardLayout(reordered, columns) &&
+    allowsPlacement(delta.constraints, {
+      action: 'move',
+      current,
+      candidate,
+      columns,
+    })
+  ) {
+    return reordered;
+  }
+  delta.onBlocked?.(candidate);
+  return widgets;
 }
 
 /** A phone edits reading order while retaining each desktop span. */
@@ -334,7 +206,7 @@ export function changeStack<T extends DashboardWidget>(
   widgets: readonly T[],
   item: T,
   action: DashboardGesture,
-  movement: Pick<DashboardDelta, 'dy' | 'float' | 'edge' | 'onBlocked'>,
+  movement: Omit<DashboardDelta, 'dx'>,
   columns: number,
 ) {
   if (item.locked || (action === 'move' && item.noMove)) {
@@ -349,23 +221,44 @@ export function changeStack<T extends DashboardWidget>(
   if (index === destination) {
     return widgets;
   }
-  ordered.splice(index, 1);
-  ordered.splice(destination, 0, item);
-  let x = 0,
-    y = 0,
-    bottom = 0;
-  const nextOrder = ordered.map((w) => {
-    if (x + w.width > columns) {
+  const target = ordered[destination];
+  if (movement.collision === 'prevent' || target.locked) {
+    movement.onBlocked?.(target);
+    return widgets;
+  }
+  if (movement.collision === 'swap') {
+    ordered[index] = target;
+    ordered[destination] = item;
+  } else {
+    ordered.splice(index, 1);
+    ordered.splice(destination, 0, item);
+  }
+  const nextOrder = stackOrder(ordered, columns);
+  const blocker = nextOrder.find(
+    (w, index) => w.locked && !sameBox(w, ordered[index]),
+  );
+  if (blocker) {
+    movement.onBlocked?.(blocker);
+    return widgets;
+  }
+  return validatedReorder(widgets, nextOrder, item, movement, columns);
+}
+
+function stackOrder<T extends DashboardWidget>(
+  ordered: readonly T[],
+  columns: number,
+) {
+  let x = 0;
+  let y = 0;
+  let bottom = 0;
+  return ordered.map((widget) => {
+    if (x + widget.width > columns) {
       x = 0;
       y = bottom;
     }
-    const next = { ...w, x, y };
-    x += w.width;
-    bottom = Math.max(bottom, y + w.height);
+    const next = { ...widget, x, y };
+    x += widget.width;
+    bottom = Math.max(bottom, y + widget.height);
     return next;
   });
-  const shiftedLock = nextOrder.some(
-    (w, i) => w.locked && !sameBox(w, ordered[i]),
-  );
-  return shiftedLock ? widgets : nextOrder;
 }

@@ -119,11 +119,11 @@ test('public package stays below the unpacked footprint budget with named APIs',
   const declarations = output
     .filter((file) => file.endsWith('.d.ts'))
     .reduce((total, file) => total + statSync(file).size, 0);
-  // The widget grid ships in native, Preact and standalone browser builds.
-  assert(packed < 2_568_000, `packed public package is ${packed} bytes`);
-  assert(bytes < 12_500_000, `unpacked public package is ${bytes} bytes`);
+  // Include the dashboard model and builder in the native, Preact and browser builds.
+  assert(packed < 2_655_000, `packed public package is ${packed} bytes`);
+  assert(bytes < 12_760_000, `unpacked public package is ${bytes} bytes`);
   assert(
-    declarations < 1_660_000,
+    declarations < 1_700_000,
     `public declarations are ${declarations} bytes`,
   );
   const manifest = JSON.parse(

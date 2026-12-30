@@ -18,27 +18,60 @@ export function intersects(a: WidgetRect, b: WidgetRect) {
   );
 }
 
+type Slot = Pick<WidgetRect, 'width' | 'height'> &
+  Partial<Pick<WidgetRect, 'x' | 'y'>>;
+
+function firstRow(ordered: readonly WidgetRect[], item: Slot, x: number) {
+  let y = item.y ?? 0;
+  const right = x + item.width;
+  for (const other of ordered) {
+    if (other.y >= y + item.height) {
+      break;
+    }
+    const below = other.y + other.height;
+    if (below <= y || x >= other.x + other.width || other.x >= right) {
+      continue;
+    }
+    if (item.y !== undefined) {
+      return undefined;
+    }
+    y = below;
+  }
+  return Number.isSafeInteger(y + item.height) ? y : undefined;
+}
+
 export function firstFreePosition(
   widgets: readonly WidgetRect[],
-  item: Pick<WidgetRect, 'width' | 'height'> &
-    Partial<Pick<WidgetRect, 'x' | 'y'>>,
+  item: Slot,
   columns: number,
 ) {
-  const rows =
-    item.y === undefined
+  const ordered = [...widgets].sort((a, b) => a.y - b.y);
+  const lastColumn = columns - item.width;
+  // A first fit starts at the left edge or immediately after an obstacle.
+  // Using only those columns keeps the search sparse even for very wide grids.
+  const candidates =
+    item.x === undefined
       ? [
-          ...new Set([0, ...widgets.map((widget) => widget.y + widget.height)]),
+          ...new Set([0, ...widgets.map((widget) => widget.x + widget.width)]),
         ].sort((a, b) => a - b)
-      : [item.y];
-  const lastColumn = item.x ?? columns - item.width;
-  for (const y of rows) {
-    for (let x = item.x ?? 0; x <= lastColumn; x++) {
-      const box = { ...item, x, y };
-      if (!widgets.some((widget) => intersects(box, widget))) {
-        return { x, y };
-      }
+      : [item.x];
+  let best: { x: number; y: number } | undefined;
+  for (const x of candidates) {
+    if (x > lastColumn) {
+      break;
+    }
+    const y = firstRow(ordered, item, x);
+    if (y === undefined) {
+      continue;
+    }
+    if (best === undefined || y < best.y) {
+      best = { x, y };
+    }
+    if (y === (item.y ?? 0)) {
+      break;
     }
   }
+  return best;
 }
 
 export function changedSize(before: WidgetRect, after: WidgetRect) {

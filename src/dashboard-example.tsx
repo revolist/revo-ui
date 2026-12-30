@@ -7,6 +7,7 @@ import { useWidgetMotion } from './dashboard/motion';
 import { Dialog, WidgetGrid } from '@revolist/ui/preact';
 import type { DashboardWidget } from '@revolist/ui/native';
 import { Example } from './catalog';
+import { componentHref } from './routing';
 import { WidgetGridToolbar } from './dashboard/toolbar';
 import {
   sampleLayout,
@@ -28,6 +29,7 @@ import { WidgetFrame } from './dashboard/widgets';
 import { EmptyCards } from './dashboard/empty-cards-example';
 import emptyCardsSource from './dashboard/empty-cards-example.tsx?raw';
 import { CardCustomization } from './dashboard/card-customization-example';
+import { FinancialDashboardExample } from './dashboard/builder/financial-dashboard';
 import cardCustomizationSource from './dashboard/card-customization-example.tsx?raw';
 import {
   cardCustomizationUsage,
@@ -228,10 +230,23 @@ export function WidgetGridDemo({
   return <ReportGridDemo standalone={standalone} sample={sampleWidgets} />;
 }
 
+function FinancialDashboardLink() {
+  return (
+    <p>
+      Try the{' '}
+      <a href={componentHref('financial-reporting-dashboard')}>
+        financial reporting dashboard
+      </a>{' '}
+      to configure and replace reports.
+    </p>
+  );
+}
+
 export function WidgetGridExample() {
   return (
     <>
       <Example title="Widget grid" wide usage={widgetGridUsage}>
+        <FinancialDashboardLink />
         <ReportGridDemo sample={sampleWidgets} />
       </Example>
       <Example
@@ -277,6 +292,9 @@ export function WidgetGridExample() {
           </li>
         </ul>
         <CardCustomization />
+      </Example>
+      <Example title="Financial reporting dashboard" wide>
+        <FinancialDashboardExample />
       </Example>
     </>
   );

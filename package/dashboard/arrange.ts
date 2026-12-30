@@ -1,5 +1,6 @@
+import { firstFreePosition } from './geometry';
+import type { DashboardPolicy } from './policies';
 import {
-  addDashboardWidget,
   changeLayout,
   dashboardOrder,
   isDashboardLayout,
@@ -18,13 +19,21 @@ export function arrangeDashboard<T extends DashboardWidget>(
   columns = 12,
 ): T[] {
   checkLayout(widgets, columns);
-  let placed = widgets.filter((item) => item.locked).sort(dashboardOrder);
+  const placed = widgets.filter((item) => item.locked);
   for (const widget of [...widgets].sort(dashboardOrder)) {
     if (!widget.locked) {
-      placed = addDashboardWidget<T>(placed, widget, columns);
+      const position = firstFreePosition(
+        placed,
+        { width: widget.width, height: widget.height },
+        columns,
+      );
+      if (!position) {
+        throw new RangeError('No space for dashboard widget');
+      }
+      placed.push({ ...widget, ...position });
     }
   }
-  return placed;
+  return placed.sort(dashboardOrder);
 }
 
 export type DashboardEdit =
@@ -36,7 +45,7 @@ export function editDashboardWidget<T extends DashboardWidget>(
   widgets: readonly T[],
   id: string,
   edit: DashboardEdit,
-  { columns = 12, float = false }: { columns?: number; float?: boolean } = {},
+  { columns = 12, ...policy }: DashboardPolicy & { columns?: number } = {},
 ): readonly T[] {
   checkLayout(widgets, columns);
   const item = widgets.find((widget) => widget.id === id);
@@ -49,5 +58,11 @@ export function editDashboardWidget<T extends DashboardWidget>(
   if (!Number.isSafeInteger(dx) || !Number.isSafeInteger(dy)) {
     throw new RangeError('Expected integer dashboard coordinates');
   }
-  return changeLayout(widgets, item, edit.action, { dx, dy, float }, columns);
+  return changeLayout(
+    widgets,
+    item,
+    edit.action,
+    { ...policy, dx, dy },
+    columns,
+  );
 }

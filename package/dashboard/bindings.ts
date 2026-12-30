@@ -43,8 +43,16 @@ export type WidgetGridOptions<T extends object = WidgetGridItem> = Omit<
   breakpoints?: readonly (Omit<DashboardBreakpoint, 'widgets'> & {
     widgets?: readonly GridInput<T>[];
   })[];
-  palette?: Omit<DashboardPalette, 'create'> & {
-    create: (key: string) => Omit<GridInput<T>, 'x' | 'y'> | undefined;
+  palette?: Pick<DashboardPalette, 'element'> & {
+    create: (
+      key: string,
+      columns?: number,
+    ) => Omit<GridInput<T>, 'x' | 'y'> | undefined;
+    /** Return the replacement item with the original item's application key. */
+    replace?: (
+      target: GridInput<T>,
+      incoming: GridInput<T>,
+    ) => GridInput<T> | undefined;
   };
 };
 
@@ -138,13 +146,36 @@ function nativeOptions<T extends object>(
     palette: palette && {
       element: palette.element,
       create(key: string, activeColumns = columns) {
-        const input = palette.create(key);
+        const input = palette.create(key, activeColumns);
         if (!input) {
           return;
         }
         const item = { ...input, x: 0, y: 0 } as GridInput<T>;
         return { ...identify(item), ...defaultSize(item, activeColumns) };
       },
+      replace:
+        palette.replace &&
+        ((target: Keyed<T>, incoming: Keyed<T>) => {
+          const input = palette.replace?.(target.item, incoming.item);
+          if (!input) {
+            return;
+          }
+          const item = {
+            ...input,
+            x: target.x,
+            y: target.y,
+            width: target.item.width === undefined ? undefined : target.width,
+            height:
+              target.item.height === undefined ? undefined : target.height,
+          };
+          return {
+            ...target,
+            ...identify(item),
+            id: target.id,
+            width: target.width,
+            height: target.height,
+          };
+        }),
     },
   };
 }

@@ -524,3 +524,5 @@ export const MetricPanel: typeof ui.MetricPanel =
   /* @__PURE__ */ registerComponentStyles(ui.MetricPanel, layoutStyles);
 export const WidgetGrid: typeof ui.WidgetGrid =
   /* @__PURE__ */ registerComponentStyles(ui.WidgetGrid, layoutStyles);
+export const DashboardBuilder: typeof ui.DashboardBuilder =
+  /* @__PURE__ */ registerComponentStyles(ui.DashboardBuilder, layoutStyles);

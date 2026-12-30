@@ -793,5 +793,13 @@
     "title": "Resize and fill gaps",
     "description": "Resize cards and choose how the grid fills empty rows and columns.",
     "examples": ["resize-and-fill-gaps"]
+  },
+  {
+    "id": "financial-reporting-dashboard",
+    "family": "Dashboard",
+    "name": "Dashboard",
+    "title": "Financial reporting dashboard",
+    "description": "Configure, replace and save dashboard widgets bound to a shared reporting period.",
+    "examples": ["financial-reporting-dashboard"]
   }
 ]
