@@ -405,3 +405,49 @@ it('does not publish a child transaction or change its history when a parent rej
   expect(child.canRedo()).toBe(false);
   expect(listener).not.toHaveBeenCalled();
 });
+
+it('rejects a locally valid nested edit when the complete root exceeds its depth limit', () => {
+  function chain(depth: number): DashboardDocument {
+    const document = blank('child-' + depth);
+    return depth === 0
+      ? document
+      : {
+          ...document,
+          widgets: [
+            {
+              id: 'target',
+              type: 'table',
+              config: {},
+              x: 0,
+              y: 0,
+              width: 3,
+              height: 2,
+              dashboard: chain(depth - 1),
+            },
+          ],
+        };
+  }
+  const initial = { ...chain(6), id: 'child' };
+  const proposal = { ...chain(7), id: 'child' };
+  const parent = createDashboard(blank('parent'), registry);
+  parent.transaction([
+    { action: 'add', id: 'target', type: 'table' },
+    { action: 'nested', id: 'target', dashboard: initial },
+  ]);
+  const child = createDashboardStore(initial, registry, undefined, (next) => {
+    parent.dispatch({ action: 'nested', id: 'target', dashboard: next });
+  });
+  const listener = vi.fn();
+  child.subscribe(listener);
+  const before = child.getSnapshot();
+  const rootBefore = parent.getSnapshot();
+  expect(() => validateDashboard(proposal, registry)).not.toThrow();
+  expect(() => child.restore(proposal)).toThrow(
+    'Invalid or unsupported dashboard document',
+  );
+  expect(child.getSnapshot()).toBe(before);
+  expect(parent.getSnapshot()).toBe(rootBefore);
+  expect(child.canUndo()).toBe(false);
+  expect(child.canRedo()).toBe(false);
+  expect(listener).not.toHaveBeenCalled();
+});
