@@ -1,5 +1,8 @@
 import type { ClassPreset } from '../presets/types';
-import { ActionFooterView } from './dialog-action-footer';
+import {
+  ActionFooterView,
+  type NativeDialogAction,
+} from './dialog-action-footer';
 /** @jsxImportSource preact */
 import { h, Fragment, type JSX } from 'preact';
 import { forwardRef } from 'preact/compat';
@@ -199,10 +202,11 @@ export const EditableDialogHeader = forwardRef<
 export type DialogAction = Omit<
   JSX.IntrinsicElements['button'],
   'children' | 'ref'
-> & {
-  readonly label?: import('preact').ComponentChildren;
-  [attribute: `data-${string}`]: unknown;
-};
+> &
+  Pick<NativeDialogAction, 'icon' | 'variant'> & {
+    readonly label?: import('preact').ComponentChildren;
+    [attribute: `data-${string}`]: unknown;
+  };
 export type DialogActionFooterProps = JSX.IntrinsicElements['footer'] & {
   readonly preset?: ClassPreset;
   readonly cancel?: DialogAction | false;

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { API } from '@typescript/native/sync';
 import {
   mkdtempSync,
   mkdirSync,
@@ -36,17 +37,28 @@ test('type forwards retain default and named API exports without copying declara
       'api.d.ts',
       'export interface Props { value: string }\ndeclare const control: Props;\nexport default control;\n',
     );
-    forwardPublicDeclaration(root, resolve(root, 'unstyled'), 'api');
+    using compiler = new API();
+    forwardPublicDeclaration(compiler, root, resolve(root, 'unstyled'), 'api');
     assert.equal(
       readFileSync(resolve(root, 'unstyled/api.d.ts'), 'utf8'),
       "export * from '../api.js';\nexport { default } from '../api.js';\n",
     );
-    write('named.d.ts', 'export declare const defaultLabel: string;\n');
-    forwardPublicDeclaration(root, resolve(root, 'unstyled'), 'named');
-    assert.equal(
-      readFileSync(resolve(root, 'unstyled/named.d.ts'), 'utf8'),
-      "export * from '../named.js';\n",
-    );
+    for (const [name, source, hasDefault] of [
+      ['named', 'export declare const defaultLabel: string;', false],
+      ['alias', "export { Control as default } from './owner.js';", true],
+      ['class', 'export default class Control {}', true],
+      ['commonjs', 'declare const value: object; export = value;', false],
+    ]) {
+      write(`${name}.d.ts`, source);
+      forwardPublicDeclaration(compiler, root, resolve(root, 'unstyled'), name);
+      const expected =
+        `export * from '../${name}.js';\n` +
+        (hasDefault ? `export { default } from '../${name}.js';\n` : '');
+      assert.equal(
+        readFileSync(resolve(root, `unstyled/${name}.d.ts`), 'utf8'),
+        expected,
+      );
+    }
   }));
 
 test('generated PDF URLs resolve to the same public module worker from every layout', () =>
@@ -65,7 +77,7 @@ test('generated PDF URLs resolve to the same public module worker from every lay
     );
     write(
       'browser/ui.js',
-      `export const url = new URL('assets/${name}', import.meta.url);`,
+      `export const url = new URL(\`assets/${name}\`, import.meta.url);`,
     );
     sharePdfWorker(root);
     assert.match(

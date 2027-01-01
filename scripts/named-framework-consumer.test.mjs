@@ -15,7 +15,19 @@ import { gzipSync } from 'node:zlib';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test, { after } from 'node:test';
-import ts from 'typescript';
+import {
+  isAsExpression,
+  isIdentifier,
+  isSatisfiesExpression,
+  isVariableStatement,
+} from '@typescript/native/ast';
+import {
+  API,
+  formatDiagnostics,
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+} from '@typescript/native/sync';
 import { build } from 'esbuild';
 import { compile } from 'svelte/compiler';
 
@@ -58,22 +70,25 @@ writeFileSync(
 );
 
 // Read names from the source contract without executing its runtime catalog.
-const catalog = ts.createSourceFile(
-  'catalog.ts',
-  readFileSync(join(root, 'package/component-catalog.ts'), 'utf8'),
-  ts.ScriptTarget.Latest,
-);
-const declaration = catalog.statements
-  .flatMap((statement) =>
-    ts.isVariableStatement(statement)
-      ? [...statement.declarationList.declarations]
-      : [],
-  )
-  .find((node) => node.name.getText(catalog) === 'uiComponents');
-let object = declaration.initializer;
-while (ts.isAsExpression(object) || ts.isSatisfiesExpression(object))
-  object = object.expression;
-const names = object.properties.map((property) => property.name.text);
+function catalogNames() {
+  using compiler = new API();
+  using lease = compiler.createSourceFileFromFile(
+    join(root, 'package/component-catalog.ts'),
+  );
+  const declaration = lease.sourceFile.statements
+    .flatMap((statement) =>
+      isVariableStatement(statement)
+        ? [...statement.declarationList.declarations]
+        : [],
+    )
+    .find(({ name }) => isIdentifier(name) && name.text === 'uiComponents');
+  let object = declaration.initializer;
+  while (isAsExpression(object) || isSatisfiesExpression(object)) {
+    object = object.expression;
+  }
+  return object.properties.map((property) => property.name.text);
+}
+const names = catalogNames();
 
 function run(script) {
   const file = join(fixture, 'consumer.mjs');
@@ -361,22 +376,23 @@ test('Svelte named public declarations enforce component props without consumer 
     void [button, unstyled, selective, namedSelective, selectiveMissing, search, missing, invalid, wrongEvent];
   `,
   );
-  const program = ts.createProgram([join(fixture, 'typed.mts')], {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  using compiler = new API();
+  using program = compiler.createProgram([join(fixture, 'typed.mts')], {
+    target: ScriptTarget.ES2022,
+    module: ModuleKind.NodeNext,
+    moduleResolution: ModuleResolutionKind.NodeNext,
     strict: true,
     skipLibCheck: true,
     noEmit: true,
     types: [],
   });
-  const errors = ts.getPreEmitDiagnostics(program);
-  assert.deepEqual(
-    errors.map((error) =>
-      ts.flattenDiagnosticMessageText(error.messageText, '\n'),
-    ),
-    [],
-  );
+  const errors = [
+    ...program.getGlobalDiagnostics(),
+    ...program.getProgramDiagnostics(),
+    ...program.getSyntacticDiagnostics(),
+    ...program.getSemanticDiagnostics(),
+  ];
+  assert.equal(formatDiagnostics(errors, program), '');
 });
 
 test('a public Svelte consumer accepts model bindings and rejects binding ordinary props', () => {

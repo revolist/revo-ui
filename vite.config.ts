@@ -1,5 +1,5 @@
 import { documentationPlugin } from './scripts/documentation.mjs';
-import dts from 'unplugin-dts/vite';
+import { publicLibraryDeclarations } from './scripts/public-library-declarations.ts';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { createBundledUtilityTypes } from './scripts/bundled-utility-types.ts';
 import { readFile } from 'node:fs/promises';
@@ -122,28 +122,8 @@ export default defineConfig(({ mode }) => {
           },
         },
         svelte(),
-        ...(mode === 'library' ? [utilities.plugin] : []),
         ...(mode === 'library'
-          ? [
-              dts({
-                tsconfigPath: resolve(root, 'tsconfig.json'),
-                entryRoot: resolve(root, 'package'),
-                include: ['package'],
-                exclude: [
-                  '**/*.test.ts',
-                  '**/*.test.tsx',
-                  '**/*.typecheck.ts',
-                  'package/angular.ts',
-                  'package/angular-control.ts',
-                  'package/angular-adapter.ts',
-                  'package/angular-components/**',
-                ],
-                beforeWriteFile: (filePath, content) => ({
-                  filePath,
-                  content: utilities.rewrite(filePath, content),
-                }),
-              }),
-            ]
+          ? [utilities.plugin, publicLibraryDeclarations(utilities.rewrite)]
           : []),
       ],
       oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },

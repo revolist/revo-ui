@@ -1,9 +1,10 @@
 import { formatGenerated } from './generated-format.mjs';
-import ts from 'typescript';
+import { version } from '@typescript/native';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentApi } from './component-api.mjs';
+import { readComponentModels } from './component-models.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'package/angular-components');
@@ -15,28 +16,7 @@ const names = [...catalog.matchAll(/^  (\w+):/gm)].map((match) => match[1]);
 const api = new Map(
   componentApi(root, root).map((component) => [component.name, component]),
 );
-const metadata = ts.createSourceFile(
-  'component-metadata.ts',
-  readFileSync(resolve(root, 'package/component-metadata.ts'), 'utf8'),
-  ts.ScriptTarget.Latest,
-  true,
-);
-const models = new Map();
-for (const statement of metadata.statements) {
-  if (!ts.isVariableStatement(statement)) continue;
-  for (const declaration of statement.declarationList.declarations) {
-    if (declaration.name.getText(metadata) !== 'componentModels') continue;
-    for (const entry of declaration.initializer.properties) {
-      const props = Object.fromEntries(
-        entry.initializer.properties.map((prop) => [
-          prop.name.getText(metadata),
-          prop.initializer.text,
-        ]),
-      );
-      models.set(entry.name.getText(metadata), props);
-    }
-  }
-}
+const models = readComponentModels(root);
 const kebab = (name) =>
   name
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
@@ -246,7 +226,7 @@ for (const [name, generatedSource] of generated) {
       const index = line < 0 ? expectedLines.length : line;
       throw new Error(
         `Outdated Angular adapter: ${name} at line ${index + 1} ` +
-          `(Node ${process.version}, TypeScript ${ts.version})\n` +
+          `(Node ${process.version}, TypeScript ${version})\n` +
           `checked in: ${JSON.stringify(actualLines[index])}\n` +
           `expected:   ${JSON.stringify(expectedLines[index])}`,
       );

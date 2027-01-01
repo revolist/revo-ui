@@ -1,5 +1,22 @@
 import { formatGenerated } from './generated-format.mjs';
-import ts from 'typescript';
+import {
+  isAsExpression,
+  isCallExpression,
+  isIdentifier,
+  isObjectLiteralExpression,
+  isPropertyAccessExpression,
+  isPropertyAssignment,
+  isSatisfiesExpression,
+  isVariableStatement,
+} from '@typescript/native/ast';
+import {
+  API,
+  JsxEmit,
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+  SymbolFlags,
+} from '@typescript/native/sync';
 import {
   existsSync,
   mkdirSync,
@@ -20,57 +37,42 @@ const slug = (name) =>
     .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
     .toLowerCase();
 
-/** Resolve each catalog control to its actual source export, without importing the catalog. */
-export function componentControls(root = defaultRoot) {
-  const packageRoot = resolve(root, 'package');
-  const rawFile = resolve(packageRoot, 'preact-raw.ts');
-  const catalogFile = resolve(packageRoot, 'component-catalog.ts');
-  const stylesFile = resolve(packageRoot, 'preact.ts');
-  const program = ts.createProgram([rawFile, catalogFile, stylesFile], {
-    target: ts.ScriptTarget.ESNext,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    jsx: ts.JsxEmit.ReactJSX,
-    jsxImportSource: 'preact',
-    skipLibCheck: true,
-  });
-  const checker = program.getTypeChecker();
-  const raw = program.getSourceFile(rawFile);
-  const catalog = program.getSourceFile(catalogFile);
-  const styled = program.getSourceFile(stylesFile);
-  const exports = new Map(
-    checker
-      .getExportsOfModule(checker.getSymbolAtLocation(raw))
-      .map((symbol) => [symbol.name, symbol]),
-  );
-  function unalias(symbol) {
-    while (symbol.flags & ts.SymbolFlags.Alias)
-      symbol = checker.getAliasedSymbol(symbol);
-    return symbol;
-  }
-  let controls;
+function catalogControls(catalog) {
   for (const statement of catalog.statements) {
-    if (!ts.isVariableStatement(statement)) continue;
+    if (!isVariableStatement(statement)) {
+      continue;
+    }
     const declaration = statement.declarationList.declarations.find(
-      (declaration) => declaration.name.getText(catalog) === 'uiComponents',
+      ({ name }) => isIdentifier(name) && name.text === 'uiComponents',
     );
-    if (!declaration) continue;
-    controls = declaration.initializer;
-    while (ts.isAsExpression(controls) || ts.isSatisfiesExpression(controls))
+    let controls = declaration?.initializer;
+    while (
+      controls &&
+      (isAsExpression(controls) || isSatisfiesExpression(controls))
+    ) {
       controls = controls.expression;
+    }
+    if (controls && isObjectLiteralExpression(controls)) {
+      return controls.properties;
+    }
   }
-  if (!controls || !ts.isObjectLiteralExpression(controls))
-    throw new Error('uiComponents must be a static object contract');
+  throw new Error('uiComponents must be a static object contract');
+}
+
+function componentStyles(styled) {
   const styles = new Map();
-  function readStyles(node) {
+  function read(node) {
     if (
-      ts.isCallExpression(node) &&
-      node.expression.getText(styled) === 'registerComponentStyles'
+      isCallExpression(node) &&
+      isIdentifier(node.expression) &&
+      node.expression.text === 'registerComponentStyles'
     ) {
       const [component, sheets] = node.arguments;
       if (
-        !ts.isPropertyAccessExpression(component) ||
-        !ts.isIdentifier(sheets)
+        !component ||
+        !isPropertyAccessExpression(component) ||
+        !sheets ||
+        !isIdentifier(sheets)
       ) {
         throw new Error(
           'Expected registerComponentStyles(ui.Name, styleFamily)',
@@ -78,52 +80,112 @@ export function componentControls(root = defaultRoot) {
       }
       styles.set(component.name.text, sheets.text);
     }
-    ts.forEachChild(node, readStyles);
+    node.forEachChild(read);
   }
-  readStyles(styled);
+  read(styled);
+  return styles;
+}
 
-  return controls.properties.map((property) => {
-    if (!ts.isPropertyAssignment(property))
+function controlOwner(checker, exported, rawName, packageRoot) {
+  const unalias = (symbol) =>
+    symbol.flags & SymbolFlags.Alias
+      ? checker.getAliasedSymbol(symbol)
+      : symbol;
+  const symbol = unalias(exported);
+  const declaration = symbol.valueDeclaration ?? symbol.declarations[0];
+  const source = declaration?.resolve()?.getSourceFile();
+  if (!source) {
+    throw new Error(`Missing source declaration: ${rawName}`);
+  }
+  if (!source.fileName.startsWith(packageRoot + '/')) {
+    throw new Error(
+      `Control ${rawName} must be owned by package/: ${source.fileName}`,
+    );
+  }
+  const ownerExports = checker.getExportsOfModule(
+    checker.getSymbolAtLocation(source),
+  );
+  const matches = (candidate) => unalias(candidate).id === symbol.id;
+  const ownerExport =
+    ownerExports.find(
+      (candidate) => candidate.name === rawName && matches(candidate),
+    ) ?? ownerExports.find(matches);
+  if (!ownerExport) {
+    throw new Error(
+      `Control ${rawName} is not publicly exported from its owning module`,
+    );
+  }
+  return {
+    owner: relative(packageRoot, source.fileName)
+      .replaceAll('\\', '/')
+      .replace(/\.tsx?$/, ''),
+    exportName: ownerExport.name,
+  };
+}
+
+function resolveControls(
+  program,
+  packageRoot,
+  [rawFile, catalogFile, stylesFile],
+) {
+  const checker = program.getProject().checker;
+  const raw = program.getSourceFile(rawFile);
+  const catalog = program.getSourceFile(catalogFile);
+  const styled = program.getSourceFile(stylesFile);
+  const module = checker.getSymbolAtLocation(raw);
+  const exports = new Map(
+    checker.getExportsOfModule(module).map((symbol) => [symbol.name, symbol]),
+  );
+  const styles = componentStyles(styled);
+  return catalogControls(catalog).map((property) => {
+    if (!isPropertyAssignment(property)) {
       throw new Error('Catalog entries must have named controls');
+    }
     const name = property.name.text;
-    const rawName = ts.isPropertyAccessExpression(property.initializer)
+    const rawName = isPropertyAccessExpression(property.initializer)
       ? property.initializer.name.text
       : name;
     const exported = exports.get(rawName);
-    if (!exported) throw new Error(`Missing raw control export: ${rawName}`);
-    const symbol = unalias(exported);
-    const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
-    if (!declaration) throw new Error(`Missing source declaration: ${name}`);
-    const source = declaration.getSourceFile();
-    if (!source.fileName.startsWith(packageRoot + '/'))
-      throw new Error(
-        `Control ${name} must be owned by package/: ${source.fileName}`,
-      );
-    const ownerExports = checker.getExportsOfModule(
-      checker.getSymbolAtLocation(source),
-    );
-    const ownerExport =
-      ownerExports.find(
-        (candidate) =>
-          candidate.name === rawName && unalias(candidate) === symbol,
-      ) ?? ownerExports.find((candidate) => unalias(candidate) === symbol);
-    if (!ownerExport)
-      throw new Error(
-        `Control ${name} is not publicly exported from its owning module`,
-      );
+    if (!exported) {
+      throw new Error(`Missing raw control export: ${rawName}`);
+    }
     const sheets = styles.get(rawName);
-    if (!sheets)
+    if (!sheets) {
       throw new Error(`Missing component style registration: ${rawName}`);
+    }
     return {
       name,
       slug: slug(name),
-      owner: relative(packageRoot, source.fileName)
-        .replaceAll('\\', '/')
-        .replace(/\.tsx?$/, ''),
-      exportName: ownerExport.name,
+      ...controlOwner(checker, exported, rawName, packageRoot),
       styles: sheets,
     };
   });
+}
+
+/** Resolve each catalog control to its actual source export, without importing the catalog. */
+export function componentControls(root = defaultRoot) {
+  const packageRoot = resolve(root, 'package');
+  const files = ['preact-raw.ts', 'component-catalog.ts', 'preact.ts'].map(
+    (file) => resolve(packageRoot, file),
+  );
+  const compiler = new API();
+  try {
+    const program = compiler.createProgram(files, {
+      target: ScriptTarget.ESNext,
+      module: ModuleKind.ESNext,
+      moduleResolution: ModuleResolutionKind.Bundler,
+      jsx: JsxEmit.ReactJSX,
+      jsxImportSource: 'preact',
+      skipLibCheck: true,
+    });
+    try {
+      return resolveControls(program, packageRoot, files);
+    } finally {
+      program.dispose();
+    }
+  } finally {
+    compiler.close();
+  }
 }
 
 export async function generateComponentControls(

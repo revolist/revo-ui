@@ -1,4 +1,19 @@
-import ts from 'typescript';
+import {
+  isAsExpression,
+  isSatisfiesExpression,
+  isVariableStatement,
+} from '@typescript/native/ast';
+import { createFileSystemLayer } from '@typescript/native/fs';
+import {
+  API,
+  JsxEmit,
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+  SymbolFlags,
+  TypeFormatFlags,
+} from '@typescript/native/sync';
+import { declarationOf } from './api-types.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,27 +29,23 @@ const slotTypesSource = `import type { UiComponentSlotContexts } from './compone
 import type { UiFrameworkComponentName } from './framework-nested-types';
 export type SlotDocs = { [K in UiFrameworkComponentName]: UiComponentSlotContexts<K> };`;
 const compilerOptions = {
-  target: ts.ScriptTarget.ESNext,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  jsx: ts.JsxEmit.ReactJSX,
+  target: ScriptTarget.ESNext,
+  module: ModuleKind.ESNext,
+  moduleResolution: ModuleResolutionKind.Bundler,
+  jsx: JsxEmit.ReactJSX,
   jsxImportSource: 'preact',
   skipLibCheck: true,
   strict: true,
   allowSyntheticDefaultImports: true,
 };
-const host = ts.createCompilerHost(compilerOptions);
-const readSource = host.getSourceFile.bind(host);
-host.getSourceFile = (file, languageVersion, onError, createNewSourceFile) =>
-  file === slotTypesPath
-    ? ts.createSourceFile(file, slotTypesSource, languageVersion, true)
-    : readSource(file, languageVersion, onError, createNewSourceFile);
-const program = ts.createProgram(
-  [catalogPath, selectPath, slotTypesPath],
-  compilerOptions,
-  host,
-);
-const checker = program.getTypeChecker();
+using compiler = new API();
+using snapshot = compiler.createSnapshot({
+  fileSystem: createFileSystemLayer([[slotTypesPath, slotTypesSource]]),
+  createPrograms: [
+    { rootFiles: [catalogPath, selectPath, slotTypesPath], compilerOptions },
+  ],
+});
+const [{ program, checker }] = snapshot.getProjects();
 const slotModule = checker.getSymbolAtLocation(
   program.getSourceFile(slotTypesPath),
 );
@@ -118,12 +129,12 @@ routes.set('Select', {
 const source = program.getSourceFile(catalogPath);
 let initializer;
 for (const statement of source.statements)
-  if (ts.isVariableStatement(statement)) {
+  if (isVariableStatement(statement)) {
     for (const declaration of statement.declarationList.declarations)
       if (declaration.name.getText(source) === 'uiComponents')
         initializer = declaration.initializer;
   }
-while (ts.isAsExpression(initializer) || ts.isSatisfiesExpression(initializer))
+while (isAsExpression(initializer) || isSatisfiesExpression(initializer))
   initializer = initializer.expression;
 const entries = initializer.properties.map((property) => ({
   name: property.name.getText(source),
@@ -131,7 +142,7 @@ const entries = initializer.properties.map((property) => ({
 }));
 const selectSource = program.getSourceFile(selectPath);
 const select = selectSource.statements
-  .filter(ts.isVariableStatement)
+  .filter(isVariableStatement)
   .flatMap((statement) => [...statement.declarationList.declarations])
   .find((declaration) => declaration.name.getText(selectSource) === 'Select');
 entries.push({ name: 'Select', node: select });
@@ -263,17 +274,16 @@ for (const { name, node } of entries) {
   const type = checker.getTypeAtLocation(node);
   const signature = type.getCallSignatures()[0];
   if (!signature) throw new Error(`Missing props signature: ${name}`);
-  const props = signature.parameters[0]
-    ? checker.getTypeOfSymbolAtLocation(signature.parameters[0], node)
+  const [parameter] = signature.getParameters();
+  const props = parameter
+    ? checker.getTypeOfSymbolAtLocation(parameter, node)
     : undefined;
   const allProperties = props ? checker.getPropertiesOfType(props) : [];
   const own = allProperties.filter((property) =>
-    property.declarations?.some(
-      (declaration) =>
-        declaration
-          .getSourceFile()
-          .fileName.startsWith(resolve(library, 'package') + '/') ||
-        /\/packages\/dates\/src\//.test(declaration.getSourceFile().fileName),
+    property.declarations.some(
+      ({ path }) =>
+        path.startsWith(resolve(library, 'package') + '/') ||
+        /\/packages\/dates\/src\//.test(path),
     ),
   );
   const group = routes.get(name);
@@ -303,17 +313,15 @@ for (const { name, node } of entries) {
   text +=
     '## Props\n\nThe table lists library-declared props. Standard inherited HTML attributes are omitted to keep the reference focused. Callback and generic types follow the installed package declarations.\n\n| Prop | Type | Required | Description |\n| --- | --- | --- | --- |\n';
   for (const property of own) {
-    const declaration = property.valueDeclaration ?? property.declarations[0];
+    const declaration = declarationOf(property);
     const valueType = checker.typeToString(
       checker.getTypeOfSymbolAtLocation(property, declaration),
       declaration,
-      ts.TypeFormatFlags.NoTruncation |
-        ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope,
+      TypeFormatFlags.NoTruncation |
+        TypeFormatFlags.UseAliasDefinedOutsideCurrentScope,
     );
-    const description = ts.displayPartsToString(
-      property.getDocumentationComment(checker),
-    );
-    text += `| \`${escape(property.name)}\` | \`${escape(valueType)}\` | ${property.flags & ts.SymbolFlags.Optional ? 'No' : 'Yes'} | ${escape(description)} |\n`;
+    const description = property.getDocumentationComment(checker);
+    text += `| \`${escape(property.name)}\` | \`${escape(valueType)}\` | ${property.flags & SymbolFlags.Optional ? 'No' : 'Yes'} | ${escape(description)} |\n`;
   }
   if (!own.length)
     text +=
@@ -326,7 +334,7 @@ for (const { name, node } of entries) {
     if (!inventory.has(name))
       throw new Error(`Missing slot inventory: ${name}`);
     const staticSlots = inventory.get(name);
-    const componentSymbol = slotDocs.getProperty(name);
+    const componentSymbol = checker.getPropertyOfType(slotDocs, name);
     if (!componentSymbol)
       throw new Error(`Missing typed slot contexts: ${name}`);
     const componentType = checker.getTypeOfSymbolAtLocation(
@@ -355,7 +363,7 @@ for (const { name, node } of entries) {
               field,
               program.getSourceFile(slotTypesPath),
             );
-            return `\`${escape(field.name)}: ${escape(checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope))}\``;
+            return `\`${escape(field.name)}: ${escape(checker.typeToString(type, undefined, TypeFormatFlags.NoTruncation | TypeFormatFlags.UseAliasDefinedOutsideCurrentScope))}\``;
           })
           .join(', ');
         text += `| \`${escape(slot.name)}\` | ${details || 'None'} |\n`;
