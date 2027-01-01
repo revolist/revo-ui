@@ -4,5 +4,10 @@
     "allowJs": true,
     "checkJs": false
   },
-  "include": ["package/svelte/**/*.svelte", "package/svelte-props.ts"]
+  "include": ["package/svelte/**/*.svelte", "package/svelte-props.ts"],
+  "contentMappers": [
+    {
+      "package": "@sveltejs/ts-content-mapper"
+    }
+  ]
 }

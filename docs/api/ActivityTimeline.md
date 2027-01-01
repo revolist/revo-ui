@@ -35,12 +35,12 @@ Use React children or render props, Vue slots, Angular projected content or `rvU
 
 | Slot | Context fields and types |
 | --- | --- |
-| `entryAvatar` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
-| `entryTimestamp` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
-| `entryHeader` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
-| `entryContent` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
-| `entryActions` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
-| `entryDetails` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "timestamp" \| "content">>`, `index: number` |
+| `entryAvatar` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp">>`, `index: number` |
+| `entryTimestamp` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp">>`, `index: number` |
+| `entryHeader` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp">>`, `index: number` |
+| `entryContent` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp">>`, `index: number` |
+| `entryActions` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp">>`, `index: number` |
+| `entryDetails` | `entry: Omit<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp"> & Partial<Pick<ActivityTimelineEntry, "avatar" \| "content" \| "timestamp">>`, `index: number` |
 
 ## Composition
 

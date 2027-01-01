@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@revolist/ui": "4.11.1",
+    "pdfjs-dist": "6.4.299",
     "react": "19.2.5",
     "react-dom": "19.2.5",
     "react-router": "8.5.1",
@@ -18,7 +19,7 @@
     "isbot": "5.2.3"
   },
   "devDependencies": {
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.3",
     "@types/node": "22.19.17",

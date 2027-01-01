@@ -88,7 +88,7 @@ Use React children or render props, Vue slots, Angular projected content or `rvU
 | Slot | Context fields and types |
 | --- | --- |
 | `footer` | None |
-| `day` | `date: ISODateString`, `context: CalendarDayContext` |
+| `day` | `context: CalendarDayContext`, `date: ISODateString` |
 
 ## Composition
 

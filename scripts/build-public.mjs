@@ -11,7 +11,8 @@ import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import ts from 'typescript';
+import { API } from '@typescript/native/sync';
+import { rewritePublicDeclarationImports } from './public-declaration-imports.mjs';
 import { styleEntrypoints } from './style-entrypoints.mjs';
 import { compileAsync } from 'sass-embedded';
 import { compile as compileSvelte } from 'svelte/compiler';
@@ -95,6 +96,7 @@ if (existsSync(angularDirectory)) {
 const angularFiles = angularSources.filter((name) =>
   existsSync(resolve(root, 'package', name)),
 );
+using declarationCompiler = new API();
 for (const angularOutput of [output, resolve(output, 'unstyled')]) {
   const staging = resolve(angularOutput, '.angular-source');
   mkdirSync(staging, { recursive: true });
@@ -116,7 +118,12 @@ for (const angularOutput of [output, resolve(output, 'unstyled')]) {
         if (angularFiles.includes(`${target}/index.ts`))
           return `${prefix}${specifier}/index.js${suffix}`;
         if (angularOutput !== output)
-          forwardPublicDeclaration(output, angularOutput, target);
+          forwardPublicDeclaration(
+            declarationCompiler,
+            output,
+            angularOutput,
+            target,
+          );
         const external = relative(
           dirname(destination),
           resolve(angularOutput, `${target}.js`),
@@ -157,6 +164,7 @@ for (const angularOutput of [output, resolve(output, 'unstyled')]) {
   if (angularOutput !== output) {
     for (const name of angularFiles)
       forwardPublicDeclaration(
+        declarationCompiler,
         output,
         angularOutput,
         `angular/${name.replace(/\.ts$/, '')}`,
@@ -189,7 +197,12 @@ for (const svelteOutput of [output, resolve(output, 'unstyled')]) {
           resolve(root, 'package'),
           resolve(root, 'package/svelte', match[1]),
         ).replaceAll('\\', '/');
-        forwardPublicDeclaration(output, svelteOutput, target);
+        forwardPublicDeclaration(
+          declarationCompiler,
+          output,
+          svelteOutput,
+          target,
+        );
       }
     }
     const server = compileSvelte(source, {
@@ -248,8 +261,6 @@ for (const svelteOutput of [output, resolve(output, 'unstyled')]) {
   }
 }
 
-// Public declarations must resolve without a consumer installation of Preact.
-// Copy only reachable declarations, preserving their upstream license.
 const require = createRequire(import.meta.url);
 const pdfRoot = dirname(require.resolve('pdfjs-dist/package.json'));
 cpSync(
@@ -259,125 +270,10 @@ cpSync(
 for (const name of ['LICENSE', 'NOTICE'])
   if (existsSync(resolve(pdfRoot, name)))
     cpSync(resolve(pdfRoot, name), resolve(output, `browser/pdfjs-${name}`));
-const preactRoot = dirname(require.resolve('preact/package.json'));
-const preactTypes = resolve(output, '_vendor/preact');
-const copiedTypes = new Set();
-function bundlePreactTypes(sourceFile, targetFile, vendor = false) {
-  if (copiedTypes.has(targetFile)) return;
-  copiedTypes.add(targetFile);
-  const content = readFileSync(sourceFile, 'utf8')
-    .replace(
-      /export\s*\{\s*default\s+as\s+(\w+)\s*\}\s*from\s*['"][^'"]+\?raw['"];?/g,
-      'export declare const $1: string;',
-    )
-    .replace(
-      /((?:from\s*|import\s*\(\s*)['"])([^'"]+)(['"])/g,
-      (match, prefix, specifier, suffix) => {
-        if (
-          !/^preact(?:\/|$)/.test(specifier) &&
-          !(vendor && specifier.startsWith('.'))
-        )
-          return match;
-        const resolved = ts.resolveModuleName(
-          specifier,
-          sourceFile,
-          {
-            moduleResolution: ts.ModuleResolutionKind.Bundler,
-          },
-          ts.sys,
-        ).resolvedModule?.resolvedFileName;
-        if (!resolved || !resolved.startsWith(preactRoot + '/'))
-          throw new Error(
-            `Cannot bundle Preact type: ${specifier} from ${sourceFile}`,
-          );
-        const target = resolve(preactTypes, relative(preactRoot, resolved));
-        bundlePreactTypes(resolved, target, true);
-        let path = relative(dirname(targetFile), target)
-          .replaceAll('\\', '/')
-          .replace(/\.d\.ts$/, '');
-        if (!path.startsWith('.')) path = './' + path;
-        return prefix + path + suffix;
-      },
-    );
-  mkdirSync(dirname(targetFile), { recursive: true });
-  writeFileSync(targetFile, content);
-}
-function rewriteDeclarations(directory) {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const file = resolve(directory, entry.name);
-    if (file === resolve(output, '_vendor')) continue;
-    if (entry.isDirectory()) rewriteDeclarations(file);
-    else if (entry.name.endsWith('.d.ts')) bundlePreactTypes(file, file);
-  }
-}
-rewriteDeclarations(output);
-mkdirSync(preactTypes, { recursive: true });
-cpSync(resolve(preactRoot, 'LICENSE'), resolve(preactTypes, 'LICENSE'));
-// Upstream Preact declarations use CommonJS export assignments. Preserve that
-// package scope when vendoring them inside this ESM package.
-writeFileSync(resolve(preactTypes, 'package.json'), '{"type":"commonjs"}\n');
-
-// Normalize after every declaration emitter, including bundled utilities and
-// vendored Preact. Resolve directory imports to their actual index declaration.
-function normalizeDeclarationImports(directory) {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const file = resolve(directory, entry.name);
-    if (entry.isDirectory()) {
-      normalizeDeclarationImports(file);
-      continue;
-    }
-    if (!entry.name.endsWith('.d.ts')) continue;
-    const content = readFileSync(file, 'utf8');
-    const sourceFile = ts.createSourceFile(
-      file,
-      content,
-      ts.ScriptTarget.Latest,
-    );
-    const edits = [];
-    function visit(node) {
-      const specifier =
-        ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
-          ? node.moduleSpecifier
-          : ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)
-            ? node.argument.literal
-            : ts.isExternalModuleReference(node)
-              ? node.expression
-              : undefined;
-      if (
-        specifier &&
-        ts.isStringLiteral(specifier) &&
-        specifier.text.startsWith('.')
-      ) {
-        const target = ts.resolveModuleName(
-          specifier.text,
-          file,
-          { moduleResolution: ts.ModuleResolutionKind.Bundler },
-          ts.sys,
-        ).resolvedModule?.resolvedFileName;
-        if (!target || !target.endsWith('.d.ts'))
-          throw new Error(
-            `Cannot resolve declaration: ${specifier.text} from ${file}`,
-          );
-        let path = relative(dirname(file), target)
-          .replaceAll('\\', '/')
-          .replace(/\.d\.ts$/, '.js');
-        if (!path.startsWith('.')) path = './' + path;
-        edits.push({
-          start: specifier.getStart(sourceFile) + 1,
-          end: specifier.end - 1,
-          path,
-        });
-      }
-      ts.forEachChild(node, visit);
-    }
-    visit(sourceFile);
-    let rewritten = content;
-    for (const { start, end, path } of edits.sort((a, b) => b.start - a.start))
-      rewritten = rewritten.slice(0, start) + path + rewritten.slice(end);
-    writeFileSync(file, rewritten);
-  }
-}
-normalizeDeclarationImports(output);
+rewritePublicDeclarationImports(
+  output,
+  dirname(require.resolve('preact/package.json')),
+);
 
 const exports = Object.fromEntries(
   Object.entries(source.exports)
