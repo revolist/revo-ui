@@ -1,7 +1,7 @@
 import { formatGenerated } from './generated-format.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import { readComponentModels } from './component-models.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -9,32 +9,7 @@ const catalog = read('package/component-catalog.ts');
 const names = [...catalog.matchAll(/^  (\w+): (?:ui\.)?\w+,/gm)].map(
   (match) => match[1],
 );
-const modelsSource = ts.createSourceFile(
-  'metadata.ts',
-  read('package/component-metadata.ts'),
-  ts.ScriptTarget.Latest,
-  true,
-);
-const models = new Map();
-for (const statement of modelsSource.statements) {
-  if (!ts.isVariableStatement(statement)) continue;
-  for (const declaration of statement.declarationList.declarations) {
-    if (
-      declaration.name.getText() !== 'componentModels' ||
-      !declaration.initializer
-    )
-      continue;
-    for (const property of declaration.initializer.properties) {
-      const values = Object.fromEntries(
-        property.initializer.properties.map((entry) => [
-          entry.name.getText(),
-          entry.initializer.text,
-        ]),
-      );
-      models.set(property.name.getText(), values);
-    }
-  }
-}
+const models = readComponentModels(fileURLToPath(root));
 let stale = false;
 async function output(path, input) {
   const content = await formatGenerated(input, path);

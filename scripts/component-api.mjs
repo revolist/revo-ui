@@ -1,6 +1,23 @@
-import ts from 'typescript';
+import {
+  getCombinedModifierFlags,
+  isAsExpression,
+  isClassDeclaration,
+  isParameterDeclaration,
+  isSatisfiesExpression,
+  isVariableStatement,
+  ModifierFlags,
+} from '@typescript/native/ast';
+import {
+  API,
+  JsxEmit,
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+  SymbolFlags,
+  TypeFormatFlags,
+} from '@typescript/native/sync';
 import { directApiSources, directReference } from './direct-api.mjs';
-import { createTypeGraph } from './api-types.mjs';
+import { createTypeGraph, declarationOf, symbolType } from './api-types.mjs';
 import { supplementalDescription } from './api-descriptions.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -39,6 +56,109 @@ function dashboardReference(exports, checker, graph) {
   };
 }
 
+function declaredControllerMethods(type, checker, graph, libraryDeclaration) {
+  const hidden =
+    ModifierFlags.Private | ModifierFlags.Protected | ModifierFlags.Static;
+  const result = [];
+  for (const part of type.isUnionType() ? type.getTypes() : [type]) {
+    const symbol = part.getSymbol();
+    const controller = symbol?.declarations.some((item) => {
+      const node = item.resolve();
+      return node && isClassDeclaration(node) && libraryDeclaration(node);
+    });
+    if (!controller) {
+      continue;
+    }
+    for (const member of checker.getPropertiesOfType(part)) {
+      const location = declarationOf(member);
+      if (
+        !location ||
+        !libraryDeclaration(location) ||
+        member.name.startsWith('#')
+      ) {
+        continue;
+      }
+      if (getCombinedModifierFlags(location) & hidden) {
+        continue;
+      }
+      const memberType = checker.getTypeOfSymbolAtLocation(member, location);
+      if (memberType.getCallSignatures().length) {
+        result.push({
+          ...graph.member(member),
+          name: `${symbol.name}.${member.name}`,
+        });
+      }
+    }
+  }
+  return result;
+}
+
+function createControllerReference(checker, graph, libraryDeclaration) {
+  const methodsByType = new Map();
+  const referencesByProperty = new Map();
+
+  function methods(type) {
+    if (!methodsByType.has(type.id)) {
+      methodsByType.set(
+        type.id,
+        declaredControllerMethods(type, checker, graph, libraryDeclaration),
+      );
+    }
+    return methodsByType.get(type.id);
+  }
+
+  return (property) => {
+    const cached = referencesByProperty.get(property.id);
+    if (cached) {
+      return cached;
+    }
+    const location = declarationOf(property);
+    const type = symbolType(checker, property, location);
+    const result = methods(type).map((member) => ({
+      ...member,
+      via: property.name,
+    }));
+    for (const call of checker.getNonNullableType(type).getCallSignatures()) {
+      for (const parameter of call.getParameters()) {
+        const parameterType = symbolType(checker, parameter, location);
+        for (const member of methods(parameterType)) {
+          result.push({ ...member, via: `${property.name} callback` });
+        }
+      }
+    }
+    referencesByProperty.set(property.id, result);
+    return result;
+  };
+}
+
+function catalogEntries(program, checker, catalog, select) {
+  const source = program.getSourceFile(catalog);
+  const statement = source.statements
+    .filter(isVariableStatement)
+    .flatMap((node) => [...node.declarationList.declarations])
+    .find((declaration) => declaration.name.getText(source) === 'uiComponents');
+  let initializer = statement.initializer;
+  while (isAsExpression(initializer) || isSatisfiesExpression(initializer)) {
+    initializer = initializer.expression;
+  }
+  const entries = initializer.properties.map((property) => ({
+    name: property.name.getText(source),
+    node: property.initializer,
+  }));
+  // Registered component factories expose the same callable props contract.
+  const selectModule = checker.getSymbolAtLocation(
+    program.getSourceFile(select),
+  );
+  const selectExport = checker
+    .getExportsOfModule(selectModule)
+    .find((symbol) => symbol.name === 'Select');
+  entries.push({
+    name: 'Select',
+    node: selectExport?.valueDeclaration?.resolve(),
+  });
+  return entries;
+}
+
 /** Build documentation from the same component contracts consumed by framework adapters. */
 export function componentApi(
   library,
@@ -54,99 +174,85 @@ export function componentApi(
   if (dashboard) {
     roots.push(dashboardPath);
   }
-  const program = ts.createProgram(roots, {
-    target: ts.ScriptTarget.ESNext,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    jsx: ts.JsxEmit.ReactJSX,
+  using compiler = new API();
+  using program = compiler.createProgram(roots, {
+    target: ScriptTarget.ESNext,
+    module: ModuleKind.ESNext,
+    moduleResolution: ModuleResolutionKind.Bundler,
+    jsx: JsxEmit.ReactJSX,
     jsxImportSource: 'preact',
     skipLibCheck: true,
     strict: true,
     allowSyntheticDefaultImports: true,
   });
-  const checker = program.getTypeChecker();
-  for (const source of program.getSourceFiles())
-    if (source.fileName.startsWith(resolve(library, 'package')))
-      watchSource(source.fileName);
+  const { checker } = program.getProject();
+  const packagePath = resolve(library, 'package');
+  for (const file of program.getSourceFileNames()) {
+    if (file.startsWith(packagePath)) {
+      watchSource(file);
+    }
+  }
   watchSource(resolve(gallery, 'docs/component-groups.json'));
   watchSource(resolve(gallery, 'src/component-pages.json'));
   watchSource(resolve(library, 'package.json'));
   const groups = JSON.parse(
     readFileSync(resolve(gallery, 'docs/component-groups.json'), 'utf8'),
   );
-  const libraryDeclaration = (declaration) =>
-    /(?:\/package\/|\/internal\/(?:dates|chart-utils)\/src\/)/.test(
-      declaration.getSourceFile().fileName,
-    );
+  const libraryFile = (file) =>
+    /(?:\/package\/|\/internal\/(?:dates|chart-utils)\/src\/)/.test(file);
+  const libraryDeclaration = (node) =>
+    libraryFile(node.getSourceFile().fileName);
+  const documentedDeclaration = ({ path }) =>
+    libraryFile(path) ||
+    (path.includes('/node_modules/') &&
+      !program.getSourceFileMetadataByPath(path)?.isDefaultLibrary);
   const format = (type, node) =>
     checker.typeToString(
       type,
       node,
-      ts.TypeFormatFlags.NoTruncation |
-        ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope,
+      TypeFormatFlags.NoTruncation |
+        TypeFormatFlags.UseAliasDefinedOutsideCurrentScope,
     );
   const describe = (property) => {
-    const node = property.valueDeclaration ?? property.declarations?.[0];
+    const node = declarationOf(property);
+    const type = format(symbolType(checker, property, node), node);
     return {
       name: property.name,
       type:
-        node?.type &&
-        libraryDeclaration(node) &&
-        format(checker.getTypeOfSymbolAtLocation(property, node), node).length >
-          300
+        node?.type && libraryDeclaration(node) && type.length > 300
           ? node.type.getText().replace(/\s+/g, ' ')
-          : format(checker.getTypeOfSymbolAtLocation(property, node), node),
+          : type,
       required:
-        !(property.flags & ts.SymbolFlags.Optional) &&
+        !(property.flags & SymbolFlags.Optional) &&
         !(
           node &&
-          ts.isParameter(node) &&
+          isParameterDeclaration(node) &&
           (node.questionToken || node.initializer || node.dotDotDotToken)
         ),
       description:
-        ts.displayPartsToString(property.getDocumentationComment(checker)) ||
+        property.getDocumentationComment(checker) ||
         supplementalDescription(property.name, node),
-      inherited: !property.declarations?.some(libraryDeclaration),
+      inherited: !property.declarations.some(({ path }) => libraryFile(path)),
     };
   };
-  const graph = createTypeGraph(checker, describe, libraryDeclaration);
-  const source = program.getSourceFile(catalog);
-  let initializer;
-  for (const statement of source.statements)
-    if (ts.isVariableStatement(statement)) {
-      for (const declaration of statement.declarationList.declarations)
-        if (declaration.name.getText(source) === 'uiComponents')
-          initializer = declaration.initializer;
-    }
-  while (
-    ts.isAsExpression(initializer) ||
-    ts.isSatisfiesExpression(initializer)
-  )
-    initializer = initializer.expression;
-  const entries = initializer.properties.map((property) => ({
-    name: property.name.getText(source),
-    node: property.initializer,
-  }));
-  entries.push({
-    name: 'Select',
-    // Resolve the public export rather than depending on declaration syntax;
-    // registered component factories have the same callable props contract.
-    node: checker
-      .getExportsOfModule(
-        checker.getSymbolAtLocation(program.getSourceFile(select)),
-      )
-      .find((symbol) => symbol.name === 'Select')?.valueDeclaration,
-  });
+  const graph = createTypeGraph(checker, describe, documentedDeclaration);
+  const controllerReference = createControllerReference(
+    checker,
+    graph,
+    libraryDeclaration,
+  );
+  const entries = catalogEntries(program, checker, catalog, select);
   const components = entries.map(({ name, node }) => {
     const signature = checker.getTypeAtLocation(node).getCallSignatures()[0];
     if (!signature) throw new Error(`Missing component signature: ${name}`);
-    const props = signature.parameters[0]
-      ? checker.getTypeOfSymbolAtLocation(signature.parameters[0], node)
+    const [parameter] = signature.getParameters();
+    const props = parameter
+      ? checker.getTypeOfSymbolAtLocation(parameter, node)
       : undefined;
     const properties = props
       ? [
           ...new Map(
-            (props.isUnion() ? props.types : [props])
+            (props.isUnionType() ? props.getTypes() : [props])
               .flatMap((type) => checker.getPropertiesOfType(type))
               .map((property) => [property.name, property]),
           ).values(),
@@ -154,54 +260,11 @@ export function componentApi(
       : [];
     const members = properties.map(graph.member);
     const methods = new Map();
-    // Controllers/handles are only documented when reachable through a public prop or callback.
-    const visit = (type, via) => {
-      for (const part of type.isUnion() ? type.types : [type]) {
-        const declaration = part
-          .getSymbol()
-          ?.declarations?.find(
-            (item) => ts.isClassDeclaration(item) && libraryDeclaration(item),
-          );
-        if (!declaration) continue;
-        for (const member of checker.getPropertiesOfType(part)) {
-          const location = member.valueDeclaration ?? member.declarations?.[0];
-          if (
-            !location ||
-            !libraryDeclaration(location) ||
-            member.name.startsWith('#')
-          )
-            continue;
-          if (
-            ts.getCombinedModifierFlags(location) &
-            (ts.ModifierFlags.Private |
-              ts.ModifierFlags.Protected |
-              ts.ModifierFlags.Static)
-          )
-            continue;
-          const memberType = checker.getTypeOfSymbolAtLocation(
-            member,
-            location,
-          );
-          if (!memberType.getCallSignatures().length) continue;
-          const qualified = `${part.getSymbol().name}.${member.name}`;
-          methods.set(qualified, {
-            ...graph.member(member),
-            name: qualified,
-            via,
-          });
-        }
-      }
-    };
+    // Controllers and handles enter the reference through a public prop or callback.
     for (const property of properties) {
-      const location = property.valueDeclaration ?? property.declarations?.[0];
-      const type = checker.getTypeOfSymbolAtLocation(property, location);
-      visit(type, property.name);
-      for (const call of checker.getNonNullableType(type).getCallSignatures())
-        for (const parameter of call.parameters)
-          visit(
-            checker.getTypeOfSymbolAtLocation(parameter, location),
-            `${property.name} callback`,
-          );
+      for (const member of controllerReference(property)) {
+        methods.set(member.name, member);
+      }
     }
     const families = groups
       .filter(([, , , names]) => names.split(' ').includes(name))

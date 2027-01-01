@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { readFileSync, readdirSync } from 'node:fs';
-import ts from 'typescript';
+import { fileURLToPath } from 'node:url';
+import {
+  type Node,
+  isIdentifier,
+  isPropertyAssignment,
+  isStringLiteral,
+} from '@typescript/native/ast';
+import { API } from '@typescript/native/sync';
 import { describe, expect, it } from 'vitest';
 import { commonColors } from './common-palettes';
 import { builtInColorPalettes } from './built-in-palettes';
@@ -44,29 +51,28 @@ describe('shared color primitives', () => {
       (file) => file.endsWith('-palettes.ts') && file !== 'common-palettes.ts',
     );
     files.push('palette.ts', 'color-picker.constants.ts');
+    using compiler = new API();
     for (const file of files) {
-      const source = ts.createSourceFile(
-        file,
-        readFileSync(new URL(file, import.meta.url), 'utf8'),
-        ts.ScriptTarget.Latest,
-        true,
+      using lease = compiler.createSourceFileFromFile(
+        fileURLToPath(new URL(file, import.meta.url)),
       );
       const literals: string[] = [];
-      function visit(node: ts.Node) {
-        if (ts.isStringLiteral(node) && colorLiteral.test(node.text)) {
+      function visit(node: Node) {
+        if (isStringLiteral(node) && colorLiteral.test(node.text)) {
           // Object keys such as 'white' describe a role, rather than defining its paint.
-          const property = ts.isPropertyAssignment(node.parent)
-            ? node.parent
-            : undefined;
+          const property =
+            node.parent && isPropertyAssignment(node.parent)
+              ? node.parent
+              : undefined;
           const isLabel =
             property &&
-            ts.isIdentifier(property.name) &&
+            isIdentifier(property.name) &&
             property.name.text === 'label';
           if (property?.name !== node && !isLabel) literals.push(node.text);
         }
-        ts.forEachChild(node, visit);
+        node.forEachChild(visit);
       }
-      visit(source);
+      visit(lease.sourceFile);
       expect(literals, file).toEqual([]);
     }
     const sass = readFileSync(

@@ -18,7 +18,7 @@ import { createBenchmarkCardContent } from '@revolist/ui/benchmark-card';
 | `value` | `string` | Yes | Formatted metric value. |
 | `detail` | `string \| undefined` | No | Supporting text below the metric value. |
 | `change` | `string \| undefined` | No | Formatted change text. |
-| `changeTone` | `"neutral" \| "positive" \| "negative" \| undefined` | No | Semantic tone for the change text. Defaults to neutral. |
+| `changeTone` | `"negative" \| "neutral" \| "positive" \| undefined` | No | Semantic tone for the change text. Defaults to neutral. |
 | `benchmark` | `string \| undefined` | No | Formatted benchmark comparison text. |
 | `progress` | `{ value: number; min?: number; max?: number; label: string; } \| undefined` | No | Optional progress meter with an accessible label. Its default range is 0–100. |
 

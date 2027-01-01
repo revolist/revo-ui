@@ -2,16 +2,25 @@
 
 import { expect, it } from 'vitest';
 import { resolve } from 'node:path';
-import ts from 'typescript';
+import { createFileSystemLayer } from '@typescript/native/fs';
+import {
+  API,
+  formatDiagnostics,
+  JsxEmit,
+  ModuleKind,
+  ModuleResolutionKind,
+  type RawCompilerOptions,
+  ScriptTarget,
+} from '@typescript/native/sync';
 import { compileAsync } from 'sass-embedded';
 
 // Allow the TypeScript consumer check to finish on shared CI runners.
 it('compiles the status feedback entry with strict side-effect import checks and no SCSS declarations', () => {
-  const options: ts.CompilerOptions = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    jsx: ts.JsxEmit.ReactJSX,
+  const options: RawCompilerOptions = {
+    target: ScriptTarget.ES2022,
+    module: ModuleKind.ESNext,
+    moduleResolution: ModuleResolutionKind.Bundler,
+    jsx: JsxEmit.ReactJSX,
     jsxImportSource: 'preact',
     skipLibCheck: true,
     noEmit: true,
@@ -20,27 +29,29 @@ it('compiles the status feedback entry with strict side-effect import checks and
   };
   // Match Angular's SVG support without Vite's ambient stylesheet modules.
   const assets = resolve(import.meta.dirname, 'consumer-assets.d.ts');
-  const host = ts.createCompilerHost(options);
-  const getSourceFile = host.getSourceFile.bind(host);
-  host.getSourceFile = (fileName, languageVersion, ...rest) =>
-    fileName === assets
-      ? ts.createSourceFile(
-          fileName,
-          "declare module '*.svg?raw' { const svg: string; export default svg; }",
-          ts.ScriptTarget.ES2022,
-        )
-      : getSourceFile(fileName, languageVersion, ...rest);
-  const program = ts.createProgram(
-    [resolve(import.meta.dirname, 'index.ts'), assets],
-    options,
-    host,
-  );
-  const errors = ts
-    .getPreEmitDiagnostics(program)
-    .map((diagnostic) =>
-      ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
-    );
-  expect(errors).toEqual([]);
+  using compiler = new API();
+  using snapshot = compiler.createSnapshot({
+    fileSystem: createFileSystemLayer([
+      [
+        assets,
+        "declare module '*.svg?raw' { const svg: string; export default svg; }",
+      ],
+    ]),
+    createPrograms: [
+      {
+        rootFiles: [resolve(import.meta.dirname, 'index.ts'), assets],
+        compilerOptions: options,
+      },
+    ],
+  });
+  const [{ program }] = snapshot.getProjects();
+  const diagnostics = [
+    ...program.getGlobalDiagnostics(),
+    ...program.getProgramDiagnostics(),
+    ...program.getSyntacticDiagnostics(),
+    ...program.getSemanticDiagnostics(),
+  ];
+  expect(formatDiagnostics(diagnostics, program)).toBe('');
 }, 30_000);
 
 it('includes feedback panel and badge styles in the shared stylesheet', async () => {

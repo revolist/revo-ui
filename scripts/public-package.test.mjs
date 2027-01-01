@@ -14,7 +14,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test, { after } from 'node:test';
-import ts from 'typescript';
+import { isStringLiteral } from '@typescript/native/ast';
+import { API, formatDiagnostics } from '@typescript/native/sync';
 import { validatePublishTarget } from './publish-target.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -152,17 +153,20 @@ test('archive exposes real typed ESM/CSS exports without private dependencies or
 });
 
 test('every relative declaration import has an explicit resolvable file extension', () => {
+  using compiler = new API();
   for (const file of files(packageRoot).filter((file) =>
     file.endsWith('.d.ts'),
   )) {
-    const content = readFileSync(file, 'utf8');
-    for (const { fileName } of ts.preProcessFile(content, true, true)
-      .importedFiles) {
-      if (!fileName.startsWith('.')) continue;
-      assert.match(fileName, /\.js$/, `${file}: ${fileName}`);
+    using lease = compiler.createSourceFileFromFile(file);
+    for (const specifier of lease.sourceFile.imports) {
+      if (!isStringLiteral(specifier) || !specifier.text.startsWith('.')) {
+        continue;
+      }
+      const name = specifier.text;
+      assert.match(name, /\.js$/, `${file}: ${name}`);
       assert.ok(
-        existsSync(resolve(dirname(file), fileName.replace(/\.js$/, '.d.ts'))),
-        `${file}: ${fileName}`,
+        existsSync(resolve(dirname(file), name.replace(/\.js$/, '.d.ts'))),
+        `${file}: ${name}`,
       );
     }
   }
@@ -372,39 +376,29 @@ test('an isolated TypeScript consumer resolves published declarations without wo
             files: ['consumer.mts', 'order-status.mts'],
           }),
         );
-        const config = ts.readConfigFile(
-          join(fixture, 'tsconfig.json'),
-          ts.sys.readFile,
+        using compiler = new API();
+        const config = compiler.parseConfigFile(join(fixture, 'tsconfig.json'));
+        assert.equal(formatDiagnostics(config.errors, compiler), '');
+        using program = compiler.createProgram(
+          config.fileNames,
+          config.options,
         );
-        assert.equal(config.error, undefined);
-        const parsed = ts.parseJsonConfigFileContent(
-          config.config,
-          ts.sys,
-          fixture,
-        );
-        assert.deepEqual(parsed.errors, []);
-        const program = ts.createProgram(parsed.fileNames, parsed.options);
-        const diagnostics = ts
-          .getPreEmitDiagnostics(program)
-          .filter((diagnostic) => {
-            // The hoisted Angular Babel 8 dev dependency leaks into Vue's own
-            // declarations in this symlinked fixture. Ignore only that external
-            // CJS/ESM diagnostic; every archived declaration is checked normally.
-            return !(
-              diagnostic.code === 1479 &&
-              diagnostic.file?.fileName.includes(
-                '/node_modules/@vue/compiler-core/',
-              )
-            );
-          });
-        assert.equal(
-          ts.formatDiagnosticsWithColorAndContext(diagnostics, {
-            getCanonicalFileName: (file) => file,
-            getCurrentDirectory: () => fixture,
-            getNewLine: () => '\n',
-          }),
-          '',
-        );
+        const diagnostics = [
+          ...program.getGlobalDiagnostics(),
+          ...program.getProgramDiagnostics(),
+          ...program.getSyntacticDiagnostics(),
+          ...program.getSemanticDiagnostics(),
+        ].filter((diagnostic) => {
+          // Ignore the module-format diagnostic from Vue's own declarations
+          // when this fixture resolves the hoisted Angular Babel dependency.
+          return !(
+            diagnostic.code === 1479 &&
+            diagnostic.file?.fileName.includes(
+              '/node_modules/@vue/compiler-core/',
+            )
+          );
+        });
+        assert.equal(formatDiagnostics(diagnostics, program), '');
       });
     }
   }

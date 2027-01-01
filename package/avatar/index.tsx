@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 import type { ClassPreset } from '../presets/types';
 import { TooltipText } from '../core/tooltip-text';
 import { h } from 'preact';

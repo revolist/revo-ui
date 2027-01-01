@@ -85,6 +85,16 @@ test('unstyled entrypoints omit the duplicate extracted stylesheet', () => {
   }
 });
 
+test('styled Svelte sources retain their declarations', () => {
+  const sources = files(resolve(root, 'svelte')).filter((file) =>
+    file.endsWith('.svelte'),
+  );
+  assert(sources.length > 0, 'find the styled Svelte sources');
+  for (const file of sources) {
+    assert(existsSync(file + '.d.ts'), relative(root, file));
+  }
+});
+
 test('Angular declarations have a single compiled owner', () => {
   assert(
     !existsSync(resolve(root, 'angular-components')),

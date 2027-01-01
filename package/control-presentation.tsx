@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 import { TooltipController } from './core/popover-controller';
 import { h } from 'preact';
 import { createPreactElement } from './preact-mount';
