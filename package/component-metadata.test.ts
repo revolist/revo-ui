@@ -1,4 +1,18 @@
-import ts from 'typescript';
+import { resolve } from 'node:path';
+import {
+  isTypeLiteralNode,
+  isVariableDeclaration,
+  isVariableStatement,
+  type PropertyDeclaration,
+} from '@typescript/native/ast';
+import {
+  API,
+  formatDiagnostics,
+  TypeFlags,
+  TypeFormatFlags,
+  type Type,
+  type TypeReference,
+} from '@typescript/native/sync';
 import { describe, expect, it } from 'vitest';
 import {
   componentNestedSlots,
@@ -208,19 +222,18 @@ describe('framework content catalog', () => {
     expect(contexts).toEqual([{ option, units: 50 }]);
   });
   it('covers public content props and node-rendering callbacks', () => {
-    const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
-    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, '.');
-    const program = ts.createProgram(parsed.fileNames, parsed.options);
-    const checker = program.getTypeChecker();
-    const source = program.getSourceFile('package/component-catalog.ts')!;
-    const statement = source.statements.find(
-      (node): node is ts.VariableStatement =>
-        ts.isVariableStatement(node) &&
-        node.declarationList.declarations.some(
-          (declaration) => declaration.name.getText() === 'uiComponents',
-        ),
+    using compiler = new API();
+    const config = compiler.parseConfigFile(resolve('tsconfig.json'));
+    expect(formatDiagnostics(config.errors, compiler)).toBe('');
+    using program = compiler.createProgram(config.fileNames, config.options);
+    const { checker } = program.getProject();
+    const source = program.getSourceFile(
+      resolve('package/component-catalog.ts'),
     )!;
-    const declaration = statement.declarationList.declarations[0];
+    const declaration = source.statements
+      .filter(isVariableStatement)
+      .flatMap((node) => [...node.declarationList.declarations])
+      .find((node) => node.name.getText() === 'uiComponents')!;
     const catalog = checker.getTypeAtLocation(declaration.name);
     const missing: string[] = [];
     const nestedMissing = new Set<string>();
@@ -229,18 +242,22 @@ describe('framework content catalog', () => {
       catalogComponents.map((component) => component.name),
     );
     for (const name of ['react', 'vue']) {
-      const frameworkSource = program.getSourceFile(`package/${name}.ts`)!;
+      const frameworkSource = program.getSourceFile(
+        resolve(`package/${name}.ts`),
+      )!;
       const exports = checker.getExportsOfModule(
         checker.getSymbolAtLocation(frameworkSource)!,
       );
       const extra = exports
-        .filter(
-          (symbol) =>
-            symbol.valueDeclaration &&
-            ts.isVariableDeclaration(symbol.valueDeclaration) &&
+        .filter((symbol) => {
+          const declaration = symbol.valueDeclaration?.resolve();
+          return (
+            declaration &&
+            isVariableDeclaration(declaration) &&
             /^[A-Z]/.test(symbol.name) &&
-            !catalogNames.has(symbol.name),
-        )
+            !catalogNames.has(symbol.name)
+          );
+        })
         .map((symbol) => symbol.name)
         .sort();
       expect(extra, `${name} components outside the catalog`).toEqual([]);
@@ -256,19 +273,11 @@ describe('framework content catalog', () => {
     }
     for (const component of catalogComponents) {
       const type = checker.getTypeOfSymbolAtLocation(component, declaration);
-      const signature = checker.getSignaturesOfType(
-        type,
-        ts.SignatureKind.Call,
-      )[0];
-      expect(
-        signature?.parameters[0],
-        `${component.name} public props`,
-      ).toBeDefined();
-      if (!signature?.parameters[0]) continue;
-      const props = checker.getTypeOfSymbolAtLocation(
-        signature.parameters[0],
-        declaration,
-      );
+      const signature = type.getCallSignatures()[0];
+      const parameter = signature?.getParameters()[0];
+      expect(parameter, `${component.name} public props`).toBeDefined();
+      if (!parameter) continue;
+      const props = checker.getTypeOfSymbolAtLocation(parameter, declaration);
       const mapped = new Set(
         Object.values(componentRenderSlots(component.name)).map(
           (slot) => slot.prop,
@@ -279,33 +288,32 @@ describe('framework content catalog', () => {
           slot.path.join('.'),
         ),
       );
-      const visit = (type: ts.Type, path: string[], visited: Set<number>) => {
+      const visit = (type: Type, path: string[], visited: Set<number>) => {
         if (path.length > 9) return;
-        if (type.isUnionOrIntersection()) {
-          for (const part of type.types) visit(part, path, visited);
+        if (type.isUnionType() || type.isIntersectionType()) {
+          for (const part of type.getTypes()) visit(part, path, visited);
           return;
         }
         if (
           type.flags &
-          (ts.TypeFlags.Any |
-            ts.TypeFlags.Unknown |
-            ts.TypeFlags.Never |
-            ts.TypeFlags.StringLike |
-            ts.TypeFlags.NumberLike |
-            ts.TypeFlags.BooleanLike |
-            ts.TypeFlags.Null |
-            ts.TypeFlags.Undefined |
-            ts.TypeFlags.TypeParameter)
+          (TypeFlags.Any |
+            TypeFlags.Unknown |
+            TypeFlags.Never |
+            TypeFlags.StringLike |
+            TypeFlags.NumberLike |
+            TypeFlags.BooleanLike |
+            TypeFlags.Null |
+            TypeFlags.Undefined |
+            TypeFlags.TypeParameter)
         )
           return;
         if (checker.isArrayType(type) || checker.isTupleType(type)) {
-          for (const item of checker.getTypeArguments(type as ts.TypeReference))
+          for (const item of checker.getTypeArguments(type as TypeReference))
             visit(item, [...path, '*'], visited);
           return;
         }
-        if (checker.getSignaturesOfType(type, ts.SignatureKind.Call).length)
-          return;
-        const id = (type as ts.Type & { id: number }).id;
+        if (type.getCallSignatures().length) return;
+        const { id } = type;
         if (visited.has(id)) return;
         const nextVisited = new Set(visited).add(id);
         for (const prop of checker.getPropertiesOfType(type)) {
@@ -315,7 +323,9 @@ describe('framework content catalog', () => {
             prop.name === 'key'
           )
             continue;
-          const decl = prop.valueDeclaration ?? prop.declarations?.[0];
+          const decl = (
+            prop.valueDeclaration ?? prop.declarations[0]
+          )?.resolve();
           if (!decl) continue;
           const file = decl.getSourceFile().fileName;
           if (
@@ -325,19 +335,19 @@ describe('framework content catalog', () => {
             continue;
           const propType = checker.getTypeOfSymbolAtLocation(prop, decl);
           const typeNode =
-            'type' in decl ? (decl as ts.PropertyDeclaration).type : undefined;
+            'type' in decl ? (decl as PropertyDeclaration).type : undefined;
           const written = typeNode?.getText() ?? '';
           const printed = checker.typeToString(
             propType,
             decl,
-            ts.TypeFormatFlags.NoTruncation,
+            TypeFormatFlags.NoTruncation,
           );
           const choiceLabel =
             file.endsWith('/choice-chips/index.tsx') &&
             prop.name === 'label' &&
             written === 'any';
           const content =
-            (!typeNode || !ts.isTypeLiteralNode(typeNode)) &&
+            (!typeNode || !isTypeLiteralNode(typeNode)) &&
             (/\b(ComponentChildren|ComponentChild|VNode|JSX\.Element|ElementContent|DropdownRenderable|SegmentedSwitchRenderable)\b/.test(
               written,
             ) ||
@@ -355,10 +365,7 @@ describe('framework content catalog', () => {
         const printed = checker.typeToString(propType);
         if (
           prop.name.startsWith('render') &&
-          checker.getSignaturesOfType(
-            checker.getNonNullableType(propType),
-            ts.SignatureKind.Call,
-          ).length
+          checker.getNonNullableType(propType).getCallSignatures().length
         ) {
           if (
             !(

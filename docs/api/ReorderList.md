@@ -39,8 +39,8 @@ Use React children or render props, Vue slots, Angular projected content or `rvU
 | Slot | Context fields and types |
 | --- | --- |
 | `empty` | None |
-| `item` | `item: unknown`, `index: number` |
-| `handle` | `item: unknown`, `index: number` |
+| `item` | `index: number`, `item: unknown` |
+| `handle` | `index: number`, `item: unknown` |
 
 ## Composition
 

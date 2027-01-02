@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 import { applyPopupPosition } from './popup-position';
 import { h } from 'preact';
 import type {

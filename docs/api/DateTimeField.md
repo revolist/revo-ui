@@ -38,7 +38,7 @@ Use React children or render props, Vue slots, Angular projected content or `rvU
 | --- | --- |
 | `default` | None |
 | `calendarFooter` | None |
-| `calendarDay` | `date: ISODateString`, `context: CalendarDayContext` |
+| `calendarDay` | `context: CalendarDayContext`, `date: ISODateString` |
 
 ## Composition
 

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import ts from 'typescript';
+import { API } from '@typescript/native/sync';
+import { isInterfaceDeclaration } from '@typescript/native/ast';
 import { componentApi, apiModule } from './component-api.mjs';
 import { directApiMarkdown, directApiSources } from './direct-api.mjs';
 
@@ -33,10 +34,11 @@ test('every component API page documents framework slots and scoped types', () =
   }
   const page = (name) =>
     readFileSync(resolve(gallery, `docs/api/${name}.md`), 'utf8');
-  assert.match(
-    page('Calendar'),
-    /`day` \| `date: ISODateString`, `context: CalendarDayContext`/,
-  );
+  const day = page('Calendar').match(/^\| `day` \| (.*) \|$/m)?.[1];
+  assert.deepEqual(day?.split(', ').sort(), [
+    '`context: CalendarDayContext`',
+    '`date: ISODateString`',
+  ]);
   assert.match(
     page('Stepper'),
     /`stepContent` \| `step: WorkflowStep`, `index: number`/,
@@ -367,14 +369,13 @@ test('each catalog component has a portable preset contract and schema entry', (
   );
   const names = Object.keys(schema.properties.components.properties).sort();
   assert.deepEqual(names, presetComponents.map((item) => item.name).sort());
-  const file = ts.createSourceFile(
-    'presets.ts',
-    readFileSync(resolve(gallery, 'package/presets/index.ts'), 'utf8'),
-    ts.ScriptTarget.Latest,
-    true,
+  using compiler = new API();
+  using lease = compiler.createSourceFileFromFile(
+    resolve(gallery, 'package/presets/index.ts'),
   );
+  const file = lease.sourceFile;
   const theme = file.statements.find(
-    (node) => ts.isInterfaceDeclaration(node) && node.name.text === 'UiTheme',
+    (node) => isInterfaceDeclaration(node) && node.name.text === 'UiTheme',
   );
   const components = theme.members.find(
     (node) => node.name?.getText(file) === 'components',

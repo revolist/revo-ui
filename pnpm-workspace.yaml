@@ -15,5 +15,11 @@ overrides:
   vue: '3.5.43'
   vite: '8.2.4'
 
+# Vue's declarations import Babel types, but this release only lists them as a dev dependency.
+packageExtensions:
+  '@vue/compiler-core@3.5.43':
+    dependencies:
+      '@babel/types': '7.29.8'
+
 # Install explicitly so an embedding monorepo retains its shared dependency tree.
 verifyDepsBeforeRun: false

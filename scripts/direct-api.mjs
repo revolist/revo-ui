@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import ts from 'typescript';
+import { SymbolFlags } from '@typescript/native/sync';
 
 const definitions = [
   [
@@ -49,14 +49,14 @@ export function directReference(
     throw new Error(`Missing public export: ${symbol} from ${entry}`);
   }
   const declaration =
-    exported.flags & ts.SymbolFlags.Alias
+    exported.flags & SymbolFlags.Alias
       ? checker.getAliasedSymbol(exported)
       : exported;
-  const node = declaration.valueDeclaration;
+  const node = declaration.valueDeclaration?.resolve();
   const signature = checker.getTypeAtLocation(node).getCallSignatures()[0];
   const native = symbol !== page.name;
   const options = checker.getTypeOfSymbolAtLocation(
-    signature.parameters[native ? 1 : 0],
+    signature.getParameters()[native ? 1 : 0],
     node,
   );
   const members = checker.getPropertiesOfType(options).map(graph.member);

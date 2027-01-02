@@ -1,50 +1,61 @@
-import ts from 'typescript';
+import {
+  getCombinedModifierFlags,
+  ModifierFlags,
+} from '@typescript/native/ast';
+import { IndexKind, TypeFlags, TypeFormatFlags } from '@typescript/native/sync';
+
+export function declarationOf(symbol) {
+  return (symbol.valueDeclaration ?? symbol.declarations[0])?.resolve();
+}
+
+export function symbolType(checker, symbol, node) {
+  return node
+    ? checker.getTypeOfSymbolAtLocation(symbol, node)
+    : checker.getTypeOfSymbol(symbol);
+}
 
 /** A shared graph retains recursive and generic contracts without depth truncation. */
-export function createTypeGraph(checker, describe, isLibraryDeclaration) {
+export function createTypeGraph(checker, describe, documentedDeclaration) {
   const ids = new Map();
   const entries = new Map();
   const pending = [];
+  const members = new Map();
   const format = (type, node, expand = false) =>
     checker.typeToString(
       type,
       node,
-      ts.TypeFormatFlags.NoTruncation |
-        ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
-        (expand ? ts.TypeFormatFlags.InTypeAlias : 0),
+      TypeFormatFlags.NoTruncation |
+        TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
+        (expand ? TypeFormatFlags.InTypeAlias : 0),
     );
   const publicMember = (property) => {
-    const node = property.valueDeclaration ?? property.declarations?.[0];
+    const node = declarationOf(property);
     return (
       !property.name.startsWith('#') &&
       !(
         node &&
-        ts.getCombinedModifierFlags(node) &
-          (ts.ModifierFlags.Private |
-            ts.ModifierFlags.Protected |
-            ts.ModifierFlags.Static)
+        getCombinedModifierFlags(node) &
+          (ModifierFlags.Private |
+            ModifierFlags.Protected |
+            ModifierFlags.Static)
       )
     );
   };
-  const documentedDeclaration = (node) =>
-    isLibraryDeclaration(node) ||
-    (node.getSourceFile().fileName.includes('/node_modules/') &&
-      !/\/typescript\/lib\//.test(node.getSourceFile().fileName));
   const ensure = (type, node) => {
     const text = format(type, node);
     const expanded = format(type, node, true);
     const simple =
-      ts.TypeFlags.StringLike |
-      ts.TypeFlags.NumberLike |
-      ts.TypeFlags.BooleanLike |
-      ts.TypeFlags.BigIntLike |
-      ts.TypeFlags.ESSymbolLike |
-      ts.TypeFlags.Null |
-      ts.TypeFlags.Undefined |
-      ts.TypeFlags.Void |
-      ts.TypeFlags.Never |
-      ts.TypeFlags.Any |
-      ts.TypeFlags.Unknown;
+      TypeFlags.StringLike |
+      TypeFlags.NumberLike |
+      TypeFlags.BooleanLike |
+      TypeFlags.BigIntLike |
+      TypeFlags.ESSymbolLike |
+      TypeFlags.Null |
+      TypeFlags.Undefined |
+      TypeFlags.Void |
+      TypeFlags.Never |
+      TypeFlags.Any |
+      TypeFlags.Unknown;
     if (type.flags & simple && text === expanded) return undefined;
     const named = (
       text.replace(/"[^"]*"|'[^']*'/g, '').match(/\b[A-Za-z_$]\w*\b/g) ?? []
@@ -67,14 +78,14 @@ export function createTypeGraph(checker, describe, isLibraryDeclaration) {
         ].includes(word),
     );
     if (
-      type.isUnion() &&
+      type.isUnionType() &&
       !named &&
-      type.types.every((part) => part.flags & simple)
+      type.getTypes().every((part) => part.flags & simple)
     )
       return undefined;
-    if (ids.has(type)) return ids.get(type);
+    if (ids.has(type.id)) return ids.get(type.id);
     const id = `type-${ids.size}`;
-    ids.set(type, id);
+    ids.set(type.id, id);
     entries.set(id, {
       id,
       name: text,
@@ -93,28 +104,34 @@ export function createTypeGraph(checker, describe, isLibraryDeclaration) {
     return { type: format(type, node), ...(typeId ? { typeId } : {}) };
   };
   const member = (property) => {
-    const node = property.valueDeclaration ?? property.declarations?.[0];
+    const cached = members.get(property.id);
+    if (cached) {
+      return cached;
+    }
+    const node = declarationOf(property);
     const detail = describe(property);
-    const ref = link(checker.getTypeOfSymbolAtLocation(property, node), node);
-    return { ...detail, ...(ref.typeId ? { typeId: ref.typeId } : {}) };
+    const typeId = ensure(symbolType(checker, property, node), node);
+    const result = { ...detail, ...(typeId ? { typeId } : {}) };
+    members.set(property.id, result);
+    return result;
   };
   const flush = () => {
     for (let i = 0; i < pending.length; i++) {
       const { id, type, node } = pending[i];
       const entry = entries.get(id);
-      const symbol = type.aliasSymbol ?? type.getSymbol();
-      entry.description = symbol
-        ? ts.displayPartsToString(symbol.getDocumentationComment(checker))
-        : '';
-      if (type.isUnion()) {
-        entry.variants = type.types.map((part) => link(part, node));
-        entry.definition = type.types
+      const alias = type.getAliasSymbol();
+      const symbol = alias ?? type.getSymbol();
+      entry.description = symbol ? symbol.getDocumentationComment(checker) : '';
+      if (type.isUnionType()) {
+        const variants = type.getTypes();
+        entry.variants = variants.map((part) => link(part, node));
+        entry.definition = variants
           .map((part) => format(part, node, true))
           .join(' | ');
         continue;
       }
       if (checker.isArrayType(type) || checker.isTupleType(type)) {
-        const element = checker.getIndexTypeOfType(type, ts.IndexKind.Number);
+        const element = checker.getIndexTypeOfType(type, IndexKind.Number);
         if (element) entry.element = link(element, node);
         if (checker.isTupleType(type))
           entry.variants = checker
@@ -132,13 +149,9 @@ export function createTypeGraph(checker, describe, isLibraryDeclaration) {
         .map(member);
       for (const call of type.getCallSignatures()) {
         entry.calls.push({
-          parameters: call.parameters.map((parameter) => {
-            const declaration =
-              parameter.valueDeclaration ?? parameter.declarations?.[0] ?? node;
-            const value = checker.getTypeOfSymbolAtLocation(
-              parameter,
-              declaration,
-            );
+          parameters: call.getParameters().map((parameter) => {
+            const declaration = declarationOf(parameter) ?? node;
+            const value = symbolType(checker, parameter, declaration);
             return { ...describe(parameter), ...link(value, declaration) };
           }),
           returns: link(checker.getReturnTypeOfSignature(call), node),
@@ -149,13 +162,13 @@ export function createTypeGraph(checker, describe, isLibraryDeclaration) {
         symbol?.declarations?.some(documentedDeclaration) ||
         entry.properties.length ||
         ['Record', 'Partial', 'Pick', 'Omit', 'Readonly', 'Required'].includes(
-          type.aliasSymbol?.name,
+          alias?.name,
         );
       if (own)
         for (const index of checker.getIndexInfosOfType(type))
           entry.indexes.push({
             key: format(index.keyType, node),
-            ...link(index.type, node),
+            ...link(index.valueType, node),
           });
       if (
         !entry.properties.length &&
@@ -165,7 +178,7 @@ export function createTypeGraph(checker, describe, isLibraryDeclaration) {
         entry.external =
           !!symbol?.declarations?.length &&
           !symbol.declarations.some(documentedDeclaration);
-        if (type.flags & ts.TypeFlags.TypeParameter) {
+        if (type.flags & TypeFlags.TypeParameter) {
           entry.description ||=
             'Generic type parameter supplied by the data, value or item type used with this component.';
           const constraint = checker.getBaseConstraintOfType(type);
